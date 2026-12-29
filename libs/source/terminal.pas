@@ -28,7 +28,8 @@ type
    { colors displayable in text mode }
    color = (black, white, red, green, blue, cyan, yellow, magenta);
 
-   { events }
+   { events. The order is that of ami_evtcod in terminal.h: the code passes
+     between the two unconverted. }
    evtcod = (etchar,    { ANSI character returned }
              etup,      { cursor up one line }
              etdown,    { down one line }
@@ -81,6 +82,7 @@ type
              etnohover, { window stopped being hovered }
              etterm,    { terminate program }
              etframe,   { frame sync }
+             etmoumovg, { mouse move, graphical coordinates (not sent) }
              etredraw,  { window redraw }
              etmin,     { window minimized }
              etmax,     { window maximized }
@@ -115,7 +117,7 @@ type
          etpagu, ettab, etenter, etinsert, etinsertl, etinsertt, etdel, etdell,
          etdelcf, etdelcb, etcopy, etcopyl, etcan, etstop, etcont, etprint,
          etprintb, etprints, etmenu, etfocus, etnofocus, ethover, etnohover,
-         etterm, etframe, etredraw, etmin, etmax, etnorm: ()
+         etterm, etframe, etmoumovg, etredraw, etmin, etmax, etnorm: ()
 
    end;
 

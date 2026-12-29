@@ -489,6 +489,7 @@ begin
    if 0 in st then ns := ns + [graphics.wmframe];
    if 1 in st then ns := ns + [graphics.wmsize];
    if 2 in st then ns := ns + [graphics.wmsysbar];
+   if 3 in st then ns := ns + [graphics.wmmenu];
    cnvwinmodset := ns
 
 end;
@@ -505,6 +506,7 @@ begin
    if graphics.wmframe in ns then st := st + [0];
    if graphics.wmsize in ns then st := st + [1];
    if graphics.wmsysbar in ns then st := st + [2];
+   if graphics.wmmenu in ns then st := st + [3];
    uncwinmodset := st
 
 end;
@@ -549,6 +551,10 @@ begin
          putint(ad+20, er.moupxg);
          putint(ad+12, er.moupyg) end;
       graphics.etredraw: begin putint(ad+36, er.rsx);
+         putint(ad+28, er.rsy);
+         putint(ad+20, er.rex);
+         putint(ad+12, er.rey) end;
+      graphics.etredrawg: begin putint(ad+36, er.rsx);
          putint(ad+28, er.rsy);
          putint(ad+20, er.rex);
          putint(ad+12, er.rey) end;
@@ -679,6 +685,11 @@ begin
          er.rsy := getint(ad+28);
          er.rex := getint(ad+20);
          er.rey := getint(ad+12) end;
+      graphics.etredrawg: begin er.etype := graphics.etredrawg;
+         er.rsx := getint(ad+36);
+         er.rsy := getint(ad+28);
+         er.rex := getint(ad+20);
+         er.rey := getint(ad+12) end;
       graphics.etmin: begin er.etype := graphics.etmin end;
       graphics.etmax: begin er.etype := graphics.etmax end;
       graphics.etnorm: begin er.etype := graphics.etnorm end;
@@ -720,6 +731,8 @@ begin
       graphics.ettabbar: begin er.etype := graphics.ettabbar;
          er.tabid := getint(ad+20);
          er.tabsel := getint(ad+12) end;
+      graphics.etusize: begin er.etype := graphics.etusize end;
+      graphics.etdsize: begin er.etype := graphics.etdsize end;
       graphics.etsys: begin er.etype := graphics.etsys end;
       graphics.etman: begin er.etype := graphics.etman end;
       graphics.etwidget: begin er.etype := graphics.etwidget end;
@@ -738,7 +751,7 @@ end;
   integers by the interface with no reinstall facility, so registration
   replaces the previous interpreted handler. }
 
-const nevtcod = 77; { number of event codes }
+const nevtcod = 80; { number of event codes }
       evtrecvmsiz = 96; { interpreted event record scratch size }
 
 var vmhand:    array [1..nevtcod] of address; { per-event handlers }
@@ -1676,7 +1689,44 @@ begin
 
        end;
 
-       88: begin { bold@p_fc_b }
+       88: begin { blockcopyg@p_fc_i_i_i_i_i_i_i_i_i_i }
+
+           ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
+           if fn <= commandfn then errore(FileModeIncorrect);
+           a1 := fn;
+           a2 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize);
+           a3 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize);
+           a4 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize);
+           a5 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize);
+           a6 := getint(params+intsize+intsize+intsize+intsize+intsize);
+           a7 := getint(params+intsize+intsize+intsize+intsize);
+           a8 := getint(params+intsize+intsize+intsize);
+           a9 := getint(params+intsize+intsize);
+           a10 := getint(params+intsize);
+           a11 := getint(params);
+           graphics.blockcopyg(filtable[a1], a2, a3, a4, a5, a6, a7, a8, a9, a10, a11);
+           params := params+adrsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize;
+
+       end;
+
+       89: begin { blockcopyg@p_i_i_i_i_i_i_i_i_i_i }
+
+           a1 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize);
+           a2 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize);
+           a3 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize);
+           a4 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize);
+           a5 := getint(params+intsize+intsize+intsize+intsize+intsize);
+           a6 := getint(params+intsize+intsize+intsize+intsize);
+           a7 := getint(params+intsize+intsize+intsize);
+           a8 := getint(params+intsize+intsize);
+           a9 := getint(params+intsize);
+           a10 := getint(params);
+           graphics.blockcopyg(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10);
+           params := params+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize+intsize;
+
+       end;
+
+       90: begin { bold@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1687,7 +1737,7 @@ begin
 
        end;
 
-       89: begin { bold@p_b }
+       91: begin { bold@p_b }
 
            a1 := getint(params);
            graphics.bold(a1 <> 0);
@@ -1695,7 +1745,7 @@ begin
 
        end;
 
-       90: begin { blor@p_fc }
+       92: begin { blor@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1705,13 +1755,13 @@ begin
 
        end;
 
-       91: begin { blor@p }
+       93: begin { blor@p }
 
            graphics.blor;
 
        end;
 
-       92: begin { bover@p_fc }
+       94: begin { bover@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1721,13 +1771,13 @@ begin
 
        end;
 
-       93: begin { bover@p }
+       95: begin { bover@p }
 
            graphics.bover;
 
        end;
 
-       94: begin { buffer@p_fc_i }
+       96: begin { buffer@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1738,7 +1788,7 @@ begin
 
        end;
 
-       95: begin { buffer@p_i }
+       97: begin { buffer@p_i }
 
            a1 := getint(params);
            graphics.buffer(a1);
@@ -1746,7 +1796,7 @@ begin
 
        end;
 
-       96: begin { button@p_fc_i_i_i_i_vc_i }
+       98: begin { button@p_fc_i_i_i_i_vc_i }
 
            ad := getadr(params+intsize+strparsiz+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1762,7 +1812,7 @@ begin
 
        end;
 
-       97: begin { button@p_i_i_i_i_vc_i }
+       99: begin { button@p_i_i_i_i_vc_i }
 
            a1 := getint(params+intsize+strparsiz+intsize+intsize+intsize);
            a2 := getint(params+intsize+strparsiz+intsize+intsize);
@@ -1775,7 +1825,7 @@ begin
 
        end;
 
-       98: begin { buttong@p_fc_i_i_i_i_vc_i }
+       100: begin { buttong@p_fc_i_i_i_i_vc_i }
 
            ad := getadr(params+intsize+strparsiz+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1791,7 +1841,7 @@ begin
 
        end;
 
-       99: begin { buttong@p_i_i_i_i_vc_i }
+       101: begin { buttong@p_i_i_i_i_vc_i }
 
            a1 := getint(params+intsize+strparsiz+intsize+intsize+intsize);
            a2 := getint(params+intsize+strparsiz+intsize+intsize);
@@ -1804,7 +1854,7 @@ begin
 
        end;
 
-       100: begin { buttonsiz@p_fc_vc_i_i }
+       102: begin { buttonsiz@p_fc_vc_i_i }
 
            ad := getadr(params+adrsize+adrsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1821,7 +1871,7 @@ begin
 
        end;
 
-       101: begin { buttonsiz@p_vc_i_i }
+       103: begin { buttonsiz@p_vc_i_i }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -1835,7 +1885,7 @@ begin
 
        end;
 
-       102: begin { buttonsizg@p_fc_vc_i_i }
+       104: begin { buttonsizg@p_fc_vc_i_i }
 
            ad := getadr(params+adrsize+adrsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1852,7 +1902,7 @@ begin
 
        end;
 
-       103: begin { buttonsizg@p_vc_i_i }
+       105: begin { buttonsizg@p_vc_i_i }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -1866,7 +1916,7 @@ begin
 
        end;
 
-       104: begin { bxor@p_fc }
+       106: begin { bxor@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1876,13 +1926,13 @@ begin
 
        end;
 
-       105: begin { bxor@p }
+       107: begin { bxor@p }
 
            graphics.bxor;
 
        end;
 
-       106: begin { checkbox@p_fc_i_i_i_i_vc_i }
+       108: begin { checkbox@p_fc_i_i_i_i_vc_i }
 
            ad := getadr(params+intsize+strparsiz+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1898,7 +1948,7 @@ begin
 
        end;
 
-       107: begin { checkbox@p_i_i_i_i_vc_i }
+       109: begin { checkbox@p_i_i_i_i_vc_i }
 
            a1 := getint(params+intsize+strparsiz+intsize+intsize+intsize);
            a2 := getint(params+intsize+strparsiz+intsize+intsize);
@@ -1911,7 +1961,7 @@ begin
 
        end;
 
-       108: begin { checkboxg@p_fc_i_i_i_i_vc_i }
+       110: begin { checkboxg@p_fc_i_i_i_i_vc_i }
 
            ad := getadr(params+intsize+strparsiz+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1927,7 +1977,7 @@ begin
 
        end;
 
-       109: begin { checkboxg@p_i_i_i_i_vc_i }
+       111: begin { checkboxg@p_i_i_i_i_vc_i }
 
            a1 := getint(params+intsize+strparsiz+intsize+intsize+intsize);
            a2 := getint(params+intsize+strparsiz+intsize+intsize);
@@ -1940,7 +1990,7 @@ begin
 
        end;
 
-       110: begin { checkboxsiz@p_fc_vc_i_i }
+       112: begin { checkboxsiz@p_fc_vc_i_i }
 
            ad := getadr(params+adrsize+adrsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1957,7 +2007,7 @@ begin
 
        end;
 
-       111: begin { checkboxsiz@p_vc_i_i }
+       113: begin { checkboxsiz@p_vc_i_i }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -1971,7 +2021,7 @@ begin
 
        end;
 
-       112: begin { checkboxsizg@p_fc_vc_i_i }
+       114: begin { checkboxsizg@p_fc_vc_i_i }
 
            ad := getadr(params+adrsize+adrsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1988,7 +2038,7 @@ begin
 
        end;
 
-       113: begin { checkboxsizg@p_vc_i_i }
+       115: begin { checkboxsizg@p_vc_i_i }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -2002,7 +2052,7 @@ begin
 
        end;
 
-       114: begin { chrspcx@p_fc_i }
+       116: begin { chrspcx@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2013,7 +2063,7 @@ begin
 
        end;
 
-       115: begin { chrspcx@p_i }
+       117: begin { chrspcx@p_i }
 
            a1 := getint(params);
            graphics.chrspcx(a1);
@@ -2021,7 +2071,7 @@ begin
 
        end;
 
-       116: begin { chrspcy@p_fc_i }
+       118: begin { chrspcy@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2032,7 +2082,7 @@ begin
 
        end;
 
-       117: begin { chrspcy@p_i }
+       119: begin { chrspcy@p_i }
 
            a1 := getint(params);
            graphics.chrspcy(a1);
@@ -2040,7 +2090,7 @@ begin
 
        end;
 
-       118: begin { clrtab@p_fc }
+       120: begin { clrtab@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2050,13 +2100,13 @@ begin
 
        end;
 
-       119: begin { clrtab@p }
+       121: begin { clrtab@p }
 
            graphics.clrtab;
 
        end;
 
-       120: begin { condensed@p_fc_i }
+       122: begin { condensed@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2067,7 +2117,7 @@ begin
 
        end;
 
-       121: begin { condensed@p_i }
+       123: begin { condensed@p_i }
 
            a1 := getint(params);
            graphics.condensed(a1);
@@ -2075,7 +2125,7 @@ begin
 
        end;
 
-       122: begin { cursor@p_fc_i_i }
+       124: begin { cursor@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2087,7 +2137,7 @@ begin
 
        end;
 
-       123: begin { cursor@p_i_i }
+       125: begin { cursor@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -2096,7 +2146,7 @@ begin
 
        end;
 
-       124: begin { cursorg@p_fc_i_i }
+       126: begin { cursorg@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2108,7 +2158,7 @@ begin
 
        end;
 
-       125: begin { cursorg@p_i_i }
+       127: begin { cursorg@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -2117,7 +2167,7 @@ begin
 
        end;
 
-       126: begin { curvis@p_fc_b }
+       128: begin { curvis@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2128,7 +2178,7 @@ begin
 
        end;
 
-       127: begin { curvis@p_b }
+       129: begin { curvis@p_b }
 
            a1 := getint(params);
            graphics.curvis(a1 <> 0);
@@ -2136,7 +2186,7 @@ begin
 
        end;
 
-       128: begin { del@p_fc }
+       130: begin { del@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2146,13 +2196,13 @@ begin
 
        end;
 
-       129: begin { del@p }
+       131: begin { del@p }
 
            graphics.del;
 
        end;
 
-       130: begin { delpict@p_fc_i }
+       132: begin { delpict@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2163,7 +2213,7 @@ begin
 
        end;
 
-       131: begin { delpict@p_i }
+       133: begin { delpict@p_i }
 
            a1 := getint(params);
            graphics.delpict(a1);
@@ -2171,7 +2221,7 @@ begin
 
        end;
 
-       132: begin { down@p_fc }
+       134: begin { down@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2181,13 +2231,13 @@ begin
 
        end;
 
-       133: begin { down@p }
+       135: begin { down@p }
 
            graphics.down;
 
        end;
 
-       134: begin { dropbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       136: begin { dropbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2203,7 +2253,7 @@ begin
 
        end;
 
-       135: begin { dropbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       137: begin { dropbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -2216,7 +2266,7 @@ begin
 
        end;
 
-       136: begin { dropboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       138: begin { dropboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2232,7 +2282,7 @@ begin
 
        end;
 
-       137: begin { dropboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       139: begin { dropboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -2245,7 +2295,7 @@ begin
 
        end;
 
-       138: begin { dropboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i }
+       140: begin { dropboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2268,7 +2318,7 @@ begin
 
        end;
 
-       139: begin { dropboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i }
+       141: begin { dropboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i }
 
            a1 := getadr(params+adrsize+adrsize+adrsize+adrsize); { string list }
            a2 := getadr(params+adrsize+adrsize+adrsize);
@@ -2288,7 +2338,7 @@ begin
 
        end;
 
-       140: begin { dropboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i }
+       142: begin { dropboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2311,7 +2361,7 @@ begin
 
        end;
 
-       141: begin { dropboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i }
+       143: begin { dropboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i }
 
            a1 := getadr(params+adrsize+adrsize+adrsize+adrsize); { string list }
            a2 := getadr(params+adrsize+adrsize+adrsize);
@@ -2331,7 +2381,7 @@ begin
 
        end;
 
-       142: begin { dropeditbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       144: begin { dropeditbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2347,7 +2397,7 @@ begin
 
        end;
 
-       143: begin { dropeditbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       145: begin { dropeditbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -2360,7 +2410,7 @@ begin
 
        end;
 
-       144: begin { dropeditboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       146: begin { dropeditboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2376,7 +2426,7 @@ begin
 
        end;
 
-       145: begin { dropeditboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       147: begin { dropeditboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -2389,7 +2439,7 @@ begin
 
        end;
 
-       146: begin { dropeditboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i }
+       148: begin { dropeditboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2412,7 +2462,7 @@ begin
 
        end;
 
-       147: begin { dropeditboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i }
+       149: begin { dropeditboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i }
 
            a1 := getadr(params+adrsize+adrsize+adrsize+adrsize); { string list }
            a2 := getadr(params+adrsize+adrsize+adrsize);
@@ -2432,7 +2482,7 @@ begin
 
        end;
 
-       148: begin { dropeditboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i }
+       150: begin { dropeditboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2455,7 +2505,7 @@ begin
 
        end;
 
-       149: begin { dropeditboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i }
+       151: begin { dropeditboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i }
 
            a1 := getadr(params+adrsize+adrsize+adrsize+adrsize); { string list }
            a2 := getadr(params+adrsize+adrsize+adrsize);
@@ -2475,7 +2525,7 @@ begin
 
        end;
 
-       150: begin { editbox@p_fc_i_i_i_i_i }
+       152: begin { editbox@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2490,7 +2540,7 @@ begin
 
        end;
 
-       151: begin { editbox@p_i_i_i_i_i }
+       153: begin { editbox@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -2502,7 +2552,7 @@ begin
 
        end;
 
-       152: begin { editboxg@p_fc_i_i_i_i_i }
+       154: begin { editboxg@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2517,7 +2567,7 @@ begin
 
        end;
 
-       153: begin { editboxg@p_i_i_i_i_i }
+       155: begin { editboxg@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -2529,7 +2579,7 @@ begin
 
        end;
 
-       154: begin { editboxsiz@p_fc_vc_i_i }
+       156: begin { editboxsiz@p_fc_vc_i_i }
 
            ad := getadr(params+adrsize+adrsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2546,7 +2596,7 @@ begin
 
        end;
 
-       155: begin { editboxsiz@p_vc_i_i }
+       157: begin { editboxsiz@p_vc_i_i }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -2560,7 +2610,7 @@ begin
 
        end;
 
-       156: begin { editboxsizg@p_fc_vc_i_i }
+       158: begin { editboxsizg@p_fc_vc_i_i }
 
            ad := getadr(params+adrsize+adrsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2577,7 +2627,7 @@ begin
 
        end;
 
-       157: begin { editboxsizg@p_vc_i_i }
+       159: begin { editboxsizg@p_vc_i_i }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -2591,7 +2641,7 @@ begin
 
        end;
 
-       158: begin { ellipse@p_fc_i_i_i_i }
+       160: begin { ellipse@p_fc_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2605,7 +2655,7 @@ begin
 
        end;
 
-       159: begin { ellipse@p_i_i_i_i }
+       161: begin { ellipse@p_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize);
@@ -2616,7 +2666,7 @@ begin
 
        end;
 
-       160: begin { enablewidget@p_fc_i_i }
+       162: begin { enablewidget@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2628,7 +2678,7 @@ begin
 
        end;
 
-       161: begin { enablewidget@p_i_i }
+       163: begin { enablewidget@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -2637,7 +2687,7 @@ begin
 
        end;
 
-       162: begin { event@p_fc_r(winid:0:i,handled:8:b,etype:9:x(e }
+       164: begin { event@p_fc_r(winid:0:i,handled:8:b,etype:9:x(e }
 
            ad := getadr(params+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2649,7 +2699,7 @@ begin
 
        end;
 
-       163: begin { event@p_r(winid:0:i,handled:8:b,etype:9:x(etch }
+       165: begin { event@p_r(winid:0:i,handled:8:b,etype:9:x(etch }
 
            ad2 := getadr(params);
            graphics.event(er);
@@ -2658,7 +2708,7 @@ begin
 
        end;
 
-       164: begin { eventover }
+       166: begin { eventover }
 
            evtsetup;
            ad := getadr(params); { out oeh }
@@ -2681,7 +2731,7 @@ begin
 
        end;
 
-       165: begin { eventsover }
+       167: begin { eventsover }
 
            evtsetup;
            ad := getadr(params); { out oeh }
@@ -2703,7 +2753,7 @@ begin
 
        end;
 
-       166: begin { extended@p_fc_i }
+       168: begin { extended@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2714,7 +2764,7 @@ begin
 
        end;
 
-       167: begin { extended@p_i }
+       169: begin { extended@p_i }
 
            a1 := getint(params);
            graphics.extended(a1);
@@ -2722,7 +2772,7 @@ begin
 
        end;
 
-       168: begin { fand@p_fc }
+       170: begin { fand@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2732,13 +2782,13 @@ begin
 
        end;
 
-       169: begin { fand@p }
+       171: begin { fand@p }
 
            graphics.fand;
 
        end;
 
-       170: begin { farc@p_fc_i_i_i_i_i_i }
+       172: begin { farc@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2754,7 +2804,7 @@ begin
 
        end;
 
-       171: begin { farc@p_i_i_i_i_i_i }
+       173: begin { farc@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -2767,7 +2817,7 @@ begin
 
        end;
 
-       172: begin { fchord@p_fc_i_i_i_i_i_i }
+       174: begin { fchord@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2783,7 +2833,7 @@ begin
 
        end;
 
-       173: begin { fchord@p_i_i_i_i_i_i }
+       175: begin { fchord@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -2796,7 +2846,7 @@ begin
 
        end;
 
-       174: begin { fcolorc@p_fc_i_i_i }
+       176: begin { fcolorc@p_fc_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2809,7 +2859,7 @@ begin
 
        end;
 
-       175: begin { fcolorc@p_i_i_i }
+       177: begin { fcolorc@p_i_i_i }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -2819,7 +2869,7 @@ begin
 
        end;
 
-       176: begin { fcolor@p_fc_x(black,white,red,green,blue,cyan,y }
+       178: begin { fcolor@p_fc_x(black,white,red,green,blue,cyan,y }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2830,7 +2880,7 @@ begin
 
        end;
 
-       177: begin { fcolor@p_x(black,white,red,green,blue,cyan,yell }
+       179: begin { fcolor@p_x(black,white,red,green,blue,cyan,yell }
 
            a1 := getint(params);
            graphics.fcolor(cnvcolor(a1));
@@ -2838,7 +2888,7 @@ begin
 
        end;
 
-       178: begin { fcolorg@p_fc_i_i_i }
+       180: begin { fcolorg@p_fc_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2851,7 +2901,7 @@ begin
 
        end;
 
-       179: begin { fcolorg@p_i_i_i }
+       181: begin { fcolorg@p_i_i_i }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -2861,7 +2911,7 @@ begin
 
        end;
 
-       180: begin { fellipse@p_fc_i_i_i_i }
+       182: begin { fellipse@p_fc_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2875,7 +2925,7 @@ begin
 
        end;
 
-       181: begin { fellipse@p_i_i_i_i }
+       183: begin { fellipse@p_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize);
@@ -2886,7 +2936,7 @@ begin
 
        end;
 
-       182: begin { finvis@p_fc }
+       184: begin { finvis@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2896,13 +2946,13 @@ begin
 
        end;
 
-       183: begin { finvis@p }
+       185: begin { finvis@p }
 
            graphics.finvis;
 
        end;
 
-       184: begin { focus@p_fc }
+       186: begin { focus@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2912,13 +2962,13 @@ begin
 
        end;
 
-       185: begin { focus@p }
+       187: begin { focus@p }
 
            graphics.focus;
 
        end;
 
-       186: begin { focuswidget@p_fc_i }
+       188: begin { focuswidget@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2929,7 +2979,7 @@ begin
 
        end;
 
-       187: begin { focuswidget@p_i }
+       189: begin { focuswidget@p_i }
 
            a1 := getint(params);
            graphics.focuswidget(a1);
@@ -2937,7 +2987,7 @@ begin
 
        end;
 
-       188: begin { font@p_fc_i }
+       190: begin { font@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2948,7 +2998,7 @@ begin
 
        end;
 
-       189: begin { font@p_i }
+       191: begin { font@p_i }
 
            a1 := getint(params);
            graphics.font(a1);
@@ -2956,7 +3006,7 @@ begin
 
        end;
 
-       190: begin { fontnam@p_fc_i_vc }
+       192: begin { fontnam@p_fc_i_vc }
 
            ad := getadr(params+strparsiz+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2970,7 +3020,7 @@ begin
 
        end;
 
-       191: begin { fontnam@p_i_vc }
+       193: begin { fontnam@p_i_vc }
 
            a1 := getint(params+strparsiz);
            a2 := params; { var string base }
@@ -2981,7 +3031,7 @@ begin
 
        end;
 
-       192: begin { fontsiz@p_fc_i }
+       194: begin { fontsiz@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -2992,7 +3042,7 @@ begin
 
        end;
 
-       193: begin { fontsiz@p_i }
+       195: begin { fontsiz@p_i }
 
            a1 := getint(params);
            graphics.fontsiz(a1);
@@ -3000,7 +3050,7 @@ begin
 
        end;
 
-       194: begin { flor@p_fc }
+       196: begin { flor@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3010,13 +3060,13 @@ begin
 
        end;
 
-       195: begin { flor@p }
+       197: begin { flor@p }
 
            graphics.flor;
 
        end;
 
-       196: begin { fover@p_fc }
+       198: begin { fover@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3026,13 +3076,13 @@ begin
 
        end;
 
-       197: begin { fover@p }
+       199: begin { fover@p }
 
            graphics.fover;
 
        end;
 
-       198: begin { frame@p_fc_i }
+       200: begin { frame@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3043,7 +3093,7 @@ begin
 
        end;
 
-       199: begin { frame@p_i }
+       201: begin { frame@p_i }
 
            a1 := getint(params);
            graphics.frame(a1);
@@ -3051,7 +3101,7 @@ begin
 
        end;
 
-       200: begin { frametimer@p_fc_b }
+       202: begin { frametimer@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3062,7 +3112,7 @@ begin
 
        end;
 
-       201: begin { frametimer@p_b }
+       203: begin { frametimer@p_b }
 
            a1 := getint(params);
            graphics.frametimer(a1 <> 0);
@@ -3070,7 +3120,7 @@ begin
 
        end;
 
-       202: begin { frect@p_fc_i_i_i_i }
+       204: begin { frect@p_fc_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3084,7 +3134,7 @@ begin
 
        end;
 
-       203: begin { frect@p_i_i_i_i }
+       205: begin { frect@p_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize);
@@ -3095,7 +3145,7 @@ begin
 
        end;
 
-       204: begin { front@p_fc }
+       206: begin { front@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3105,13 +3155,13 @@ begin
 
        end;
 
-       205: begin { front@p }
+       207: begin { front@p }
 
            graphics.front;
 
        end;
 
-       206: begin { frontwidget@p_fc_i }
+       208: begin { frontwidget@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3122,7 +3172,7 @@ begin
 
        end;
 
-       207: begin { frontwidget@p_i }
+       209: begin { frontwidget@p_i }
 
            a1 := getint(params);
            graphics.frontwidget(a1);
@@ -3130,7 +3180,7 @@ begin
 
        end;
 
-       208: begin { frrect@p_fc_i_i_i_i_i_i }
+       210: begin { frrect@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3146,7 +3196,7 @@ begin
 
        end;
 
-       209: begin { frrect@p_i_i_i_i_i_i }
+       211: begin { frrect@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -3159,7 +3209,7 @@ begin
 
        end;
 
-       210: begin { ftriangle@p_fc_i_i_i_i_i_i }
+       212: begin { ftriangle@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3175,7 +3225,7 @@ begin
 
        end;
 
-       211: begin { ftriangle@p_i_i_i_i_i_i }
+       213: begin { ftriangle@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -3188,7 +3238,7 @@ begin
 
        end;
 
-       212: begin { fxor@p_fc }
+       214: begin { fxor@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3198,13 +3248,13 @@ begin
 
        end;
 
-       213: begin { fxor@p }
+       215: begin { fxor@p }
 
            graphics.fxor;
 
        end;
 
-       214: begin { getsiz@p_fc_i_i }
+       216: begin { getsiz@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3220,7 +3270,7 @@ begin
 
        end;
 
-       215: begin { getsiz@p_i_i }
+       217: begin { getsiz@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -3233,7 +3283,7 @@ begin
 
        end;
 
-       216: begin { getsizg@p_fc_i_i }
+       218: begin { getsizg@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3249,7 +3299,7 @@ begin
 
        end;
 
-       217: begin { getsizg@p_i_i }
+       219: begin { getsizg@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -3262,7 +3312,7 @@ begin
 
        end;
 
-       218: begin { getwidgettext@p_fc_i_vc }
+       220: begin { getwidgettext@p_fc_i_vc }
 
            ad := getadr(params+strparsiz+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3276,7 +3326,7 @@ begin
 
        end;
 
-       219: begin { getwidgettext@p_i_vc }
+       221: begin { getwidgettext@p_i_vc }
 
            a1 := getint(params+strparsiz);
            a2 := params; { var string base }
@@ -3287,7 +3337,7 @@ begin
 
        end;
 
-       220: begin { group@p_fc_i_i_i_i_vc_i }
+       222: begin { group@p_fc_i_i_i_i_vc_i }
 
            ad := getadr(params+intsize+strparsiz+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3303,7 +3353,7 @@ begin
 
        end;
 
-       221: begin { group@p_i_i_i_i_vc_i }
+       223: begin { group@p_i_i_i_i_vc_i }
 
            a1 := getint(params+intsize+strparsiz+intsize+intsize+intsize);
            a2 := getint(params+intsize+strparsiz+intsize+intsize);
@@ -3316,7 +3366,7 @@ begin
 
        end;
 
-       222: begin { groupg@p_fc_i_i_i_i_vc_i }
+       224: begin { groupg@p_fc_i_i_i_i_vc_i }
 
            ad := getadr(params+intsize+strparsiz+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3332,7 +3382,7 @@ begin
 
        end;
 
-       223: begin { groupg@p_i_i_i_i_vc_i }
+       225: begin { groupg@p_i_i_i_i_vc_i }
 
            a1 := getint(params+intsize+strparsiz+intsize+intsize+intsize);
            a2 := getint(params+intsize+strparsiz+intsize+intsize);
@@ -3345,7 +3395,7 @@ begin
 
        end;
 
-       224: begin { groupsiz@p_fc_vc_i_i_i_i_i_i }
+       226: begin { groupsiz@p_fc_vc_i_i_i_i_i_i }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3370,7 +3420,7 @@ begin
 
        end;
 
-       225: begin { groupsiz@p_vc_i_i_i_i_i_i }
+       227: begin { groupsiz@p_vc_i_i_i_i_i_i }
 
            getstr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize, s);
            a1 := getint(params+adrsize+adrsize+adrsize+adrsize+intsize);
@@ -3392,7 +3442,7 @@ begin
 
        end;
 
-       226: begin { groupsizg@p_fc_vc_i_i_i_i_i_i }
+       228: begin { groupsizg@p_fc_vc_i_i_i_i_i_i }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3417,7 +3467,7 @@ begin
 
        end;
 
-       227: begin { groupsizg@p_vc_i_i_i_i_i_i }
+       229: begin { groupsizg@p_vc_i_i_i_i_i_i }
 
            getstr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize, s);
            a1 := getint(params+adrsize+adrsize+adrsize+adrsize+intsize);
@@ -3439,7 +3489,7 @@ begin
 
        end;
 
-       228: begin { hollow@p_fc_i }
+       230: begin { hollow@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3450,7 +3500,7 @@ begin
 
        end;
 
-       229: begin { hollow@p_i }
+       231: begin { hollow@p_i }
 
            a1 := getint(params);
            graphics.hollow(a1);
@@ -3458,7 +3508,7 @@ begin
 
        end;
 
-       230: begin { home@p_fc }
+       232: begin { home@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3468,13 +3518,13 @@ begin
 
        end;
 
-       231: begin { home@p }
+       233: begin { home@p }
 
            graphics.home;
 
        end;
 
-       232: begin { italic@p_fc_b }
+       234: begin { italic@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3485,7 +3535,7 @@ begin
 
        end;
 
-       233: begin { italic@p_b }
+       235: begin { italic@p_b }
 
            a1 := getint(params);
            graphics.italic(a1 <> 0);
@@ -3493,7 +3543,7 @@ begin
 
        end;
 
-       234: begin { killtimer@p_fc_i }
+       236: begin { killtimer@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3504,7 +3554,7 @@ begin
 
        end;
 
-       235: begin { killtimer@p_i }
+       237: begin { killtimer@p_i }
 
            a1 := getint(params);
            graphics.killtimer(a1);
@@ -3512,7 +3562,7 @@ begin
 
        end;
 
-       236: begin { killwidget@p_fc_i }
+       238: begin { killwidget@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3523,7 +3573,7 @@ begin
 
        end;
 
-       237: begin { killwidget@p_i }
+       239: begin { killwidget@p_i }
 
            a1 := getint(params);
            graphics.killwidget(a1);
@@ -3531,7 +3581,7 @@ begin
 
        end;
 
-       238: begin { left@p_fc }
+       240: begin { left@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3541,13 +3591,13 @@ begin
 
        end;
 
-       239: begin { left@p }
+       241: begin { left@p }
 
            graphics.left;
 
        end;
 
-       240: begin { light@p_fc_i }
+       242: begin { light@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3558,7 +3608,7 @@ begin
 
        end;
 
-       241: begin { light@p_i }
+       243: begin { light@p_i }
 
            a1 := getint(params);
            graphics.light(a1);
@@ -3566,7 +3616,7 @@ begin
 
        end;
 
-       242: begin { line@p_fc_i_i_i_i }
+       244: begin { line@p_fc_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3580,7 +3630,7 @@ begin
 
        end;
 
-       243: begin { line@p_i_i_i_i }
+       245: begin { line@p_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize);
@@ -3591,7 +3641,7 @@ begin
 
        end;
 
-       244: begin { linestyle@p_fc_x(lssolid,lsdash,lsdot) }
+       246: begin { linestyle@p_fc_x(lssolid,lsdash,lsdot) }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3602,7 +3652,7 @@ begin
 
        end;
 
-       245: begin { linestyle@p_x(lssolid,lsdash,lsdot) }
+       247: begin { linestyle@p_x(lssolid,lsdash,lsdot) }
 
            a1 := getint(params);
            graphics.linestyle(cnvlstyle(a1));
@@ -3610,7 +3660,7 @@ begin
 
        end;
 
-       246: begin { linewidth@p_fc_i }
+       248: begin { linewidth@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3621,7 +3671,7 @@ begin
 
        end;
 
-       247: begin { linewidth@p_i }
+       249: begin { linewidth@p_i }
 
            a1 := getint(params);
            graphics.linewidth(a1);
@@ -3629,7 +3679,7 @@ begin
 
        end;
 
-       248: begin { listbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       250: begin { listbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3645,7 +3695,7 @@ begin
 
        end;
 
-       249: begin { listbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       251: begin { listbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -3658,7 +3708,7 @@ begin
 
        end;
 
-       250: begin { listboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       252: begin { listboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3674,7 +3724,7 @@ begin
 
        end;
 
-       251: begin { listboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
+       253: begin { listboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -3687,7 +3737,7 @@ begin
 
        end;
 
-       252: begin { listboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i }
+       254: begin { listboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i }
 
            ad := getadr(params+adrsize+adrsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3704,7 +3754,7 @@ begin
 
        end;
 
-       253: begin { listboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i }
+       255: begin { listboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i }
 
            a1 := getadr(params+adrsize+adrsize); { string list }
            a2 := getadr(params+adrsize);
@@ -3718,7 +3768,7 @@ begin
 
        end;
 
-       254: begin { listboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i }
+       256: begin { listboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i }
 
            ad := getadr(params+adrsize+adrsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3735,7 +3785,7 @@ begin
 
        end;
 
-       255: begin { listboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i }
+       257: begin { listboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i }
 
            a1 := getadr(params+adrsize+adrsize); { string list }
            a2 := getadr(params+adrsize);
@@ -3749,7 +3799,7 @@ begin
 
        end;
 
-       256: begin { loadpict@p_fc_i_vc }
+       258: begin { loadpict@p_fc_i_vc }
 
            ad := getadr(params+strparsiz+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3761,7 +3811,7 @@ begin
 
        end;
 
-       257: begin { loadpict@p_i_vc }
+       259: begin { loadpict@p_i_vc }
 
            a1 := getint(params+strparsiz);
            getstr(params, s);
@@ -3770,7 +3820,7 @@ begin
 
        end;
 
-       258: begin { menuena@p_fc_i_i }
+       260: begin { menuena@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3782,7 +3832,7 @@ begin
 
        end;
 
-       259: begin { menuena@p_i_i }
+       261: begin { menuena@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -3791,7 +3841,7 @@ begin
 
        end;
 
-       260: begin { menu@p_fc_pr }
+       262: begin { menu@p_fc_pr }
 
            a1 := getadr(params); { interpreted menu list }
            ad := getadr(params+adrsize); valfil(ad); fn := getbyt(ad);
@@ -3802,9 +3852,9 @@ begin
        end;
 
        { menu: menuptr parameters are not yet marshalled }
-       261: errore(FunctionNotImplemented);
+       263: errore(FunctionNotImplemented);
 
-       262: begin { menusel@p_fc_i_i }
+       264: begin { menusel@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3816,7 +3866,7 @@ begin
 
        end;
 
-       263: begin { menusel@p_i_i }
+       265: begin { menusel@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -3825,7 +3875,7 @@ begin
 
        end;
 
-       264: begin { numselbox@p_fc_i_i_i_i_i_i_i }
+       266: begin { numselbox@p_fc_i_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3842,7 +3892,7 @@ begin
 
        end;
 
-       265: begin { numselbox@p_i_i_i_i_i_i_i }
+       267: begin { numselbox@p_i_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize+intsize);
@@ -3856,7 +3906,7 @@ begin
 
        end;
 
-       266: begin { numselboxg@p_fc_i_i_i_i_i_i_i }
+       268: begin { numselboxg@p_fc_i_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3873,7 +3923,7 @@ begin
 
        end;
 
-       267: begin { numselboxg@p_i_i_i_i_i_i_i }
+       269: begin { numselboxg@p_i_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize+intsize);
@@ -3887,7 +3937,7 @@ begin
 
        end;
 
-       268: begin { numselboxsiz@p_fc_i_i_i_i }
+       270: begin { numselboxsiz@p_fc_i_i_i_i }
 
            ad := getadr(params+adrsize+adrsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3905,7 +3955,7 @@ begin
 
        end;
 
-       269: begin { numselboxsiz@p_i_i_i_i }
+       271: begin { numselboxsiz@p_i_i_i_i }
 
            a1 := getint(params+adrsize+adrsize+intsize);
            a2 := getint(params+adrsize+adrsize);
@@ -3920,7 +3970,7 @@ begin
 
        end;
 
-       270: begin { numselboxsizg@p_fc_i_i_i_i }
+       272: begin { numselboxsizg@p_fc_i_i_i_i }
 
            ad := getadr(params+adrsize+adrsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3938,7 +3988,7 @@ begin
 
        end;
 
-       271: begin { numselboxsizg@p_i_i_i_i }
+       273: begin { numselboxsizg@p_i_i_i_i }
 
            a1 := getint(params+adrsize+adrsize+intsize);
            a2 := getint(params+adrsize+adrsize);
@@ -3953,7 +4003,7 @@ begin
 
        end;
 
-       272: begin { openwin@p_fc_fc_fc_i }
+       274: begin { openwin@p_fc_fc_fc_i }
 
            ad := getadr(params+intsize+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3973,7 +4023,7 @@ begin
 
        end;
 
-       273: begin { path@p_fc_i }
+       275: begin { path@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -3984,7 +4034,7 @@ begin
 
        end;
 
-       274: begin { path@p_i }
+       276: begin { path@p_i }
 
            a1 := getint(params);
            graphics.path(a1);
@@ -3992,7 +4042,7 @@ begin
 
        end;
 
-       275: begin { picture@p_fc_i_i_i_i_i }
+       277: begin { picture@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4007,7 +4057,7 @@ begin
 
        end;
 
-       276: begin { picture@p_i_i_i_i_i }
+       278: begin { picture@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -4019,7 +4069,7 @@ begin
 
        end;
 
-       277: begin { poswidget@p_fc_i_i_i }
+       279: begin { poswidget@p_fc_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4032,7 +4082,7 @@ begin
 
        end;
 
-       278: begin { poswidget@p_i_i_i }
+       280: begin { poswidget@p_i_i_i }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -4042,7 +4092,7 @@ begin
 
        end;
 
-       279: begin { poswidgetg@p_fc_i_i_i }
+       281: begin { poswidgetg@p_fc_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4055,7 +4105,7 @@ begin
 
        end;
 
-       280: begin { poswidgetg@p_i_i_i }
+       282: begin { poswidgetg@p_i_i_i }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -4065,7 +4115,7 @@ begin
 
        end;
 
-       281: begin { progbar@p_fc_i_i_i_i_i }
+       283: begin { progbar@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4080,7 +4130,7 @@ begin
 
        end;
 
-       282: begin { progbar@p_i_i_i_i_i }
+       284: begin { progbar@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -4092,7 +4142,7 @@ begin
 
        end;
 
-       283: begin { progbarg@p_fc_i_i_i_i_i }
+       285: begin { progbarg@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4107,7 +4157,7 @@ begin
 
        end;
 
-       284: begin { progbarg@p_i_i_i_i_i }
+       286: begin { progbarg@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -4119,7 +4169,7 @@ begin
 
        end;
 
-       285: begin { progbarpos@p_fc_i_i }
+       287: begin { progbarpos@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4131,7 +4181,7 @@ begin
 
        end;
 
-       286: begin { progbarpos@p_i_i }
+       288: begin { progbarpos@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -4140,7 +4190,7 @@ begin
 
        end;
 
-       287: begin { progbarsiz@p_fc_i_i }
+       289: begin { progbarsiz@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4156,7 +4206,7 @@ begin
 
        end;
 
-       288: begin { progbarsiz@p_i_i }
+       290: begin { progbarsiz@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -4169,7 +4219,7 @@ begin
 
        end;
 
-       289: begin { progbarsizg@p_fc_i_i }
+       291: begin { progbarsizg@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4185,7 +4235,7 @@ begin
 
        end;
 
-       290: begin { progbarsizg@p_i_i }
+       292: begin { progbarsizg@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -4198,7 +4248,7 @@ begin
 
        end;
 
-       291: begin { putwidgettext@p_fc_i_vc }
+       293: begin { putwidgettext@p_fc_i_vc }
 
            ad := getadr(params+strparsiz+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4210,7 +4260,7 @@ begin
 
        end;
 
-       292: begin { putwidgettext@p_i_vc }
+       294: begin { putwidgettext@p_i_vc }
 
            a1 := getint(params+strparsiz);
            getstr(params, s);
@@ -4219,7 +4269,7 @@ begin
 
        end;
 
-       293: begin { querycolor@p_i_i_i }
+       295: begin { querycolor@p_i_i_i }
 
            a1 := getadr(params+adrsize+adrsize);
            a2 := 0;
@@ -4235,7 +4285,7 @@ begin
 
        end;
 
-       294: begin { queryfind@p_vc_sx(qfncase,qfnup,qfnre) }
+       296: begin { queryfind@p_vc_sx(qfncase,qfnup,qfnre) }
 
            a1 := params+adrsize; { var string base }
            for rv := 1 to strmax do s[rv] := ' ';
@@ -4249,7 +4299,7 @@ begin
 
        end;
 
-       295: begin { queryfindrep@p_vc_vc_sx(qfrcase,qfrup,qfrre,qfrfind,q }
+       297: begin { queryfindrep@p_vc_vc_sx(qfrcase,qfrup,qfrre,qfrfind,q }
 
            a1 := params+adrsize+strparsiz; { var string base }
            for rv := 1 to strmax do s[rv] := ' ';
@@ -4266,7 +4316,7 @@ begin
 
        end;
 
-       296: begin { queryfont@p_fc_i_i_i_i_i_i_i_i_sx(qfteblink,qftere }
+       298: begin { queryfont@p_fc_i_i_i_i_i_i_i_i_sx(qfteblink,qftere }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+adrsize+adrsize+adrsize+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4304,7 +4354,7 @@ begin
 
        end;
 
-       297: begin { queryfont@p_i_i_i_i_i_i_i_i_sx(qfteblink,qfterever }
+       299: begin { queryfont@p_i_i_i_i_i_i_i_i_sx(qfteblink,qfterever }
 
            a1 := getadr(params+adrsize+adrsize+adrsize+adrsize+adrsize+adrsize+adrsize+adrsize);
            a2 := 0;
@@ -4339,7 +4389,7 @@ begin
 
        end;
 
-       298: begin { queryopen@p_vc }
+       300: begin { queryopen@p_vc }
 
            a1 := params; { var string base }
            for rv := 1 to strmax do s[rv] := ' ';
@@ -4349,7 +4399,7 @@ begin
 
        end;
 
-       299: begin { querysave@p_vc }
+       301: begin { querysave@p_vc }
 
            a1 := params; { var string base }
            for rv := 1 to strmax do s[rv] := ' ';
@@ -4359,7 +4409,7 @@ begin
 
        end;
 
-       300: begin { radiobutton@p_fc_i_i_i_i_vc_i }
+       302: begin { radiobutton@p_fc_i_i_i_i_vc_i }
 
            ad := getadr(params+intsize+strparsiz+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4375,7 +4425,7 @@ begin
 
        end;
 
-       301: begin { radiobutton@p_i_i_i_i_vc_i }
+       303: begin { radiobutton@p_i_i_i_i_vc_i }
 
            a1 := getint(params+intsize+strparsiz+intsize+intsize+intsize);
            a2 := getint(params+intsize+strparsiz+intsize+intsize);
@@ -4388,7 +4438,7 @@ begin
 
        end;
 
-       302: begin { radiobuttong@p_fc_i_i_i_i_vc_i }
+       304: begin { radiobuttong@p_fc_i_i_i_i_vc_i }
 
            ad := getadr(params+intsize+strparsiz+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4404,7 +4454,7 @@ begin
 
        end;
 
-       303: begin { radiobuttong@p_i_i_i_i_vc_i }
+       305: begin { radiobuttong@p_i_i_i_i_vc_i }
 
            a1 := getint(params+intsize+strparsiz+intsize+intsize+intsize);
            a2 := getint(params+intsize+strparsiz+intsize+intsize);
@@ -4417,7 +4467,7 @@ begin
 
        end;
 
-       304: begin { radiobuttonsiz@p_fc_vc_i_i }
+       306: begin { radiobuttonsiz@p_fc_vc_i_i }
 
            ad := getadr(params+adrsize+adrsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4434,7 +4484,7 @@ begin
 
        end;
 
-       305: begin { radiobuttonsiz@p_vc_i_i }
+       307: begin { radiobuttonsiz@p_vc_i_i }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -4448,7 +4498,7 @@ begin
 
        end;
 
-       306: begin { radiobuttonsizg@p_fc_vc_i_i }
+       308: begin { radiobuttonsizg@p_fc_vc_i_i }
 
            ad := getadr(params+adrsize+adrsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4465,7 +4515,7 @@ begin
 
        end;
 
-       307: begin { radiobuttonsizg@p_vc_i_i }
+       309: begin { radiobuttonsizg@p_vc_i_i }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -4479,7 +4529,7 @@ begin
 
        end;
 
-       308: begin { raised@p_fc_i }
+       310: begin { raised@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4490,7 +4540,7 @@ begin
 
        end;
 
-       309: begin { raised@p_i }
+       311: begin { raised@p_i }
 
            a1 := getint(params);
            graphics.raised(a1);
@@ -4498,7 +4548,7 @@ begin
 
        end;
 
-       310: begin { rect@p_fc_i_i_i_i }
+       312: begin { rect@p_fc_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4512,7 +4562,7 @@ begin
 
        end;
 
-       311: begin { rect@p_i_i_i_i }
+       313: begin { rect@p_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize);
@@ -4523,7 +4573,7 @@ begin
 
        end;
 
-       312: begin { restab@p_fc_i }
+       314: begin { restab@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4534,7 +4584,7 @@ begin
 
        end;
 
-       313: begin { restab@p_i }
+       315: begin { restab@p_i }
 
            a1 := getint(params);
            graphics.restab(a1);
@@ -4542,7 +4592,7 @@ begin
 
        end;
 
-       314: begin { restabg@p_fc_i }
+       316: begin { restabg@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4553,7 +4603,7 @@ begin
 
        end;
 
-       315: begin { restabg@p_i }
+       317: begin { restabg@p_i }
 
            a1 := getint(params);
            graphics.restabg(a1);
@@ -4561,7 +4611,7 @@ begin
 
        end;
 
-       316: begin { reverse@p_fc_b }
+       318: begin { reverse@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4572,7 +4622,7 @@ begin
 
        end;
 
-       317: begin { reverse@p_b }
+       319: begin { reverse@p_b }
 
            a1 := getint(params);
            graphics.reverse(a1 <> 0);
@@ -4580,7 +4630,7 @@ begin
 
        end;
 
-       318: begin { right@p_fc }
+       320: begin { right@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4590,13 +4640,13 @@ begin
 
        end;
 
-       319: begin { right@p }
+       321: begin { right@p }
 
            graphics.right;
 
        end;
 
-       320: begin { rrect@p_fc_i_i_i_i_i_i }
+       322: begin { rrect@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4612,7 +4662,7 @@ begin
 
        end;
 
-       321: begin { rrect@p_i_i_i_i_i_i }
+       323: begin { rrect@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -4625,7 +4675,7 @@ begin
 
        end;
 
-       322: begin { scncen@p_fc_i_i }
+       324: begin { scncen@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4641,7 +4691,7 @@ begin
 
        end;
 
-       323: begin { scncen@p_i_i }
+       325: begin { scncen@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -4654,7 +4704,7 @@ begin
 
        end;
 
-       324: begin { scnceng@p_fc_i_i }
+       326: begin { scnceng@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4670,7 +4720,7 @@ begin
 
        end;
 
-       325: begin { scnceng@p_i_i }
+       327: begin { scnceng@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -4683,7 +4733,7 @@ begin
 
        end;
 
-       326: begin { scnsiz@p_fc_i_i }
+       328: begin { scnsiz@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4699,7 +4749,7 @@ begin
 
        end;
 
-       327: begin { scnsiz@p_i_i }
+       329: begin { scnsiz@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -4712,7 +4762,7 @@ begin
 
        end;
 
-       328: begin { scnsizg@p_fc_i_i }
+       330: begin { scnsizg@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4728,7 +4778,7 @@ begin
 
        end;
 
-       329: begin { scnsizg@p_i_i }
+       331: begin { scnsizg@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -4741,7 +4791,7 @@ begin
 
        end;
 
-       330: begin { scroll@p_fc_i_i }
+       332: begin { scroll@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4753,7 +4803,7 @@ begin
 
        end;
 
-       331: begin { scroll@p_i_i }
+       333: begin { scroll@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -4762,7 +4812,7 @@ begin
 
        end;
 
-       332: begin { scrollg@p_fc_i_i }
+       334: begin { scrollg@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4774,7 +4824,7 @@ begin
 
        end;
 
-       333: begin { scrollg@p_i_i }
+       335: begin { scrollg@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -4783,7 +4833,7 @@ begin
 
        end;
 
-       334: begin { scrollhoriz@p_fc_i_i_i_i_i }
+       336: begin { scrollhoriz@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4798,7 +4848,7 @@ begin
 
        end;
 
-       335: begin { scrollhoriz@p_i_i_i_i_i }
+       337: begin { scrollhoriz@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -4810,7 +4860,7 @@ begin
 
        end;
 
-       336: begin { scrollhorizg@p_fc_i_i_i_i_i }
+       338: begin { scrollhorizg@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4825,7 +4875,7 @@ begin
 
        end;
 
-       337: begin { scrollhorizg@p_i_i_i_i_i }
+       339: begin { scrollhorizg@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -4837,7 +4887,7 @@ begin
 
        end;
 
-       338: begin { scrollhorizsiz@p_fc_i_i }
+       340: begin { scrollhorizsiz@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4853,7 +4903,7 @@ begin
 
        end;
 
-       339: begin { scrollhorizsiz@p_i_i }
+       341: begin { scrollhorizsiz@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -4866,7 +4916,7 @@ begin
 
        end;
 
-       340: begin { scrollhorizsizg@p_fc_i_i }
+       342: begin { scrollhorizsizg@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4882,7 +4932,7 @@ begin
 
        end;
 
-       341: begin { scrollhorizsizg@p_i_i }
+       343: begin { scrollhorizsizg@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -4895,7 +4945,7 @@ begin
 
        end;
 
-       342: begin { scrollpos@p_fc_i_i }
+       344: begin { scrollpos@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4907,7 +4957,7 @@ begin
 
        end;
 
-       343: begin { scrollpos@p_i_i }
+       345: begin { scrollpos@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -4916,7 +4966,7 @@ begin
 
        end;
 
-       344: begin { scrollsiz@p_fc_i_i }
+       346: begin { scrollsiz@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4928,7 +4978,7 @@ begin
 
        end;
 
-       345: begin { scrollsiz@p_i_i }
+       347: begin { scrollsiz@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -4937,7 +4987,7 @@ begin
 
        end;
 
-       346: begin { scrollvert@p_fc_i_i_i_i_i }
+       348: begin { scrollvert@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4952,7 +5002,7 @@ begin
 
        end;
 
-       347: begin { scrollvert@p_i_i_i_i_i }
+       349: begin { scrollvert@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -4964,7 +5014,7 @@ begin
 
        end;
 
-       348: begin { scrollvertg@p_fc_i_i_i_i_i }
+       350: begin { scrollvertg@p_fc_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -4979,7 +5029,7 @@ begin
 
        end;
 
-       349: begin { scrollvertg@p_i_i_i_i_i }
+       351: begin { scrollvertg@p_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize);
@@ -4991,7 +5041,7 @@ begin
 
        end;
 
-       350: begin { scrollvertsiz@p_fc_i_i }
+       352: begin { scrollvertsiz@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5007,7 +5057,7 @@ begin
 
        end;
 
-       351: begin { scrollvertsiz@p_i_i }
+       353: begin { scrollvertsiz@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -5020,7 +5070,7 @@ begin
 
        end;
 
-       352: begin { scrollvertsizg@p_fc_i_i }
+       354: begin { scrollvertsizg@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5036,7 +5086,7 @@ begin
 
        end;
 
-       353: begin { scrollvertsizg@p_i_i }
+       355: begin { scrollvertsizg@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -5049,7 +5099,7 @@ begin
 
        end;
 
-       354: begin { select@p_fc_i_i }
+       356: begin { select@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5061,7 +5111,7 @@ begin
 
        end;
 
-       355: begin { select@p_i_i }
+       357: begin { select@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5070,7 +5120,7 @@ begin
 
        end;
 
-       356: begin { selectwidget@p_fc_i_i }
+       358: begin { selectwidget@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5082,7 +5132,7 @@ begin
 
        end;
 
-       357: begin { selectwidget@p_i_i }
+       359: begin { selectwidget@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5091,7 +5141,7 @@ begin
 
        end;
 
-       358: begin { sendevent@p_fc_r(winid:0:i,handled:8:b,etype:9:x(e }
+       360: begin { sendevent@p_fc_r(winid:0:i,handled:8:b,etype:9:x(e }
 
            ad := getadr(params+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5103,7 +5153,7 @@ begin
 
        end;
 
-       359: begin { sendevent@p_r(winid:0:i,handled:8:b,etype:9:x(etch }
+       361: begin { sendevent@p_r(winid:0:i,handled:8:b,etype:9:x(etch }
 
            ad2 := getadr(params);
            getevt(er, ad2);
@@ -5112,7 +5162,7 @@ begin
 
        end;
 
-       360: begin { setpixel@p_fc_i_i }
+       362: begin { setpixel@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5124,7 +5174,7 @@ begin
 
        end;
 
-       361: begin { setpixel@p_i_i }
+       363: begin { setpixel@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5133,7 +5183,7 @@ begin
 
        end;
 
-       362: begin { setpoints@p_fc_n }
+       364: begin { setpoints@p_fc_n }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5144,7 +5194,7 @@ begin
 
        end;
 
-       363: begin { setpoints@p_n }
+       365: begin { setpoints@p_n }
 
            r1 := getrel(params);
            graphics.setpoints(r1);
@@ -5152,7 +5202,7 @@ begin
 
        end;
 
-       364: begin { setpos@p_fc_i_i }
+       366: begin { setpos@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5164,7 +5214,7 @@ begin
 
        end;
 
-       365: begin { setpos@p_i_i }
+       367: begin { setpos@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5173,7 +5223,7 @@ begin
 
        end;
 
-       366: begin { setposg@p_fc_i_i }
+       368: begin { setposg@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5185,7 +5235,7 @@ begin
 
        end;
 
-       367: begin { setposg@p_i_i }
+       369: begin { setposg@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5194,7 +5244,7 @@ begin
 
        end;
 
-       368: begin { setsiz@p_fc_i_i }
+       370: begin { setsiz@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5206,7 +5256,7 @@ begin
 
        end;
 
-       369: begin { setsiz@p_i_i }
+       371: begin { setsiz@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5215,7 +5265,7 @@ begin
 
        end;
 
-       370: begin { setsizg@p_fc_i_i }
+       372: begin { setsizg@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5227,7 +5277,7 @@ begin
 
        end;
 
-       371: begin { setsizg@p_i_i }
+       373: begin { setsizg@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5236,7 +5286,7 @@ begin
 
        end;
 
-       372: begin { settab@p_fc_i }
+       374: begin { settab@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5247,7 +5297,7 @@ begin
 
        end;
 
-       373: begin { settab@p_i }
+       375: begin { settab@p_i }
 
            a1 := getint(params);
            graphics.settab(a1);
@@ -5255,7 +5305,7 @@ begin
 
        end;
 
-       374: begin { settabg@p_fc_i }
+       376: begin { settabg@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5266,7 +5316,7 @@ begin
 
        end;
 
-       375: begin { settabg@p_i }
+       377: begin { settabg@p_i }
 
            a1 := getint(params);
            graphics.settabg(a1);
@@ -5274,7 +5324,7 @@ begin
 
        end;
 
-       376: begin { sizable@p_fc_i }
+       378: begin { sizable@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5285,7 +5335,7 @@ begin
 
        end;
 
-       377: begin { sizable@p_i }
+       379: begin { sizable@p_i }
 
            a1 := getint(params);
            graphics.sizable(a1);
@@ -5293,7 +5343,7 @@ begin
 
        end;
 
-       378: begin { sizbuf@p_fc_i_i }
+       380: begin { sizbuf@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5305,7 +5355,7 @@ begin
 
        end;
 
-       379: begin { sizbuf@p_i_i }
+       381: begin { sizbuf@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5314,7 +5364,7 @@ begin
 
        end;
 
-       380: begin { sizbufg@p_fc_i_i }
+       382: begin { sizbufg@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5326,7 +5376,7 @@ begin
 
        end;
 
-       381: begin { sizbufg@p_i_i }
+       383: begin { sizbufg@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5335,7 +5385,7 @@ begin
 
        end;
 
-       382: begin { sizwidget@p_fc_i_i_i }
+       384: begin { sizwidget@p_fc_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5348,7 +5398,7 @@ begin
 
        end;
 
-       383: begin { sizwidget@p_i_i_i }
+       385: begin { sizwidget@p_i_i_i }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -5358,7 +5408,7 @@ begin
 
        end;
 
-       384: begin { sizwidgetg@p_fc_i_i_i }
+       386: begin { sizwidgetg@p_fc_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5371,7 +5421,7 @@ begin
 
        end;
 
-       385: begin { sizwidgetg@p_i_i_i }
+       387: begin { sizwidgetg@p_i_i_i }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -5381,7 +5431,7 @@ begin
 
        end;
 
-       386: begin { slidehoriz@p_fc_i_i_i_i_i_i }
+       388: begin { slidehoriz@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5397,7 +5447,7 @@ begin
 
        end;
 
-       387: begin { slidehoriz@p_i_i_i_i_i_i }
+       389: begin { slidehoriz@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -5410,7 +5460,7 @@ begin
 
        end;
 
-       388: begin { slidehorizg@p_fc_i_i_i_i_i_i }
+       390: begin { slidehorizg@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5426,7 +5476,7 @@ begin
 
        end;
 
-       389: begin { slidehorizg@p_i_i_i_i_i_i }
+       391: begin { slidehorizg@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -5439,7 +5489,7 @@ begin
 
        end;
 
-       390: begin { slidehorizsiz@p_fc_i_i }
+       392: begin { slidehorizsiz@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5455,7 +5505,7 @@ begin
 
        end;
 
-       391: begin { slidehorizsiz@p_i_i }
+       393: begin { slidehorizsiz@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -5468,7 +5518,7 @@ begin
 
        end;
 
-       392: begin { slidehorizsizg@p_fc_i_i }
+       394: begin { slidehorizsizg@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5484,7 +5534,7 @@ begin
 
        end;
 
-       393: begin { slidehorizsizg@p_i_i }
+       395: begin { slidehorizsizg@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -5497,7 +5547,7 @@ begin
 
        end;
 
-       394: begin { slidevert@p_fc_i_i_i_i_i_i }
+       396: begin { slidevert@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5513,7 +5563,7 @@ begin
 
        end;
 
-       395: begin { slidevert@p_i_i_i_i_i_i }
+       397: begin { slidevert@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -5526,7 +5576,7 @@ begin
 
        end;
 
-       396: begin { slidevertg@p_fc_i_i_i_i_i_i }
+       398: begin { slidevertg@p_fc_i_i_i_i_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5542,7 +5592,7 @@ begin
 
        end;
 
-       397: begin { slidevertg@p_i_i_i_i_i_i }
+       399: begin { slidevertg@p_i_i_i_i_i_i }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize);
@@ -5555,7 +5605,7 @@ begin
 
        end;
 
-       398: begin { slidevertsiz@p_fc_i_i }
+       400: begin { slidevertsiz@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5571,7 +5621,7 @@ begin
 
        end;
 
-       399: begin { slidevertsiz@p_i_i }
+       401: begin { slidevertsiz@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -5584,7 +5634,7 @@ begin
 
        end;
 
-       400: begin { slidevertsizg@p_fc_i_i }
+       402: begin { slidevertsizg@p_fc_i_i }
 
            ad := getadr(params+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5600,7 +5650,7 @@ begin
 
        end;
 
-       401: begin { slidevertsizg@p_i_i }
+       403: begin { slidevertsizg@p_i_i }
 
            a1 := getadr(params+adrsize);
            a2 := 0;
@@ -5613,7 +5663,7 @@ begin
 
        end;
 
-       402: begin { standout@p_fc_b }
+       404: begin { standout@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5624,7 +5674,7 @@ begin
 
        end;
 
-       403: begin { standout@p_b }
+       405: begin { standout@p_b }
 
            a1 := getint(params);
            graphics.standout(a1 <> 0);
@@ -5632,7 +5682,7 @@ begin
 
        end;
 
-       404: begin { stdmenu@p_i_pr_pr }
+       406: begin { stdmenu@p_i_pr_pr }
 
            a1 := getadr(params); { append list }
            ad2 := getadr(params+adrsize); { var sm result cell }
@@ -5644,7 +5694,7 @@ begin
 
        end;
 
-       405: begin { strikeout@p_fc_b }
+       407: begin { strikeout@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5655,7 +5705,7 @@ begin
 
        end;
 
-       406: begin { strikeout@p_b }
+       408: begin { strikeout@p_b }
 
            a1 := getint(params);
            graphics.strikeout(a1 <> 0);
@@ -5663,7 +5713,7 @@ begin
 
        end;
 
-       407: begin { subscript@p_fc_b }
+       409: begin { subscript@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5674,7 +5724,7 @@ begin
 
        end;
 
-       408: begin { subscript@p_b }
+       410: begin { subscript@p_b }
 
            a1 := getint(params);
            graphics.subscript(a1 <> 0);
@@ -5682,7 +5732,7 @@ begin
 
        end;
 
-       409: begin { superscript@p_fc_b }
+       411: begin { superscript@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5693,7 +5743,7 @@ begin
 
        end;
 
-       410: begin { superscript@p_b }
+       412: begin { superscript@p_b }
 
            a1 := getint(params);
            graphics.superscript(a1 <> 0);
@@ -5701,7 +5751,7 @@ begin
 
        end;
 
-       411: begin { sysbar@p_fc_i }
+       413: begin { sysbar@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5712,7 +5762,7 @@ begin
 
        end;
 
-       412: begin { sysbar@p_i }
+       414: begin { sysbar@p_i }
 
            a1 := getint(params);
            graphics.sysbar(a1);
@@ -5720,7 +5770,7 @@ begin
 
        end;
 
-       413: begin { tabbarclient@p_fc_x(totop,toright,tobottom,toleft)_i_ }
+       415: begin { tabbarclient@p_fc_x(totop,toright,tobottom,toleft)_i_ }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5745,7 +5795,7 @@ begin
 
        end;
 
-       414: begin { tabbarclient@p_x(totop,toright,tobottom,toleft)_i_i_i }
+       416: begin { tabbarclient@p_x(totop,toright,tobottom,toleft)_i_i_i }
 
            a1 := getint(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize);
            a2 := getint(params+adrsize+adrsize+adrsize+adrsize+intsize);
@@ -5767,7 +5817,7 @@ begin
 
        end;
 
-       415: begin { tabbarclientg@p_fc_x(totop,toright,tobottom,toleft)_i_ }
+       417: begin { tabbarclientg@p_fc_x(totop,toright,tobottom,toleft)_i_ }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5792,7 +5842,7 @@ begin
 
        end;
 
-       416: begin { tabbarclientg@p_x(totop,toright,tobottom,toleft)_i_i_i }
+       418: begin { tabbarclientg@p_x(totop,toright,tobottom,toleft)_i_i_i }
 
            a1 := getint(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize);
            a2 := getint(params+adrsize+adrsize+adrsize+adrsize+intsize);
@@ -5814,7 +5864,7 @@ begin
 
        end;
 
-       417: begin { tabbar@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(t }
+       419: begin { tabbar@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(t }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5831,7 +5881,7 @@ begin
 
        end;
 
-       418: begin { tabbar@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(toto }
+       420: begin { tabbar@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(toto }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize+intsize);
@@ -5845,7 +5895,7 @@ begin
 
        end;
 
-       419: begin { tabbarg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(t }
+       421: begin { tabbarg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(t }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5862,7 +5912,7 @@ begin
 
        end;
 
-       420: begin { tabbarg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(toto }
+       422: begin { tabbarg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(toto }
 
            a1 := getint(params+intsize+intsize+intsize+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize+intsize+intsize+intsize);
@@ -5876,7 +5926,7 @@ begin
 
        end;
 
-       421: begin { tabbarsiz@p_fc_pr(next:0:p2,str:8:pvc)_x(totop,tor }
+       423: begin { tabbarsiz@p_fc_pr(next:0:p2,str:8:pvc)_x(totop,tor }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5902,7 +5952,7 @@ begin
 
        end;
 
-       422: begin { tabbarsiz@p_pr(next:0:p2,str:8:pvc)_x(totop,torigh }
+       424: begin { tabbarsiz@p_pr(next:0:p2,str:8:pvc)_x(totop,torigh }
 
            a1 := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize+intsize); { string list }
            a2 := getint(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize);
@@ -5925,7 +5975,7 @@ begin
 
        end;
 
-       423: begin { tabbarsizg@p_fc_pr(next:0:p2,str:8:pvc)_x(totop,tor }
+       425: begin { tabbarsizg@p_fc_pr(next:0:p2,str:8:pvc)_x(totop,tor }
 
            ad := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5951,7 +6001,7 @@ begin
 
        end;
 
-       424: begin { tabbarsizg@p_pr(next:0:p2,str:8:pvc)_x(totop,torigh }
+       426: begin { tabbarsizg@p_pr(next:0:p2,str:8:pvc)_x(totop,torigh }
 
            a1 := getadr(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize+intsize); { string list }
            a2 := getint(params+adrsize+adrsize+adrsize+adrsize+intsize+intsize);
@@ -5974,7 +6024,7 @@ begin
 
        end;
 
-       425: begin { tabsel@p_fc_i_i }
+       427: begin { tabsel@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -5986,7 +6036,7 @@ begin
 
        end;
 
-       426: begin { tabsel@p_i_i }
+       428: begin { tabsel@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -5995,7 +6045,7 @@ begin
 
        end;
 
-       427: begin { timer@p_fc_i_i_b }
+       429: begin { timer@p_fc_i_i_b }
 
            ad := getadr(params+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6008,7 +6058,7 @@ begin
 
        end;
 
-       428: begin { timer@p_i_i_b }
+       430: begin { timer@p_i_i_b }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -6018,7 +6068,7 @@ begin
 
        end;
 
-       429: begin { title@p_fc_vc }
+       431: begin { title@p_fc_vc }
 
            ad := getadr(params+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6029,7 +6079,7 @@ begin
 
        end;
 
-       430: begin { title@p_vc }
+       432: begin { title@p_vc }
 
            getstr(params, s);
            graphics.title(s);
@@ -6037,7 +6087,7 @@ begin
 
        end;
 
-       431: begin { underline@p_fc_b }
+       433: begin { underline@p_fc_b }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6048,7 +6098,7 @@ begin
 
        end;
 
-       432: begin { underline@p_b }
+       434: begin { underline@p_b }
 
            a1 := getint(params);
            graphics.underline(a1 <> 0);
@@ -6056,7 +6106,7 @@ begin
 
        end;
 
-       433: begin { up@p_fc }
+       435: begin { up@p_fc }
 
            ad := getadr(params); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6066,13 +6116,13 @@ begin
 
        end;
 
-       434: begin { up@p }
+       436: begin { up@p }
 
            graphics.up;
 
        end;
 
-       435: begin { viewoffg@p_fc_i_i }
+       437: begin { viewoffg@p_fc_i_i }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6084,7 +6134,7 @@ begin
 
        end;
 
-       436: begin { viewoffg@p_i_i }
+       438: begin { viewoffg@p_i_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -6093,7 +6143,7 @@ begin
 
        end;
 
-       437: begin { viewscale@p_fc_n_n }
+       439: begin { viewscale@p_fc_n_n }
 
            ad := getadr(params+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6105,7 +6155,7 @@ begin
 
        end;
 
-       438: begin { viewscale@p_n_n }
+       440: begin { viewscale@p_n_n }
 
            r1 := getrel(params+intsize);
            r2 := getrel(params);
@@ -6114,7 +6164,7 @@ begin
 
        end;
 
-       439: begin { winclient@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar) }
+       441: begin { winclient@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar, }
 
            ad := getadr(params+intsize+adrsize+adrsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6133,7 +6183,7 @@ begin
 
        end;
 
-       440: begin { winclient@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar) }
+       442: begin { winclient@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmm }
 
            a1 := getint(params+intsize+adrsize+adrsize+intsize);
            a2 := getint(params+intsize+adrsize+adrsize);
@@ -6149,7 +6199,7 @@ begin
 
        end;
 
-       441: begin { winclientg@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar) }
+       443: begin { winclientg@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar, }
 
            ad := getadr(params+intsize+adrsize+adrsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6168,7 +6218,7 @@ begin
 
        end;
 
-       442: begin { winclientg@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar) }
+       444: begin { winclientg@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmm }
 
            a1 := getint(params+intsize+adrsize+adrsize+intsize);
            a2 := getint(params+intsize+adrsize+adrsize);
@@ -6184,7 +6234,7 @@ begin
 
        end;
 
-       443: begin { writejust@p_fc_vc_i }
+       445: begin { writejust@p_fc_vc_i }
 
            ad := getadr(params+intsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6196,7 +6246,7 @@ begin
 
        end;
 
-       444: begin { writejust@p_vc_i }
+       446: begin { writejust@p_vc_i }
 
            getstr(params+intsize, s);
            a1 := getint(params);
@@ -6205,7 +6255,7 @@ begin
 
        end;
 
-       445: begin { wrtstr@p_fc_vc }
+       447: begin { wrtstr@p_fc_vc }
 
            ad := getadr(params+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6216,7 +6266,7 @@ begin
 
        end;
 
-       446: begin { wrtstr@p_vc }
+       448: begin { wrtstr@p_vc }
 
            getstr(params, s);
            graphics.wrtstr(s);
@@ -6224,7 +6274,7 @@ begin
 
        end;
 
-       447: begin { wrtstrn@p_fc_vc_i }
+       449: begin { wrtstrn@p_fc_vc_i }
 
            ad := getadr(params+intsize+strparsiz); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6236,7 +6286,7 @@ begin
 
        end;
 
-       448: begin { wrtstrn@p_vc_i }
+       450: begin { wrtstrn@p_vc_i }
 
            getstr(params+intsize, s);
            a1 := getint(params);
@@ -6245,7 +6295,7 @@ begin
 
        end;
 
-       449: begin { xbold@p_fc_i }
+       451: begin { xbold@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6256,7 +6306,7 @@ begin
 
        end;
 
-       450: begin { xbold@p_i }
+       452: begin { xbold@p_i }
 
            a1 := getint(params);
            graphics.xbold(a1);
@@ -6264,7 +6314,7 @@ begin
 
        end;
 
-       451: begin { xlight@p_fc_i }
+       453: begin { xlight@p_fc_i }
 
            ad := getadr(params+intsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -6275,7 +6325,7 @@ begin
 
        end;
 
-       452: begin { xlight@p_i }
+       454: begin { xlight@p_i }
 
            a1 := getint(params);
            graphics.xlight(a1);

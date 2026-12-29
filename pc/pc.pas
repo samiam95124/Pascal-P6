@@ -70,7 +70,7 @@ const
 { name of terminal library }       terminallib = 'terminal';
 { name of graphical library }      graphicslib = 'graphics';
 { libs that can be substituted for standard serial library }
-                                   iolibnams = 'terminal graphics';
+                                   iolibnams = 'terminal graphics windowc';
 { libs that run in a separate window }
                                    windowlibs  = 'graphics';
 { name of sound library }          soundlib = 'sound';

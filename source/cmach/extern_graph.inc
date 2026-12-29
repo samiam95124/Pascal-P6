@@ -319,6 +319,7 @@ static void putevt(ami_evtrec* er, address ad)
     case ami_etresize: putint(ad+36, er->rszx); putint(ad+28, er->rszy); putint(ad+20, er->rszxg); putint(ad+12, er->rszyg); break;
     case ami_etmoumovg: putint(ad+28, er->mmoung); putint(ad+20, er->moupxg); putint(ad+12, er->moupyg); break;
     case ami_etredraw: putint(ad+36, er->rsx); putint(ad+28, er->rsy); putint(ad+20, er->rex); putint(ad+12, er->rey); break;
+    case ami_etredrawg: putint(ad+36, er->rsx); putint(ad+28, er->rsy); putint(ad+20, er->rex); putint(ad+12, er->rey); break;
     case ami_etmenus: putint(ad+12, er->menuid); break;
     case ami_etbutton: putint(ad+12, er->butid); break;
     case ami_etchkbox: putint(ad+12, er->ckbxid); break;
@@ -357,6 +358,7 @@ static void getevt(address ad, ami_evtrec* er)
     case ami_etresize: er->rszx = getint(ad+36); er->rszy = getint(ad+28); er->rszxg = getint(ad+20); er->rszyg = getint(ad+12); break;
     case ami_etmoumovg: er->mmoung = getint(ad+28); er->moupxg = getint(ad+20); er->moupyg = getint(ad+12); break;
     case ami_etredraw: er->rsx = getint(ad+36); er->rsy = getint(ad+28); er->rex = getint(ad+20); er->rey = getint(ad+12); break;
+    case ami_etredrawg: er->rsx = getint(ad+36); er->rsy = getint(ad+28); er->rex = getint(ad+20); er->rey = getint(ad+12); break;
     case ami_etmenus: er->menuid = getint(ad+12); break;
     case ami_etbutton: er->butid = getint(ad+12); break;
     case ami_etchkbox: er->ckbxid = getint(ad+12); break;
@@ -449,7 +451,7 @@ static address putmenu(ami_menuptr mp)
     return ad;
 }
 
-int NumExternal(void) { return 748; }
+int NumExternal(void) { return 750; }
 
 void ExecuteExternal(int routine, address* params)
 {
@@ -1712,7 +1714,38 @@ void ExecuteExternal(int routine, address* params)
             ami_blink(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 282: { /* bold@p_fc_b */
+        case 282: { /* blockcopyg@p_fc_i_i_i_i_i_i_i_i_i_i */
+            ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
+            if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
+            a1 = fn;
+            a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a4 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a5 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a6 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a7 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a8 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
+            a9 = getint((*params)+INTSIZE+INTSIZE);
+            a10 = getint((*params)+INTSIZE);
+            a11 = getint((*params));
+            ami_blockcopyg(filtable[a1], a2, a3, a4, a5, a6, a7, a8, a9, a10, a11);
+            *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
+        } break;
+        case 283: { /* blockcopyg@p_i_i_i_i_i_i_i_i_i_i */
+            a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a4 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a5 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a6 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
+            a7 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
+            a8 = getint((*params)+INTSIZE+INTSIZE);
+            a9 = getint((*params)+INTSIZE);
+            a10 = getint((*params));
+            ami_blockcopyg(filtable[vmstdout], a1, a2, a3, a4, a5, a6, a7, a8, a9, a10);
+            *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
+        } break;
+        case 284: { /* bold@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1720,32 +1753,32 @@ void ExecuteExternal(int routine, address* params)
             ami_bold(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 283: { /* bold@p_b */
+        case 285: { /* bold@p_b */
             a1 = getint((*params));
             ami_bold(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 284: { /* blor@p_fc */
+        case 286: { /* blor@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_bor(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 285: { /* blor@p */
+        case 287: { /* blor@p */
             ami_bor(filtable[vmstdout]);
         } break;
-        case 286: { /* bover@p_fc */
+        case 288: { /* bover@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_bover(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 287: { /* bover@p */
+        case 289: { /* bover@p */
             ami_bover(filtable[vmstdout]);
         } break;
-        case 288: { /* buffer@p_fc_i */
+        case 290: { /* buffer@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1753,12 +1786,12 @@ void ExecuteExternal(int routine, address* params)
             ami_buffer(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 289: { /* buffer@p_i */
+        case 291: { /* buffer@p_i */
             a1 = getint((*params));
             ami_buffer(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 290: { /* button@p_fc_i_i_i_i_vc_i */
+        case 292: { /* button@p_fc_i_i_i_i_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1771,7 +1804,7 @@ void ExecuteExternal(int routine, address* params)
             ami_button(filtable[a1], a2, a3, a4, a5, s, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 291: { /* button@p_i_i_i_i_vc_i */
+        case 293: { /* button@p_i_i_i_i_vc_i */
             a1 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE);
@@ -1781,7 +1814,7 @@ void ExecuteExternal(int routine, address* params)
             ami_button(filtable[vmstdout], a1, a2, a3, a4, s, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 292: { /* buttong@p_fc_i_i_i_i_vc_i */
+        case 294: { /* buttong@p_fc_i_i_i_i_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1794,7 +1827,7 @@ void ExecuteExternal(int routine, address* params)
             ami_buttong(filtable[a1], a2, a3, a4, a5, s, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 293: { /* buttong@p_i_i_i_i_vc_i */
+        case 295: { /* buttong@p_i_i_i_i_vc_i */
             a1 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE);
@@ -1804,7 +1837,7 @@ void ExecuteExternal(int routine, address* params)
             ami_buttong(filtable[vmstdout], a1, a2, a3, a4, s, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 294: { /* buttonsiz@p_fc_vc_i_i */
+        case 296: { /* buttonsiz@p_fc_vc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1818,7 +1851,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 295: { /* buttonsiz@p_vc_i_i */
+        case 297: { /* buttonsiz@p_vc_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -1829,7 +1862,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 296: { /* buttonsizg@p_fc_vc_i_i */
+        case 298: { /* buttonsizg@p_fc_vc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1843,7 +1876,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 297: { /* buttonsizg@p_vc_i_i */
+        case 299: { /* buttonsizg@p_vc_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -1854,17 +1887,17 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 298: { /* bxor@p_fc */
+        case 300: { /* bxor@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_bxor(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 299: { /* bxor@p */
+        case 301: { /* bxor@p */
             ami_bxor(filtable[vmstdout]);
         } break;
-        case 300: { /* checkbox@p_fc_i_i_i_i_vc_i */
+        case 302: { /* checkbox@p_fc_i_i_i_i_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1877,7 +1910,7 @@ void ExecuteExternal(int routine, address* params)
             ami_checkbox(filtable[a1], a2, a3, a4, a5, s, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 301: { /* checkbox@p_i_i_i_i_vc_i */
+        case 303: { /* checkbox@p_i_i_i_i_vc_i */
             a1 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE);
@@ -1887,7 +1920,7 @@ void ExecuteExternal(int routine, address* params)
             ami_checkbox(filtable[vmstdout], a1, a2, a3, a4, s, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 302: { /* checkboxg@p_fc_i_i_i_i_vc_i */
+        case 304: { /* checkboxg@p_fc_i_i_i_i_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1900,7 +1933,7 @@ void ExecuteExternal(int routine, address* params)
             ami_checkboxg(filtable[a1], a2, a3, a4, a5, s, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 303: { /* checkboxg@p_i_i_i_i_vc_i */
+        case 305: { /* checkboxg@p_i_i_i_i_vc_i */
             a1 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE);
@@ -1910,7 +1943,7 @@ void ExecuteExternal(int routine, address* params)
             ami_checkboxg(filtable[vmstdout], a1, a2, a3, a4, s, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 304: { /* checkboxsiz@p_fc_vc_i_i */
+        case 306: { /* checkboxsiz@p_fc_vc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1924,7 +1957,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 305: { /* checkboxsiz@p_vc_i_i */
+        case 307: { /* checkboxsiz@p_vc_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -1935,7 +1968,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 306: { /* checkboxsizg@p_fc_vc_i_i */
+        case 308: { /* checkboxsizg@p_fc_vc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1949,7 +1982,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 307: { /* checkboxsizg@p_vc_i_i */
+        case 309: { /* checkboxsizg@p_vc_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -1960,7 +1993,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 308: { /* chrspcx@p_fc_i */
+        case 310: { /* chrspcx@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1968,12 +2001,12 @@ void ExecuteExternal(int routine, address* params)
             ami_chrspcx(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 309: { /* chrspcx@p_i */
+        case 311: { /* chrspcx@p_i */
             a1 = getint((*params));
             ami_chrspcx(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 310: { /* chrspcy@p_fc_i */
+        case 312: { /* chrspcy@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -1981,22 +2014,22 @@ void ExecuteExternal(int routine, address* params)
             ami_chrspcy(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 311: { /* chrspcy@p_i */
+        case 313: { /* chrspcy@p_i */
             a1 = getint((*params));
             ami_chrspcy(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 312: { /* clrtab@p_fc */
+        case 314: { /* clrtab@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_clrtab(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 313: { /* clrtab@p */
+        case 315: { /* clrtab@p */
             ami_clrtab(filtable[vmstdout]);
         } break;
-        case 314: { /* condensed@p_fc_i */
+        case 316: { /* condensed@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2004,12 +2037,12 @@ void ExecuteExternal(int routine, address* params)
             ami_condensed(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 315: { /* condensed@p_i */
+        case 317: { /* condensed@p_i */
             a1 = getint((*params));
             ami_condensed(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 316: { /* cursor@p_fc_i_i */
+        case 318: { /* cursor@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2018,13 +2051,13 @@ void ExecuteExternal(int routine, address* params)
             ami_cursor(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 317: { /* cursor@p_i_i */
+        case 319: { /* cursor@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_cursor(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 318: { /* cursorg@p_fc_i_i */
+        case 320: { /* cursorg@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2033,13 +2066,13 @@ void ExecuteExternal(int routine, address* params)
             ami_cursorg(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 319: { /* cursorg@p_i_i */
+        case 321: { /* cursorg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_cursorg(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 320: { /* curvis@p_fc_b */
+        case 322: { /* curvis@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2047,22 +2080,22 @@ void ExecuteExternal(int routine, address* params)
             ami_curvis(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 321: { /* curvis@p_b */
+        case 323: { /* curvis@p_b */
             a1 = getint((*params));
             ami_curvis(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 322: { /* del@p_fc */
+        case 324: { /* del@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_del(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 323: { /* del@p */
+        case 325: { /* del@p */
             ami_del(filtable[vmstdout]);
         } break;
-        case 324: { /* delpict@p_fc_i */
+        case 326: { /* delpict@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2070,22 +2103,22 @@ void ExecuteExternal(int routine, address* params)
             ami_delpict(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 325: { /* delpict@p_i */
+        case 327: { /* delpict@p_i */
             a1 = getint((*params));
             ami_delpict(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 326: { /* down@p_fc */
+        case 328: { /* down@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_down(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 327: { /* down@p */
+        case 329: { /* down@p */
             ami_down(filtable[vmstdout]);
         } break;
-        case 328: { /* dropbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
+        case 330: { /* dropbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2098,7 +2131,7 @@ void ExecuteExternal(int routine, address* params)
             ami_dropbox(filtable[a1], a2, a3, a4, a5, getstrlst(a6), a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 329: { /* dropbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
+        case 331: { /* dropbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2108,7 +2141,7 @@ void ExecuteExternal(int routine, address* params)
             ami_dropbox(filtable[vmstdout], a1, a2, a3, a4, getstrlst(a5), a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 330: { /* dropboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
+        case 332: { /* dropboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2121,7 +2154,7 @@ void ExecuteExternal(int routine, address* params)
             ami_dropboxg(filtable[a1], a2, a3, a4, a5, getstrlst(a6), a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 331: { /* dropboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
+        case 333: { /* dropboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2131,7 +2164,7 @@ void ExecuteExternal(int routine, address* params)
             ami_dropboxg(filtable[vmstdout], a1, a2, a3, a4, getstrlst(a5), a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 332: { /* dropboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i */
+        case 334: { /* dropboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2151,7 +2184,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a9, a10);
             *params += ADRSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 333: { /* dropboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i */
+        case 335: { /* dropboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE); /* string list */
             a2 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE);
             a3 = 0;
@@ -2168,7 +2201,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a8, a9);
             *params += INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 334: { /* dropboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i */
+        case 336: { /* dropboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2188,7 +2221,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a9, a10);
             *params += ADRSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 335: { /* dropboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i */
+        case 337: { /* dropboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE); /* string list */
             a2 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE);
             a3 = 0;
@@ -2205,7 +2238,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a8, a9);
             *params += INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 336: { /* dropeditbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
+        case 338: { /* dropeditbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2218,7 +2251,7 @@ void ExecuteExternal(int routine, address* params)
             ami_dropeditbox(filtable[a1], a2, a3, a4, a5, getstrlst(a6), a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 337: { /* dropeditbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
+        case 339: { /* dropeditbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2228,7 +2261,7 @@ void ExecuteExternal(int routine, address* params)
             ami_dropeditbox(filtable[vmstdout], a1, a2, a3, a4, getstrlst(a5), a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 338: { /* dropeditboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
+        case 340: { /* dropeditboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2241,7 +2274,7 @@ void ExecuteExternal(int routine, address* params)
             ami_dropeditboxg(filtable[a1], a2, a3, a4, a5, getstrlst(a6), a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 339: { /* dropeditboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
+        case 341: { /* dropeditboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2251,7 +2284,7 @@ void ExecuteExternal(int routine, address* params)
             ami_dropeditboxg(filtable[vmstdout], a1, a2, a3, a4, getstrlst(a5), a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 340: { /* dropeditboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i */
+        case 342: { /* dropeditboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2271,7 +2304,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a9, a10);
             *params += ADRSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 341: { /* dropeditboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i */
+        case 343: { /* dropeditboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE); /* string list */
             a2 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE);
             a3 = 0;
@@ -2288,7 +2321,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a8, a9);
             *params += INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 342: { /* dropeditboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i */
+        case 344: { /* dropeditboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2308,7 +2341,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a9, a10);
             *params += ADRSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 343: { /* dropeditboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i */
+        case 345: { /* dropeditboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE); /* string list */
             a2 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE);
             a3 = 0;
@@ -2325,7 +2358,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a8, a9);
             *params += INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 344: { /* editbox@p_fc_i_i_i_i_i */
+        case 346: { /* editbox@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2337,7 +2370,7 @@ void ExecuteExternal(int routine, address* params)
             ami_editbox(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 345: { /* editbox@p_i_i_i_i_i */
+        case 347: { /* editbox@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -2346,7 +2379,7 @@ void ExecuteExternal(int routine, address* params)
             ami_editbox(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 346: { /* editboxg@p_fc_i_i_i_i_i */
+        case 348: { /* editboxg@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2358,7 +2391,7 @@ void ExecuteExternal(int routine, address* params)
             ami_editboxg(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 347: { /* editboxg@p_i_i_i_i_i */
+        case 349: { /* editboxg@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -2367,7 +2400,7 @@ void ExecuteExternal(int routine, address* params)
             ami_editboxg(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 348: { /* editboxsiz@p_fc_vc_i_i */
+        case 350: { /* editboxsiz@p_fc_vc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2381,7 +2414,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 349: { /* editboxsiz@p_vc_i_i */
+        case 351: { /* editboxsiz@p_vc_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -2392,7 +2425,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 350: { /* editboxsizg@p_fc_vc_i_i */
+        case 352: { /* editboxsizg@p_fc_vc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2406,7 +2439,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 351: { /* editboxsizg@p_vc_i_i */
+        case 353: { /* editboxsizg@p_vc_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -2417,7 +2450,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 352: { /* ellipse@p_fc_i_i_i_i */
+        case 354: { /* ellipse@p_fc_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2428,7 +2461,7 @@ void ExecuteExternal(int routine, address* params)
             ami_ellipse(filtable[a1], a2, a3, a4, a5);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 353: { /* ellipse@p_i_i_i_i */
+        case 355: { /* ellipse@p_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -2436,7 +2469,7 @@ void ExecuteExternal(int routine, address* params)
             ami_ellipse(filtable[vmstdout], a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 354: { /* enablewidget@p_fc_i_i */
+        case 356: { /* enablewidget@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2445,13 +2478,13 @@ void ExecuteExternal(int routine, address* params)
             ami_enablewidget(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 355: { /* enablewidget@p_i_i */
+        case 357: { /* enablewidget@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_enablewidget(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 356: { /* event@p_fc_r(winid:0:i,handled:8:b,etype:9 */
+        case 358: { /* event@p_fc_r(winid:0:i,handled:8:b,etype:9 */
             ad = getadr((*params)+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2460,17 +2493,17 @@ void ExecuteExternal(int routine, address* params)
             putevt(&er, ad2);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 357: { /* event@p_r(winid:0:i,handled:8:b,etype:9:x( */
+        case 359: { /* event@p_r(winid:0:i,handled:8:b,etype:9:x( */
             ad2 = getadr((*params));
             ami_event(filtable[vmstdin], &er);
             putevt(&er, ad2);
             *params += ADRSIZE;
         } break;
         /* eventover: callback routine not yet marshalled in C */
-        case 358: errore(FUNCTIONNOTIMPLEMENTED); break;
+        case 360: errore(FUNCTIONNOTIMPLEMENTED); break;
         /* eventsover: callback routine not yet marshalled in C */
-        case 359: errore(FUNCTIONNOTIMPLEMENTED); break;
-        case 360: { /* extended@p_fc_i */
+        case 361: errore(FUNCTIONNOTIMPLEMENTED); break;
+        case 362: { /* extended@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2478,22 +2511,22 @@ void ExecuteExternal(int routine, address* params)
             ami_extended(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 361: { /* extended@p_i */
+        case 363: { /* extended@p_i */
             a1 = getint((*params));
             ami_extended(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 362: { /* fand@p_fc */
+        case 364: { /* fand@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_fand(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 363: { /* fand@p */
+        case 365: { /* fand@p */
             ami_fand(filtable[vmstdout]);
         } break;
-        case 364: { /* farc@p_fc_i_i_i_i_i_i */
+        case 366: { /* farc@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2506,7 +2539,7 @@ void ExecuteExternal(int routine, address* params)
             ami_farc(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 365: { /* farc@p_i_i_i_i_i_i */
+        case 367: { /* farc@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2516,7 +2549,7 @@ void ExecuteExternal(int routine, address* params)
             ami_farc(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 366: { /* fchord@p_fc_i_i_i_i_i_i */
+        case 368: { /* fchord@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2529,7 +2562,7 @@ void ExecuteExternal(int routine, address* params)
             ami_fchord(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 367: { /* fchord@p_i_i_i_i_i_i */
+        case 369: { /* fchord@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2539,7 +2572,7 @@ void ExecuteExternal(int routine, address* params)
             ami_fchord(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 368: { /* fcolorc@p_fc_i_i_i */
+        case 370: { /* fcolorc@p_fc_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2549,14 +2582,14 @@ void ExecuteExternal(int routine, address* params)
             ami_fcolorc(filtable[a1], a2, a3, a4);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 369: { /* fcolorc@p_i_i_i */
+        case 371: { /* fcolorc@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_fcolorc(filtable[vmstdout], a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 370: { /* fcolor@p_fc_x(black,white,red,green,blue,cy */
+        case 372: { /* fcolor@p_fc_x(black,white,red,green,blue,cy */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2564,12 +2597,12 @@ void ExecuteExternal(int routine, address* params)
             ami_fcolor(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 371: { /* fcolor@p_x(black,white,red,green,blue,cyan, */
+        case 373: { /* fcolor@p_x(black,white,red,green,blue,cyan, */
             a1 = getint((*params)); /* color ordinal */
             ami_fcolor(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 372: { /* fcolorg@p_fc_i_i_i */
+        case 374: { /* fcolorg@p_fc_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2579,14 +2612,14 @@ void ExecuteExternal(int routine, address* params)
             ami_fcolorg(filtable[a1], a2, a3, a4);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 373: { /* fcolorg@p_i_i_i */
+        case 375: { /* fcolorg@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_fcolorg(filtable[vmstdout], a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 374: { /* fellipse@p_fc_i_i_i_i */
+        case 376: { /* fellipse@p_fc_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2597,7 +2630,7 @@ void ExecuteExternal(int routine, address* params)
             ami_fellipse(filtable[a1], a2, a3, a4, a5);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 375: { /* fellipse@p_i_i_i_i */
+        case 377: { /* fellipse@p_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -2605,27 +2638,27 @@ void ExecuteExternal(int routine, address* params)
             ami_fellipse(filtable[vmstdout], a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 376: { /* finvis@p_fc */
+        case 378: { /* finvis@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_finvis(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 377: { /* finvis@p */
+        case 379: { /* finvis@p */
             ami_finvis(filtable[vmstdout]);
         } break;
-        case 378: { /* focus@p_fc */
+        case 380: { /* focus@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_focus(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 379: { /* focus@p */
+        case 381: { /* focus@p */
             ami_focus(filtable[vmstdout]);
         } break;
-        case 380: { /* focuswidget@p_fc_i */
+        case 382: { /* focuswidget@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2633,12 +2666,12 @@ void ExecuteExternal(int routine, address* params)
             ami_focuswidget(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 381: { /* focuswidget@p_i */
+        case 383: { /* focuswidget@p_i */
             a1 = getint((*params));
             ami_focuswidget(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 382: { /* font@p_fc_i */
+        case 384: { /* font@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2646,12 +2679,12 @@ void ExecuteExternal(int routine, address* params)
             ami_font(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 383: { /* font@p_i */
+        case 385: { /* font@p_i */
             a1 = getint((*params));
             ami_font(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 384: { /* fontnam@p_fc_i_vc */
+        case 386: { /* fontnam@p_fc_i_vc */
             ad = getadr((*params)+(PTRSIZE+INTSIZE)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2662,7 +2695,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a3);
             *params += ADRSIZE+INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 385: { /* fontnam@p_i_vc */
+        case 387: { /* fontnam@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -2670,7 +2703,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 386: { /* fontsiz@p_fc_i */
+        case 388: { /* fontsiz@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2678,32 +2711,32 @@ void ExecuteExternal(int routine, address* params)
             ami_fontsiz(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 387: { /* fontsiz@p_i */
+        case 389: { /* fontsiz@p_i */
             a1 = getint((*params));
             ami_fontsiz(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 388: { /* flor@p_fc */
+        case 390: { /* flor@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_for(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 389: { /* flor@p */
+        case 391: { /* flor@p */
             ami_for(filtable[vmstdout]);
         } break;
-        case 390: { /* fover@p_fc */
+        case 392: { /* fover@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_fover(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 391: { /* fover@p */
+        case 393: { /* fover@p */
             ami_fover(filtable[vmstdout]);
         } break;
-        case 392: { /* frame@p_fc_i */
+        case 394: { /* frame@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2711,12 +2744,12 @@ void ExecuteExternal(int routine, address* params)
             ami_frame(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 393: { /* frame@p_i */
+        case 395: { /* frame@p_i */
             a1 = getint((*params));
             ami_frame(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 394: { /* frametimer@p_fc_b */
+        case 396: { /* frametimer@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2724,12 +2757,12 @@ void ExecuteExternal(int routine, address* params)
             ami_frametimer(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 395: { /* frametimer@p_b */
+        case 397: { /* frametimer@p_b */
             a1 = getint((*params));
             ami_frametimer(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 396: { /* frect@p_fc_i_i_i_i */
+        case 398: { /* frect@p_fc_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2740,7 +2773,7 @@ void ExecuteExternal(int routine, address* params)
             ami_frect(filtable[a1], a2, a3, a4, a5);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 397: { /* frect@p_i_i_i_i */
+        case 399: { /* frect@p_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -2748,17 +2781,17 @@ void ExecuteExternal(int routine, address* params)
             ami_frect(filtable[vmstdout], a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 398: { /* front@p_fc */
+        case 400: { /* front@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_front(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 399: { /* front@p */
+        case 401: { /* front@p */
             ami_front(filtable[vmstdout]);
         } break;
-        case 400: { /* frontwidget@p_fc_i */
+        case 402: { /* frontwidget@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2766,12 +2799,12 @@ void ExecuteExternal(int routine, address* params)
             ami_frontwidget(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 401: { /* frontwidget@p_i */
+        case 403: { /* frontwidget@p_i */
             a1 = getint((*params));
             ami_frontwidget(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 402: { /* frrect@p_fc_i_i_i_i_i_i */
+        case 404: { /* frrect@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2784,7 +2817,7 @@ void ExecuteExternal(int routine, address* params)
             ami_frrect(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 403: { /* frrect@p_i_i_i_i_i_i */
+        case 405: { /* frrect@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2794,7 +2827,7 @@ void ExecuteExternal(int routine, address* params)
             ami_frrect(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 404: { /* ftriangle@p_fc_i_i_i_i_i_i */
+        case 406: { /* ftriangle@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2807,7 +2840,7 @@ void ExecuteExternal(int routine, address* params)
             ami_ftriangle(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 405: { /* ftriangle@p_i_i_i_i_i_i */
+        case 407: { /* ftriangle@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2817,17 +2850,17 @@ void ExecuteExternal(int routine, address* params)
             ami_ftriangle(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 406: { /* fxor@p_fc */
+        case 408: { /* fxor@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_fxor(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 407: { /* fxor@p */
+        case 409: { /* fxor@p */
             ami_fxor(filtable[vmstdout]);
         } break;
-        case 408: { /* getsiz@p_fc_i_i */
+        case 410: { /* getsiz@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2840,7 +2873,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 409: { /* getsiz@p_i_i */
+        case 411: { /* getsiz@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -2850,7 +2883,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 410: { /* getsizg@p_fc_i_i */
+        case 412: { /* getsizg@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2863,7 +2896,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 411: { /* getsizg@p_i_i */
+        case 413: { /* getsizg@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -2873,7 +2906,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 412: { /* getwidgettext@p_fc_i_vc */
+        case 414: { /* getwidgettext@p_fc_i_vc */
             ad = getadr((*params)+(PTRSIZE+INTSIZE)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2884,7 +2917,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a3);
             *params += ADRSIZE+INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 413: { /* getwidgettext@p_i_vc */
+        case 415: { /* getwidgettext@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -2892,7 +2925,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 414: { /* group@p_fc_i_i_i_i_vc_i */
+        case 416: { /* group@p_fc_i_i_i_i_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2905,7 +2938,7 @@ void ExecuteExternal(int routine, address* params)
             ami_group(filtable[a1], a2, a3, a4, a5, s, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 415: { /* group@p_i_i_i_i_vc_i */
+        case 417: { /* group@p_i_i_i_i_vc_i */
             a1 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE);
@@ -2915,7 +2948,7 @@ void ExecuteExternal(int routine, address* params)
             ami_group(filtable[vmstdout], a1, a2, a3, a4, s, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 416: { /* groupg@p_fc_i_i_i_i_vc_i */
+        case 418: { /* groupg@p_fc_i_i_i_i_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2928,7 +2961,7 @@ void ExecuteExternal(int routine, address* params)
             ami_groupg(filtable[a1], a2, a3, a4, a5, s, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 417: { /* groupg@p_i_i_i_i_vc_i */
+        case 419: { /* groupg@p_i_i_i_i_vc_i */
             a1 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE);
@@ -2938,7 +2971,7 @@ void ExecuteExternal(int routine, address* params)
             ami_groupg(filtable[vmstdout], a1, a2, a3, a4, s, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 418: { /* groupsiz@p_fc_vc_i_i_i_i_i_i */
+        case 420: { /* groupsiz@p_fc_vc_i_i_i_i_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2960,7 +2993,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a10, a11);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 419: { /* groupsiz@p_vc_i_i_i_i_i_i */
+        case 421: { /* groupsiz@p_vc_i_i_i_i_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE, s);
             a1 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE);
             a2 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE);
@@ -2979,7 +3012,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a9, a10);
             *params += (PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 420: { /* groupsizg@p_fc_vc_i_i_i_i_i_i */
+        case 422: { /* groupsizg@p_fc_vc_i_i_i_i_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3001,7 +3034,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a10, a11);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 421: { /* groupsizg@p_vc_i_i_i_i_i_i */
+        case 423: { /* groupsizg@p_vc_i_i_i_i_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE, s);
             a1 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE);
             a2 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE);
@@ -3020,7 +3053,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a9, a10);
             *params += (PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 422: { /* hollow@p_fc_i */
+        case 424: { /* hollow@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3028,22 +3061,22 @@ void ExecuteExternal(int routine, address* params)
             ami_hollow(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 423: { /* hollow@p_i */
+        case 425: { /* hollow@p_i */
             a1 = getint((*params));
             ami_hollow(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 424: { /* home@p_fc */
+        case 426: { /* home@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_home(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 425: { /* home@p */
+        case 427: { /* home@p */
             ami_home(filtable[vmstdout]);
         } break;
-        case 426: { /* italic@p_fc_b */
+        case 428: { /* italic@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3051,12 +3084,12 @@ void ExecuteExternal(int routine, address* params)
             ami_italic(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 427: { /* italic@p_b */
+        case 429: { /* italic@p_b */
             a1 = getint((*params));
             ami_italic(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 428: { /* killtimer@p_fc_i */
+        case 430: { /* killtimer@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3064,12 +3097,12 @@ void ExecuteExternal(int routine, address* params)
             ami_killtimer(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 429: { /* killtimer@p_i */
+        case 431: { /* killtimer@p_i */
             a1 = getint((*params));
             ami_killtimer(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 430: { /* killwidget@p_fc_i */
+        case 432: { /* killwidget@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3077,22 +3110,22 @@ void ExecuteExternal(int routine, address* params)
             ami_killwidget(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 431: { /* killwidget@p_i */
+        case 433: { /* killwidget@p_i */
             a1 = getint((*params));
             ami_killwidget(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 432: { /* left@p_fc */
+        case 434: { /* left@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_left(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 433: { /* left@p */
+        case 435: { /* left@p */
             ami_left(filtable[vmstdout]);
         } break;
-        case 434: { /* light@p_fc_i */
+        case 436: { /* light@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3100,12 +3133,12 @@ void ExecuteExternal(int routine, address* params)
             ami_light(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 435: { /* light@p_i */
+        case 437: { /* light@p_i */
             a1 = getint((*params));
             ami_light(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 436: { /* line@p_fc_i_i_i_i */
+        case 438: { /* line@p_fc_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3116,7 +3149,7 @@ void ExecuteExternal(int routine, address* params)
             ami_line(filtable[a1], a2, a3, a4, a5);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 437: { /* line@p_i_i_i_i */
+        case 439: { /* line@p_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -3124,7 +3157,7 @@ void ExecuteExternal(int routine, address* params)
             ami_line(filtable[vmstdout], a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 438: { /* linestyle@p_fc_x(lssolid,lsdash,lsdot) */
+        case 440: { /* linestyle@p_fc_x(lssolid,lsdash,lsdot) */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3132,12 +3165,12 @@ void ExecuteExternal(int routine, address* params)
             ami_linestyle(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 439: { /* linestyle@p_x(lssolid,lsdash,lsdot) */
+        case 441: { /* linestyle@p_x(lssolid,lsdash,lsdot) */
             a1 = getint((*params)); /* lstyle ordinal */
             ami_linestyle(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 440: { /* linewidth@p_fc_i */
+        case 442: { /* linewidth@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3145,12 +3178,12 @@ void ExecuteExternal(int routine, address* params)
             ami_linewidth(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 441: { /* linewidth@p_i */
+        case 443: { /* linewidth@p_i */
             a1 = getint((*params));
             ami_linewidth(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 442: { /* listbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
+        case 444: { /* listbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3163,7 +3196,7 @@ void ExecuteExternal(int routine, address* params)
             ami_listbox(filtable[a1], a2, a3, a4, a5, getstrlst(a6), a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 443: { /* listbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
+        case 445: { /* listbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -3173,7 +3206,7 @@ void ExecuteExternal(int routine, address* params)
             ami_listbox(filtable[vmstdout], a1, a2, a3, a4, getstrlst(a5), a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 444: { /* listboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
+        case 446: { /* listboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3186,7 +3219,7 @@ void ExecuteExternal(int routine, address* params)
             ami_listboxg(filtable[a1], a2, a3, a4, a5, getstrlst(a6), a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 445: { /* listboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
+        case 447: { /* listboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -3196,7 +3229,7 @@ void ExecuteExternal(int routine, address* params)
             ami_listboxg(filtable[vmstdout], a1, a2, a3, a4, getstrlst(a5), a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 446: { /* listboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i */
+        case 448: { /* listboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3210,7 +3243,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a5, a6);
             *params += ADRSIZE+INTSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 447: { /* listboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i */
+        case 449: { /* listboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE); /* string list */
             a2 = getadr((*params)+ADRSIZE);
             a3 = 0;
@@ -3221,7 +3254,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += INTSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 448: { /* listboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i */
+        case 450: { /* listboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3235,7 +3268,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a5, a6);
             *params += ADRSIZE+INTSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 449: { /* listboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i */
+        case 451: { /* listboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE); /* string list */
             a2 = getadr((*params)+ADRSIZE);
             a3 = 0;
@@ -3246,7 +3279,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += INTSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 450: { /* loadpict@p_fc_i_vc */
+        case 452: { /* loadpict@p_fc_i_vc */
             ad = getadr((*params)+(PTRSIZE+INTSIZE)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3255,13 +3288,13 @@ void ExecuteExternal(int routine, address* params)
             ami_loadpict(filtable[a1], a2, s);
             *params += ADRSIZE+INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 451: { /* loadpict@p_i_vc */
+        case 453: { /* loadpict@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             getstr((*params), s);
             ami_loadpict(filtable[vmstdout], a1, s);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 452: { /* menuena@p_fc_i_i */
+        case 454: { /* menuena@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3270,13 +3303,13 @@ void ExecuteExternal(int routine, address* params)
             ami_menuena(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 453: { /* menuena@p_i_i */
+        case 455: { /* menuena@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_menuena(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 454: { /* menu -- window menu */
+        case 456: { /* menu -- window menu */
             a1 = getadr(*params); /* VM menu list head */
             ad = getadr((*params)+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
@@ -3284,8 +3317,8 @@ void ExecuteExternal(int routine, address* params)
             *params += ADRSIZE+ADRSIZE;
         } break;
         /* menu: no-file menu overload not yet marshalled in C */
-        case 455: errore(FUNCTIONNOTIMPLEMENTED); break;
-        case 456: { /* menusel@p_fc_i_i */
+        case 457: errore(FUNCTIONNOTIMPLEMENTED); break;
+        case 458: { /* menusel@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3294,13 +3327,13 @@ void ExecuteExternal(int routine, address* params)
             ami_menusel(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 457: { /* menusel@p_i_i */
+        case 459: { /* menusel@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_menusel(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 458: { /* numselbox@p_fc_i_i_i_i_i_i_i */
+        case 460: { /* numselbox@p_fc_i_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3314,7 +3347,7 @@ void ExecuteExternal(int routine, address* params)
             ami_numselbox(filtable[a1], a2, a3, a4, a5, a6, a7, a8);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 459: { /* numselbox@p_i_i_i_i_i_i_i */
+        case 461: { /* numselbox@p_i_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
@@ -3325,7 +3358,7 @@ void ExecuteExternal(int routine, address* params)
             ami_numselbox(filtable[vmstdout], a1, a2, a3, a4, a5, a6, a7);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 460: { /* numselboxg@p_fc_i_i_i_i_i_i_i */
+        case 462: { /* numselboxg@p_fc_i_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3339,7 +3372,7 @@ void ExecuteExternal(int routine, address* params)
             ami_numselboxg(filtable[a1], a2, a3, a4, a5, a6, a7, a8);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 461: { /* numselboxg@p_i_i_i_i_i_i_i */
+        case 463: { /* numselboxg@p_i_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
@@ -3350,7 +3383,7 @@ void ExecuteExternal(int routine, address* params)
             ami_numselboxg(filtable[vmstdout], a1, a2, a3, a4, a5, a6, a7);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 462: { /* numselboxsiz@p_fc_i_i_i_i */
+        case 464: { /* numselboxsiz@p_fc_i_i_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3365,7 +3398,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 463: { /* numselboxsiz@p_i_i_i_i */
+        case 465: { /* numselboxsiz@p_i_i_i_i */
             a1 = getint((*params)+ADRSIZE+ADRSIZE+INTSIZE);
             a2 = getint((*params)+ADRSIZE+ADRSIZE);
             a3 = getadr((*params)+ADRSIZE);
@@ -3377,7 +3410,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a5, a6);
             *params += INTSIZE+INTSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 464: { /* numselboxsizg@p_fc_i_i_i_i */
+        case 466: { /* numselboxsizg@p_fc_i_i_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3392,7 +3425,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 465: { /* numselboxsizg@p_i_i_i_i */
+        case 467: { /* numselboxsizg@p_i_i_i_i */
             a1 = getint((*params)+ADRSIZE+ADRSIZE+INTSIZE);
             a2 = getint((*params)+ADRSIZE+ADRSIZE);
             a3 = getadr((*params)+ADRSIZE);
@@ -3404,7 +3437,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a5, a6);
             *params += INTSIZE+INTSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 466: { /* openwin@p_fc_fc_fc_i */
+        case 468: { /* openwin@p_fc_fc_fc_i */
             a1 = getadr((*params)+INTSIZE+ADRSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+ADRSIZE); /* file var address */
             a3 = getadr((*params)+INTSIZE); /* file var address */
@@ -3412,7 +3445,7 @@ void ExecuteExternal(int routine, address* params)
             wrapper_openwin((unsigned char*)(store+a1), (unsigned char*)(store+a2), (unsigned char*)(store+a3), a4);
             *params += ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE;
         } break;
-        case 467: { /* path@p_fc_i */
+        case 469: { /* path@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3420,12 +3453,12 @@ void ExecuteExternal(int routine, address* params)
             ami_path(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 468: { /* path@p_i */
+        case 470: { /* path@p_i */
             a1 = getint((*params));
             ami_path(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 469: { /* picture@p_fc_i_i_i_i_i */
+        case 471: { /* picture@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3437,7 +3470,7 @@ void ExecuteExternal(int routine, address* params)
             ami_picture(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 470: { /* picture@p_i_i_i_i_i */
+        case 472: { /* picture@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -3446,7 +3479,7 @@ void ExecuteExternal(int routine, address* params)
             ami_picture(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 471: { /* poswidget@p_fc_i_i_i */
+        case 473: { /* poswidget@p_fc_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3456,14 +3489,14 @@ void ExecuteExternal(int routine, address* params)
             ami_poswidget(filtable[a1], a2, a3, a4);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 472: { /* poswidget@p_i_i_i */
+        case 474: { /* poswidget@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_poswidget(filtable[vmstdout], a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 473: { /* poswidgetg@p_fc_i_i_i */
+        case 475: { /* poswidgetg@p_fc_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3473,14 +3506,14 @@ void ExecuteExternal(int routine, address* params)
             ami_poswidgetg(filtable[a1], a2, a3, a4);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 474: { /* poswidgetg@p_i_i_i */
+        case 476: { /* poswidgetg@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_poswidgetg(filtable[vmstdout], a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 475: { /* progbar@p_fc_i_i_i_i_i */
+        case 477: { /* progbar@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3492,7 +3525,7 @@ void ExecuteExternal(int routine, address* params)
             ami_progbar(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 476: { /* progbar@p_i_i_i_i_i */
+        case 478: { /* progbar@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -3501,7 +3534,7 @@ void ExecuteExternal(int routine, address* params)
             ami_progbar(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 477: { /* progbarg@p_fc_i_i_i_i_i */
+        case 479: { /* progbarg@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3513,7 +3546,7 @@ void ExecuteExternal(int routine, address* params)
             ami_progbarg(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 478: { /* progbarg@p_i_i_i_i_i */
+        case 480: { /* progbarg@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -3522,7 +3555,7 @@ void ExecuteExternal(int routine, address* params)
             ami_progbarg(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 479: { /* progbarpos@p_fc_i_i */
+        case 481: { /* progbarpos@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3531,13 +3564,13 @@ void ExecuteExternal(int routine, address* params)
             ami_progbarpos(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 480: { /* progbarpos@p_i_i */
+        case 482: { /* progbarpos@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_progbarpos(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 481: { /* progbarsiz@p_fc_i_i */
+        case 483: { /* progbarsiz@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3550,7 +3583,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 482: { /* progbarsiz@p_i_i */
+        case 484: { /* progbarsiz@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -3560,7 +3593,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 483: { /* progbarsizg@p_fc_i_i */
+        case 485: { /* progbarsizg@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3573,7 +3606,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 484: { /* progbarsizg@p_i_i */
+        case 486: { /* progbarsizg@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -3583,7 +3616,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 485: { /* putwidgettext@p_fc_i_vc */
+        case 487: { /* putwidgettext@p_fc_i_vc */
             ad = getadr((*params)+(PTRSIZE+INTSIZE)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3592,13 +3625,13 @@ void ExecuteExternal(int routine, address* params)
             ami_putwidgettext(filtable[a1], a2, s);
             *params += ADRSIZE+INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 486: { /* putwidgettext@p_i_vc */
+        case 488: { /* putwidgettext@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             getstr((*params), s);
             ami_putwidgettext(filtable[vmstdout], a1, s);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 487: { /* querycolor@p_i_i_i */
+        case 489: { /* querycolor@p_i_i_i */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params)+ADRSIZE);
@@ -3611,7 +3644,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a5, a6);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 488: { /* queryfind@p_vc_sx(qfncase,qfnup,qfnre) */
+        case 490: { /* queryfind@p_vc_sx(qfncase,qfnup,qfnre) */
             a1 = (*params)+ADRSIZE; /* var string descriptor */
             s[0] = 0;
             a2 = getadr((*params));
@@ -3621,7 +3654,7 @@ void ExecuteExternal(int routine, address* params)
             putlongset(a2, a3);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE;
         } break;
-        case 489: { /* queryfindrep@p_vc_vc_sx(qfrcase,qfrup,qfrre,qfrfi */
+        case 491: { /* queryfindrep@p_vc_vc_sx(qfrcase,qfrup,qfrre,qfrfi */
             a1 = (*params)+ADRSIZE+(PTRSIZE+INTSIZE); /* var string descriptor */
             s[0] = 0;
             a2 = (*params)+ADRSIZE; /* var string descriptor */
@@ -3634,7 +3667,7 @@ void ExecuteExternal(int routine, address* params)
             putlongset(a3, a4);
             *params += (PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE)+ADRSIZE;
         } break;
-        case 490: { /* queryfont@p_fc_i_i_i_i_i_i_i_i_sx(qfteblink,qf */
+        case 492: { /* queryfont@p_fc_i_i_i_i_i_i_i_i_sx(qfteblink,qf */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3668,7 +3701,7 @@ void ExecuteExternal(int routine, address* params)
             putlongset(a18, a19);
             *params += ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 491: { /* queryfont@p_i_i_i_i_i_i_i_i_sx(qfteblink,qfter */
+        case 493: { /* queryfont@p_i_i_i_i_i_i_i_i_sx(qfteblink,qfter */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE);
@@ -3699,21 +3732,21 @@ void ExecuteExternal(int routine, address* params)
             putlongset(a17, a18);
             *params += ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 492: { /* queryopen@p_vc */
+        case 494: { /* queryopen@p_vc */
             a1 = (*params); /* var string descriptor */
             s[0] = 0;
             ami_queryopen(s, STRMAX);
             putstr(s, a1);
             *params += (PTRSIZE+INTSIZE);
         } break;
-        case 493: { /* querysave@p_vc */
+        case 495: { /* querysave@p_vc */
             a1 = (*params); /* var string descriptor */
             s[0] = 0;
             ami_querysave(s, STRMAX);
             putstr(s, a1);
             *params += (PTRSIZE+INTSIZE);
         } break;
-        case 494: { /* radiobutton@p_fc_i_i_i_i_vc_i */
+        case 496: { /* radiobutton@p_fc_i_i_i_i_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3726,7 +3759,7 @@ void ExecuteExternal(int routine, address* params)
             ami_radiobutton(filtable[a1], a2, a3, a4, a5, s, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 495: { /* radiobutton@p_i_i_i_i_vc_i */
+        case 497: { /* radiobutton@p_i_i_i_i_vc_i */
             a1 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE);
@@ -3736,7 +3769,7 @@ void ExecuteExternal(int routine, address* params)
             ami_radiobutton(filtable[vmstdout], a1, a2, a3, a4, s, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 496: { /* radiobuttong@p_fc_i_i_i_i_vc_i */
+        case 498: { /* radiobuttong@p_fc_i_i_i_i_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3749,7 +3782,7 @@ void ExecuteExternal(int routine, address* params)
             ami_radiobuttong(filtable[a1], a2, a3, a4, a5, s, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 497: { /* radiobuttong@p_i_i_i_i_vc_i */
+        case 499: { /* radiobuttong@p_i_i_i_i_vc_i */
             a1 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE);
@@ -3759,7 +3792,7 @@ void ExecuteExternal(int routine, address* params)
             ami_radiobuttong(filtable[vmstdout], a1, a2, a3, a4, s, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 498: { /* radiobuttonsiz@p_fc_vc_i_i */
+        case 500: { /* radiobuttonsiz@p_fc_vc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3773,7 +3806,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 499: { /* radiobuttonsiz@p_vc_i_i */
+        case 501: { /* radiobuttonsiz@p_vc_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -3784,7 +3817,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 500: { /* radiobuttonsizg@p_fc_vc_i_i */
+        case 502: { /* radiobuttonsizg@p_fc_vc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3798,7 +3831,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 501: { /* radiobuttonsizg@p_vc_i_i */
+        case 503: { /* radiobuttonsizg@p_vc_i_i */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -3809,7 +3842,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 502: { /* raised@p_fc_i */
+        case 504: { /* raised@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3817,12 +3850,12 @@ void ExecuteExternal(int routine, address* params)
             ami_raised(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 503: { /* raised@p_i */
+        case 505: { /* raised@p_i */
             a1 = getint((*params));
             ami_raised(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 504: { /* rect@p_fc_i_i_i_i */
+        case 506: { /* rect@p_fc_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3833,7 +3866,7 @@ void ExecuteExternal(int routine, address* params)
             ami_rect(filtable[a1], a2, a3, a4, a5);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 505: { /* rect@p_i_i_i_i */
+        case 507: { /* rect@p_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -3841,7 +3874,7 @@ void ExecuteExternal(int routine, address* params)
             ami_rect(filtable[vmstdout], a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 506: { /* restab@p_fc_i */
+        case 508: { /* restab@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3849,12 +3882,12 @@ void ExecuteExternal(int routine, address* params)
             ami_restab(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 507: { /* restab@p_i */
+        case 509: { /* restab@p_i */
             a1 = getint((*params));
             ami_restab(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 508: { /* restabg@p_fc_i */
+        case 510: { /* restabg@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3862,12 +3895,12 @@ void ExecuteExternal(int routine, address* params)
             ami_restabg(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 509: { /* restabg@p_i */
+        case 511: { /* restabg@p_i */
             a1 = getint((*params));
             ami_restabg(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 510: { /* reverse@p_fc_b */
+        case 512: { /* reverse@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3875,22 +3908,22 @@ void ExecuteExternal(int routine, address* params)
             ami_reverse(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 511: { /* reverse@p_b */
+        case 513: { /* reverse@p_b */
             a1 = getint((*params));
             ami_reverse(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 512: { /* right@p_fc */
+        case 514: { /* right@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_right(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 513: { /* right@p */
+        case 515: { /* right@p */
             ami_right(filtable[vmstdout]);
         } break;
-        case 514: { /* rrect@p_fc_i_i_i_i_i_i */
+        case 516: { /* rrect@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3903,7 +3936,7 @@ void ExecuteExternal(int routine, address* params)
             ami_rrect(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 515: { /* rrect@p_i_i_i_i_i_i */
+        case 517: { /* rrect@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -3913,7 +3946,7 @@ void ExecuteExternal(int routine, address* params)
             ami_rrect(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 516: { /* scncen@p_fc_i_i */
+        case 518: { /* scncen@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3926,7 +3959,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 517: { /* scncen@p_i_i */
+        case 519: { /* scncen@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -3936,7 +3969,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 518: { /* scnceng@p_fc_i_i */
+        case 520: { /* scnceng@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3949,7 +3982,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 519: { /* scnceng@p_i_i */
+        case 521: { /* scnceng@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -3959,7 +3992,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 520: { /* scnsiz@p_fc_i_i */
+        case 522: { /* scnsiz@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3972,7 +4005,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 521: { /* scnsiz@p_i_i */
+        case 523: { /* scnsiz@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -3982,7 +4015,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 522: { /* scnsizg@p_fc_i_i */
+        case 524: { /* scnsizg@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -3995,7 +4028,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 523: { /* scnsizg@p_i_i */
+        case 525: { /* scnsizg@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4005,7 +4038,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 524: { /* scroll@p_fc_i_i */
+        case 526: { /* scroll@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4014,13 +4047,13 @@ void ExecuteExternal(int routine, address* params)
             ami_scroll(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 525: { /* scroll@p_i_i */
+        case 527: { /* scroll@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_scroll(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 526: { /* scrollg@p_fc_i_i */
+        case 528: { /* scrollg@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4029,13 +4062,13 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollg(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 527: { /* scrollg@p_i_i */
+        case 529: { /* scrollg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_scrollg(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 528: { /* scrollhoriz@p_fc_i_i_i_i_i */
+        case 530: { /* scrollhoriz@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4047,7 +4080,7 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollhoriz(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 529: { /* scrollhoriz@p_i_i_i_i_i */
+        case 531: { /* scrollhoriz@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -4056,7 +4089,7 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollhoriz(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 530: { /* scrollhorizg@p_fc_i_i_i_i_i */
+        case 532: { /* scrollhorizg@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4068,7 +4101,7 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollhorizg(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 531: { /* scrollhorizg@p_i_i_i_i_i */
+        case 533: { /* scrollhorizg@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -4077,7 +4110,7 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollhorizg(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 532: { /* scrollhorizsiz@p_fc_i_i */
+        case 534: { /* scrollhorizsiz@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4090,7 +4123,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 533: { /* scrollhorizsiz@p_i_i */
+        case 535: { /* scrollhorizsiz@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4100,7 +4133,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 534: { /* scrollhorizsizg@p_fc_i_i */
+        case 536: { /* scrollhorizsizg@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4113,7 +4146,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 535: { /* scrollhorizsizg@p_i_i */
+        case 537: { /* scrollhorizsizg@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4123,7 +4156,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 536: { /* scrollpos@p_fc_i_i */
+        case 538: { /* scrollpos@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4132,13 +4165,13 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollpos(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 537: { /* scrollpos@p_i_i */
+        case 539: { /* scrollpos@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_scrollpos(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 538: { /* scrollsiz@p_fc_i_i */
+        case 540: { /* scrollsiz@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4147,13 +4180,13 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollsiz(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 539: { /* scrollsiz@p_i_i */
+        case 541: { /* scrollsiz@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_scrollsiz(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 540: { /* scrollvert@p_fc_i_i_i_i_i */
+        case 542: { /* scrollvert@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4165,7 +4198,7 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollvert(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 541: { /* scrollvert@p_i_i_i_i_i */
+        case 543: { /* scrollvert@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -4174,7 +4207,7 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollvert(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 542: { /* scrollvertg@p_fc_i_i_i_i_i */
+        case 544: { /* scrollvertg@p_fc_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4186,7 +4219,7 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollvertg(filtable[a1], a2, a3, a4, a5, a6);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 543: { /* scrollvertg@p_i_i_i_i_i */
+        case 545: { /* scrollvertg@p_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -4195,7 +4228,7 @@ void ExecuteExternal(int routine, address* params)
             ami_scrollvertg(filtable[vmstdout], a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 544: { /* scrollvertsiz@p_fc_i_i */
+        case 546: { /* scrollvertsiz@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4208,7 +4241,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 545: { /* scrollvertsiz@p_i_i */
+        case 547: { /* scrollvertsiz@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4218,7 +4251,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 546: { /* scrollvertsizg@p_fc_i_i */
+        case 548: { /* scrollvertsizg@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4231,7 +4264,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 547: { /* scrollvertsizg@p_i_i */
+        case 549: { /* scrollvertsizg@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4241,7 +4274,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 548: { /* select@p_fc_i_i */
+        case 550: { /* select@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4250,13 +4283,13 @@ void ExecuteExternal(int routine, address* params)
             ami_select(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 549: { /* select@p_i_i */
+        case 551: { /* select@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_select(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 550: { /* selectwidget@p_fc_i_i */
+        case 552: { /* selectwidget@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4265,13 +4298,13 @@ void ExecuteExternal(int routine, address* params)
             ami_selectwidget(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 551: { /* selectwidget@p_i_i */
+        case 553: { /* selectwidget@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_selectwidget(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 552: { /* sendevent@p_fc_r(winid:0:i,handled:8:b,etype:9 */
+        case 554: { /* sendevent@p_fc_r(winid:0:i,handled:8:b,etype:9 */
             ad = getadr((*params)+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4280,13 +4313,13 @@ void ExecuteExternal(int routine, address* params)
             ami_sendevent(filtable[a1], &er);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 553: { /* sendevent@p_r(winid:0:i,handled:8:b,etype:9:x( */
+        case 555: { /* sendevent@p_r(winid:0:i,handled:8:b,etype:9:x( */
             ad2 = getadr((*params));
             getevt(ad2, &er);
             ami_sendevent(filtable[vmstdout], &er);
             *params += ADRSIZE;
         } break;
-        case 554: { /* setpixel@p_fc_i_i */
+        case 556: { /* setpixel@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4295,13 +4328,13 @@ void ExecuteExternal(int routine, address* params)
             ami_setpixel(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 555: { /* setpixel@p_i_i */
+        case 557: { /* setpixel@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_setpixel(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 556: { /* setpoints@p_fc_n */
+        case 558: { /* setpoints@p_fc_n */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4309,12 +4342,12 @@ void ExecuteExternal(int routine, address* params)
             ami_setpoints(filtable[a1], r1);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 557: { /* setpoints@p_n */
+        case 559: { /* setpoints@p_n */
             r1 = getrel((*params));
             ami_setpoints(filtable[vmstdout], r1);
             *params += INTSIZE;
         } break;
-        case 558: { /* setpos@p_fc_i_i */
+        case 560: { /* setpos@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4323,13 +4356,13 @@ void ExecuteExternal(int routine, address* params)
             ami_setpos(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 559: { /* setpos@p_i_i */
+        case 561: { /* setpos@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_setpos(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 560: { /* setposg@p_fc_i_i */
+        case 562: { /* setposg@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4338,13 +4371,13 @@ void ExecuteExternal(int routine, address* params)
             ami_setposg(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 561: { /* setposg@p_i_i */
+        case 563: { /* setposg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_setposg(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 562: { /* setsiz@p_fc_i_i */
+        case 564: { /* setsiz@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4353,13 +4386,13 @@ void ExecuteExternal(int routine, address* params)
             ami_setsiz(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 563: { /* setsiz@p_i_i */
+        case 565: { /* setsiz@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_setsiz(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 564: { /* setsizg@p_fc_i_i */
+        case 566: { /* setsizg@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4368,13 +4401,13 @@ void ExecuteExternal(int routine, address* params)
             ami_setsizg(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 565: { /* setsizg@p_i_i */
+        case 567: { /* setsizg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_setsizg(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 566: { /* settab@p_fc_i */
+        case 568: { /* settab@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4382,12 +4415,12 @@ void ExecuteExternal(int routine, address* params)
             ami_settab(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 567: { /* settab@p_i */
+        case 569: { /* settab@p_i */
             a1 = getint((*params));
             ami_settab(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 568: { /* settabg@p_fc_i */
+        case 570: { /* settabg@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4395,12 +4428,12 @@ void ExecuteExternal(int routine, address* params)
             ami_settabg(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 569: { /* settabg@p_i */
+        case 571: { /* settabg@p_i */
             a1 = getint((*params));
             ami_settabg(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 570: { /* sizable@p_fc_i */
+        case 572: { /* sizable@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4408,12 +4441,12 @@ void ExecuteExternal(int routine, address* params)
             ami_sizable(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 571: { /* sizable@p_i */
+        case 573: { /* sizable@p_i */
             a1 = getint((*params));
             ami_sizable(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 572: { /* sizbuf@p_fc_i_i */
+        case 574: { /* sizbuf@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4422,13 +4455,13 @@ void ExecuteExternal(int routine, address* params)
             ami_sizbuf(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 573: { /* sizbuf@p_i_i */
+        case 575: { /* sizbuf@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_sizbuf(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 574: { /* sizbufg@p_fc_i_i */
+        case 576: { /* sizbufg@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4437,13 +4470,13 @@ void ExecuteExternal(int routine, address* params)
             ami_sizbufg(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 575: { /* sizbufg@p_i_i */
+        case 577: { /* sizbufg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_sizbufg(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 576: { /* sizwidget@p_fc_i_i_i */
+        case 578: { /* sizwidget@p_fc_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4453,14 +4486,14 @@ void ExecuteExternal(int routine, address* params)
             ami_sizwidget(filtable[a1], a2, a3, a4);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 577: { /* sizwidget@p_i_i_i */
+        case 579: { /* sizwidget@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_sizwidget(filtable[vmstdout], a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 578: { /* sizwidgetg@p_fc_i_i_i */
+        case 580: { /* sizwidgetg@p_fc_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4470,14 +4503,14 @@ void ExecuteExternal(int routine, address* params)
             ami_sizwidgetg(filtable[a1], a2, a3, a4);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 579: { /* sizwidgetg@p_i_i_i */
+        case 581: { /* sizwidgetg@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_sizwidgetg(filtable[vmstdout], a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 580: { /* slidehoriz@p_fc_i_i_i_i_i_i */
+        case 582: { /* slidehoriz@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4490,7 +4523,7 @@ void ExecuteExternal(int routine, address* params)
             ami_slidehoriz(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 581: { /* slidehoriz@p_i_i_i_i_i_i */
+        case 583: { /* slidehoriz@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -4500,7 +4533,7 @@ void ExecuteExternal(int routine, address* params)
             ami_slidehoriz(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 582: { /* slidehorizg@p_fc_i_i_i_i_i_i */
+        case 584: { /* slidehorizg@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4513,7 +4546,7 @@ void ExecuteExternal(int routine, address* params)
             ami_slidehorizg(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 583: { /* slidehorizg@p_i_i_i_i_i_i */
+        case 585: { /* slidehorizg@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -4523,7 +4556,7 @@ void ExecuteExternal(int routine, address* params)
             ami_slidehorizg(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 584: { /* slidehorizsiz@p_fc_i_i */
+        case 586: { /* slidehorizsiz@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4536,7 +4569,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 585: { /* slidehorizsiz@p_i_i */
+        case 587: { /* slidehorizsiz@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4546,7 +4579,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 586: { /* slidehorizsizg@p_fc_i_i */
+        case 588: { /* slidehorizsizg@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4559,7 +4592,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 587: { /* slidehorizsizg@p_i_i */
+        case 589: { /* slidehorizsizg@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4569,7 +4602,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 588: { /* slidevert@p_fc_i_i_i_i_i_i */
+        case 590: { /* slidevert@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4582,7 +4615,7 @@ void ExecuteExternal(int routine, address* params)
             ami_slidevert(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 589: { /* slidevert@p_i_i_i_i_i_i */
+        case 591: { /* slidevert@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -4592,7 +4625,7 @@ void ExecuteExternal(int routine, address* params)
             ami_slidevert(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 590: { /* slidevertg@p_fc_i_i_i_i_i_i */
+        case 592: { /* slidevertg@p_fc_i_i_i_i_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4605,7 +4638,7 @@ void ExecuteExternal(int routine, address* params)
             ami_slidevertg(filtable[a1], a2, a3, a4, a5, a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 591: { /* slidevertg@p_i_i_i_i_i_i */
+        case 593: { /* slidevertg@p_i_i_i_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -4615,7 +4648,7 @@ void ExecuteExternal(int routine, address* params)
             ami_slidevertg(filtable[vmstdout], a1, a2, a3, a4, a5, a6);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 592: { /* slidevertsiz@p_fc_i_i */
+        case 594: { /* slidevertsiz@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4628,7 +4661,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 593: { /* slidevertsiz@p_i_i */
+        case 595: { /* slidevertsiz@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4638,7 +4671,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 594: { /* slidevertsizg@p_fc_i_i */
+        case 596: { /* slidevertsizg@p_fc_i_i */
             ad = getadr((*params)+ADRSIZE+ADRSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4651,7 +4684,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a4, a5);
             *params += ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 595: { /* slidevertsizg@p_i_i */
+        case 597: { /* slidevertsizg@p_i_i */
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
             a3 = getadr((*params));
@@ -4661,7 +4694,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += ADRSIZE+ADRSIZE;
         } break;
-        case 596: { /* standout@p_fc_b */
+        case 598: { /* standout@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4669,12 +4702,12 @@ void ExecuteExternal(int routine, address* params)
             ami_standout(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 597: { /* standout@p_b */
+        case 599: { /* standout@p_b */
             a1 = getint((*params));
             ami_standout(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 598: { /* stdmenu -- standard menu */
+        case 600: { /* stdmenu -- standard menu */
             ami_menuptr mnu;
             a1 = getadr(*params);             /* parent (pm) list head */
             ad2 = getadr((*params)+ADRSIZE);  /* var sm result cell */
@@ -4684,7 +4717,7 @@ void ExecuteExternal(int routine, address* params)
             putadr(ad2, putmenu(mnu));
             *params += ADRSIZE*2+INTSIZE;
         } break;
-        case 599: { /* strikeout@p_fc_b */
+        case 601: { /* strikeout@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4692,12 +4725,12 @@ void ExecuteExternal(int routine, address* params)
             ami_strikeout(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 600: { /* strikeout@p_b */
+        case 602: { /* strikeout@p_b */
             a1 = getint((*params));
             ami_strikeout(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 601: { /* subscript@p_fc_b */
+        case 603: { /* subscript@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4705,12 +4738,12 @@ void ExecuteExternal(int routine, address* params)
             ami_subscript(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 602: { /* subscript@p_b */
+        case 604: { /* subscript@p_b */
             a1 = getint((*params));
             ami_subscript(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 603: { /* superscript@p_fc_b */
+        case 605: { /* superscript@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4718,12 +4751,12 @@ void ExecuteExternal(int routine, address* params)
             ami_superscript(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 604: { /* superscript@p_b */
+        case 606: { /* superscript@p_b */
             a1 = getint((*params));
             ami_superscript(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 605: { /* sysbar@p_fc_i */
+        case 607: { /* sysbar@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4731,12 +4764,12 @@ void ExecuteExternal(int routine, address* params)
             ami_sysbar(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 606: { /* sysbar@p_i */
+        case 608: { /* sysbar@p_i */
             a1 = getint((*params));
             ami_sysbar(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 607: { /* tabbarclient@p_fc_x(totop,toright,tobottom,toleft */
+        case 609: { /* tabbarclient@p_fc_x(totop,toright,tobottom,toleft */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4758,7 +4791,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a11, a12);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 608: { /* tabbarclient@p_x(totop,toright,tobottom,toleft)_i */
+        case 610: { /* tabbarclient@p_x(totop,toright,tobottom,toleft)_i */
             a1 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE); /* tabori ordinal */
             a2 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE);
             a3 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE);
@@ -4777,7 +4810,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a10, a11);
             *params += INTSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 609: { /* tabbarclientg@p_fc_x(totop,toright,tobottom,toleft */
+        case 611: { /* tabbarclientg@p_fc_x(totop,toright,tobottom,toleft */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4799,7 +4832,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a11, a12);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 610: { /* tabbarclientg@p_x(totop,toright,tobottom,toleft)_i */
+        case 612: { /* tabbarclientg@p_x(totop,toright,tobottom,toleft)_i */
             a1 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE); /* tabori ordinal */
             a2 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE);
             a3 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE);
@@ -4818,7 +4851,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a10, a11);
             *params += INTSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 611: { /* tabbar@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
+        case 613: { /* tabbar@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4832,7 +4865,7 @@ void ExecuteExternal(int routine, address* params)
             ami_tabbar(filtable[a1], a2, a3, a4, a5, getstrlst(a6), a7, a8);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 612: { /* tabbar@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x( */
+        case 614: { /* tabbar@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x( */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
@@ -4843,7 +4876,7 @@ void ExecuteExternal(int routine, address* params)
             ami_tabbar(filtable[vmstdout], a1, a2, a3, a4, getstrlst(a5), a6, a7);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 613: { /* tabbarg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
+        case 615: { /* tabbarg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc) */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4857,7 +4890,7 @@ void ExecuteExternal(int routine, address* params)
             ami_tabbarg(filtable[a1], a2, a3, a4, a5, getstrlst(a6), a7, a8);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 614: { /* tabbarg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x( */
+        case 616: { /* tabbarg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x( */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
@@ -4868,7 +4901,7 @@ void ExecuteExternal(int routine, address* params)
             ami_tabbarg(filtable[vmstdout], a1, a2, a3, a4, getstrlst(a5), a6, a7);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 615: { /* tabbarsiz@p_fc_pr(next:0:p2,str:8:pvc)_x(totop */
+        case 617: { /* tabbarsiz@p_fc_pr(next:0:p2,str:8:pvc)_x(totop */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4891,7 +4924,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a12, a13);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 616: { /* tabbarsiz@p_pr(next:0:p2,str:8:pvc)_x(totop,to */
+        case 618: { /* tabbarsiz@p_pr(next:0:p2,str:8:pvc)_x(totop,to */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE); /* string list */
             a2 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE); /* tabori ordinal */
             a3 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE);
@@ -4911,7 +4944,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a11, a12);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 617: { /* tabbarsizg@p_fc_pr(next:0:p2,str:8:pvc)_x(totop */
+        case 619: { /* tabbarsizg@p_fc_pr(next:0:p2,str:8:pvc)_x(totop */
             ad = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4934,7 +4967,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a12, a13);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 618: { /* tabbarsizg@p_pr(next:0:p2,str:8:pvc)_x(totop,to */
+        case 620: { /* tabbarsizg@p_pr(next:0:p2,str:8:pvc)_x(totop,to */
             a1 = getadr((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE); /* string list */
             a2 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE); /* tabori ordinal */
             a3 = getint((*params)+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE);
@@ -4954,7 +4987,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a11, a12);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE;
         } break;
-        case 619: { /* tabsel@p_fc_i_i */
+        case 621: { /* tabsel@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4963,13 +4996,13 @@ void ExecuteExternal(int routine, address* params)
             ami_tabsel(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 620: { /* tabsel@p_i_i */
+        case 622: { /* tabsel@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_tabsel(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 621: { /* timer@p_fc_i_i_b */
+        case 623: { /* timer@p_fc_i_i_b */
             ad = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4979,14 +5012,14 @@ void ExecuteExternal(int routine, address* params)
             ami_timer(filtable[a1], a2, a3, a4);
             *params += ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 622: { /* timer@p_i_i_b */
+        case 624: { /* timer@p_i_i_b */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_timer(filtable[vmstdout], a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 623: { /* title@p_fc_vc */
+        case 625: { /* title@p_fc_vc */
             ad = getadr((*params)+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -4994,12 +5027,12 @@ void ExecuteExternal(int routine, address* params)
             ami_title(filtable[a1], s);
             *params += ADRSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 624: { /* title@p_vc */
+        case 626: { /* title@p_vc */
             getstr((*params), s);
             ami_title(filtable[vmstdout], s);
             *params += (PTRSIZE+INTSIZE);
         } break;
-        case 625: { /* underline@p_fc_b */
+        case 627: { /* underline@p_fc_b */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5007,22 +5040,22 @@ void ExecuteExternal(int routine, address* params)
             ami_underline(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 626: { /* underline@p_b */
+        case 628: { /* underline@p_b */
             a1 = getint((*params));
             ami_underline(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 627: { /* up@p_fc */
+        case 629: { /* up@p_fc */
             ad = getadr((*params)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
             ami_up(filtable[a1]);
             *params += ADRSIZE;
         } break;
-        case 628: { /* up@p */
+        case 630: { /* up@p */
             ami_up(filtable[vmstdout]);
         } break;
-        case 629: { /* viewoffg@p_fc_i_i */
+        case 631: { /* viewoffg@p_fc_i_i */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5031,13 +5064,13 @@ void ExecuteExternal(int routine, address* params)
             ami_viewoffg(filtable[a1], a2, a3);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 630: { /* viewoffg@p_i_i */
+        case 632: { /* viewoffg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_viewoffg(filtable[vmstdout], a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 631: { /* viewscale@p_fc_n_n */
+        case 633: { /* viewscale@p_fc_n_n */
             ad = getadr((*params)+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5046,13 +5079,13 @@ void ExecuteExternal(int routine, address* params)
             ami_viewscale(filtable[a1], r1, r2);
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 632: { /* viewscale@p_n_n */
+        case 634: { /* viewscale@p_n_n */
             r1 = getrel((*params)+INTSIZE);
             r2 = getrel((*params));
             ami_viewscale(filtable[vmstdout], r1, r2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 633: { /* winclient@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsys */
+        case 635: { /* winclient@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsys */
             ad = getadr((*params)+INTSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5068,7 +5101,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+INTSIZE;
         } break;
-        case 634: { /* winclient@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar */
+        case 636: { /* winclient@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar */
             a1 = getint((*params)+INTSIZE+ADRSIZE+ADRSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+ADRSIZE+ADRSIZE);
             a3 = getadr((*params)+INTSIZE+ADRSIZE);
@@ -5081,7 +5114,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a5, a6);
             *params += INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+INTSIZE;
         } break;
-        case 635: { /* winclientg@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsys */
+        case 637: { /* winclientg@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsys */
             ad = getadr((*params)+INTSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5097,7 +5130,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a6, a7);
             *params += ADRSIZE+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+INTSIZE;
         } break;
-        case 636: { /* winclientg@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar */
+        case 638: { /* winclientg@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar */
             a1 = getint((*params)+INTSIZE+ADRSIZE+ADRSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+ADRSIZE+ADRSIZE);
             a3 = getadr((*params)+INTSIZE+ADRSIZE);
@@ -5110,7 +5143,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a5, a6);
             *params += INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+INTSIZE;
         } break;
-        case 637: { /* writejust@p_fc_vc_i */
+        case 639: { /* writejust@p_fc_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5119,13 +5152,13 @@ void ExecuteExternal(int routine, address* params)
             ami_writejust(filtable[a1], s, a2);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 638: { /* writejust@p_vc_i */
+        case 640: { /* writejust@p_vc_i */
             getstr((*params)+INTSIZE, s);
             a1 = getint((*params));
             ami_writejust(filtable[vmstdout], s, a1);
             *params += (PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 639: { /* wrtstr@p_fc_vc */
+        case 641: { /* wrtstr@p_fc_vc */
             ad = getadr((*params)+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5133,12 +5166,12 @@ void ExecuteExternal(int routine, address* params)
             ami_wrtstr(filtable[a1], s);
             *params += ADRSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 640: { /* wrtstr@p_vc */
+        case 642: { /* wrtstr@p_vc */
             getstr((*params), s);
             ami_wrtstr(filtable[vmstdout], s);
             *params += (PTRSIZE+INTSIZE);
         } break;
-        case 641: { /* wrtstrn@p_fc_vc_i */
+        case 643: { /* wrtstrn@p_fc_vc_i */
             ad = getadr((*params)+INTSIZE+(PTRSIZE+INTSIZE)); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5147,13 +5180,13 @@ void ExecuteExternal(int routine, address* params)
             ami_wrtstrn(filtable[a1], s, a2);
             *params += ADRSIZE+(PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 642: { /* wrtstrn@p_vc_i */
+        case 644: { /* wrtstrn@p_vc_i */
             getstr((*params)+INTSIZE, s);
             a1 = getint((*params));
             ami_wrtstrn(filtable[vmstdout], s, a1);
             *params += (PTRSIZE+INTSIZE)+INTSIZE;
         } break;
-        case 643: { /* xbold@p_fc_i */
+        case 645: { /* xbold@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5161,12 +5194,12 @@ void ExecuteExternal(int routine, address* params)
             ami_xbold(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 644: { /* xbold@p_i */
+        case 646: { /* xbold@p_i */
             a1 = getint((*params));
             ami_xbold(filtable[vmstdout], a1);
             *params += INTSIZE;
         } break;
-        case 645: { /* xlight@p_fc_i */
+        case 647: { /* xlight@p_fc_i */
             ad = getadr((*params)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -5174,7 +5207,7 @@ void ExecuteExternal(int routine, address* params)
             ami_xlight(filtable[a1], a2);
             *params += ADRSIZE+INTSIZE;
         } break;
-        case 646: { /* xlight@p_i */
+        case 648: { /* xlight@p_i */
             a1 = getint((*params));
             ami_xlight(filtable[vmstdout], a1);
             *params += INTSIZE;
@@ -5774,55 +5807,55 @@ void ExecuteExternal(int routine, address* params)
         /* eventsover: callback routine not yet marshalled in C */
         case 194: errore(FUNCTIONNOTIMPLEMENTED); break;
     /* ---- sound ---- */
-        case 647: { /* starttimeout@p */
+        case 649: { /* starttimeout@p */
             ami_starttimeout();
         } break;
-        case 648: { /* stoptimeout@p */
+        case 650: { /* stoptimeout@p */
             ami_stoptimeout();
         } break;
-        case 649: { /* curtimeout@f */
+        case 651: { /* curtimeout@f */
             rv = ami_curtimeout();
             putint(*params, rv);
         } break;
-        case 650: { /* starttimein@p */
+        case 652: { /* starttimein@p */
             ami_starttimein();
         } break;
-        case 651: { /* stoptimein@p */
+        case 653: { /* stoptimein@p */
             ami_stoptimein();
         } break;
-        case 652: { /* curtimein@f */
+        case 654: { /* curtimein@f */
             rv = ami_curtimein();
             putint(*params, rv);
         } break;
-        case 653: { /* synthout@f */
+        case 655: { /* synthout@f */
             rv = ami_synthout();
             putint(*params, rv);
         } break;
-        case 654: { /* synthin@f */
+        case 656: { /* synthin@f */
             rv = ami_synthin();
             putint(*params, rv);
         } break;
-        case 655: { /* opensynthout@p_i */
+        case 657: { /* opensynthout@p_i */
             a1 = getint((*params));
             ami_opensynthout(a1);
             *params += INTSIZE;
         } break;
-        case 656: { /* closesynthout@p_i */
+        case 658: { /* closesynthout@p_i */
             a1 = getint((*params));
             ami_closesynthout(a1);
             *params += INTSIZE;
         } break;
-        case 657: { /* opensynthin@p_i */
+        case 659: { /* opensynthin@p_i */
             a1 = getint((*params));
             ami_opensynthin(a1);
             *params += INTSIZE;
         } break;
-        case 658: { /* closesynthin@p_i */
+        case 660: { /* closesynthin@p_i */
             a1 = getint((*params));
             ami_closesynthin(a1);
             *params += INTSIZE;
         } break;
-        case 659: { /* noteon@p_i_i_x(1,16)i_x(1,128)i_i */
+        case 661: { /* noteon@p_i_i_x(1,16)i_x(1,128)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -5831,7 +5864,7 @@ void ExecuteExternal(int routine, address* params)
             ami_noteon(a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 660: { /* noteoff@p_i_i_x(1,16)i_x(1,128)i_i */
+        case 662: { /* noteoff@p_i_i_x(1,16)i_x(1,128)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -5840,7 +5873,7 @@ void ExecuteExternal(int routine, address* params)
             ami_noteoff(a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 661: { /* instchange@p_i_i_x(1,16)i_x(1,128)i */
+        case 663: { /* instchange@p_i_i_x(1,16)i_x(1,128)i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5848,7 +5881,7 @@ void ExecuteExternal(int routine, address* params)
             ami_instchange(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 662: { /* attack@p_i_i_x(1,16)i_i */
+        case 664: { /* attack@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5856,7 +5889,7 @@ void ExecuteExternal(int routine, address* params)
             ami_attack(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 663: { /* release@p_i_i_x(1,16)i_i */
+        case 665: { /* release@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5864,7 +5897,7 @@ void ExecuteExternal(int routine, address* params)
             ami_release(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 664: { /* legato@p_i_i_x(1,16)i_i */
+        case 666: { /* legato@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5872,7 +5905,7 @@ void ExecuteExternal(int routine, address* params)
             ami_legato(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 665: { /* portamento@p_i_i_x(1,16)i_i */
+        case 667: { /* portamento@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5880,7 +5913,7 @@ void ExecuteExternal(int routine, address* params)
             ami_portamento(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 666: { /* vibrato@p_i_i_x(1,16)i_i */
+        case 668: { /* vibrato@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5888,7 +5921,7 @@ void ExecuteExternal(int routine, address* params)
             ami_vibrato(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 667: { /* volsynthchan@p_i_i_x(1,16)i_i */
+        case 669: { /* volsynthchan@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5896,7 +5929,7 @@ void ExecuteExternal(int routine, address* params)
             ami_volsynthchan(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 668: { /* porttime@p_i_i_x(1,16)i_i */
+        case 670: { /* porttime@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5904,7 +5937,7 @@ void ExecuteExternal(int routine, address* params)
             ami_porttime(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 669: { /* balance@p_i_i_x(1,16)i_i */
+        case 671: { /* balance@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5912,7 +5945,7 @@ void ExecuteExternal(int routine, address* params)
             ami_balance(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 670: { /* pan@p_i_i_x(1,16)i_i */
+        case 672: { /* pan@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5920,7 +5953,7 @@ void ExecuteExternal(int routine, address* params)
             ami_pan(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 671: { /* timbre@p_i_i_x(1,16)i_i */
+        case 673: { /* timbre@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5928,7 +5961,7 @@ void ExecuteExternal(int routine, address* params)
             ami_timbre(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 672: { /* brightness@p_i_i_x(1,16)i_i */
+        case 674: { /* brightness@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5936,7 +5969,7 @@ void ExecuteExternal(int routine, address* params)
             ami_brightness(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 673: { /* reverb@p_i_i_x(1,16)i_i */
+        case 675: { /* reverb@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5944,7 +5977,7 @@ void ExecuteExternal(int routine, address* params)
             ami_reverb(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 674: { /* tremulo@p_i_i_x(1,16)i_i */
+        case 676: { /* tremulo@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5952,7 +5985,7 @@ void ExecuteExternal(int routine, address* params)
             ami_tremulo(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 675: { /* chorus@p_i_i_x(1,16)i_i */
+        case 677: { /* chorus@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5960,7 +5993,7 @@ void ExecuteExternal(int routine, address* params)
             ami_chorus(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 676: { /* celeste@p_i_i_x(1,16)i_i */
+        case 678: { /* celeste@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5968,7 +6001,7 @@ void ExecuteExternal(int routine, address* params)
             ami_celeste(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 677: { /* phaser@p_i_i_x(1,16)i_i */
+        case 679: { /* phaser@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5976,7 +6009,7 @@ void ExecuteExternal(int routine, address* params)
             ami_phaser(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 678: { /* aftertouch@p_i_i_x(1,16)i_x(1,128)i_i */
+        case 680: { /* aftertouch@p_i_i_x(1,16)i_x(1,128)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -5985,7 +6018,7 @@ void ExecuteExternal(int routine, address* params)
             ami_aftertouch(a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 679: { /* pressure@p_i_i_x(1,16)i_i */
+        case 681: { /* pressure@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -5993,7 +6026,7 @@ void ExecuteExternal(int routine, address* params)
             ami_pressure(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 680: { /* pitch@p_i_i_x(1,16)i_i */
+        case 682: { /* pitch@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -6001,7 +6034,7 @@ void ExecuteExternal(int routine, address* params)
             ami_pitch(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 681: { /* pitchrange@p_i_i_x(1,16)i_i */
+        case 683: { /* pitchrange@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -6009,7 +6042,7 @@ void ExecuteExternal(int routine, address* params)
             ami_pitchrange(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 682: { /* mono@p_i_i_x(1,16)i_i */
+        case 684: { /* mono@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -6017,174 +6050,174 @@ void ExecuteExternal(int routine, address* params)
             ami_mono(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 683: { /* poly@p_i_i_x(1,16)i */
+        case 685: { /* poly@p_i_i_x(1,16)i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_poly(a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 684: { /* loadsynth@p_i_vc */
+        case 686: { /* loadsynth@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             getstr((*params), s);
             ami_loadsynth(a1, s);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 685: { /* playsynth@p_i_i_i */
+        case 687: { /* playsynth@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_playsynth(a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 686: { /* delsynth@p_i */
+        case 688: { /* delsynth@p_i */
             a1 = getint((*params));
             ami_delsynth(a1);
             *params += INTSIZE;
         } break;
-        case 687: { /* waitsynth@p_i */
+        case 689: { /* waitsynth@p_i */
             a1 = getint((*params));
             ami_waitsynth(a1);
             *params += INTSIZE;
         } break;
-        case 688: { /* waveout@f */
+        case 690: { /* waveout@f */
             rv = ami_waveout();
             putint(*params, rv);
         } break;
-        case 689: { /* wavein@f */
+        case 691: { /* wavein@f */
             rv = ami_wavein();
             putint(*params, rv);
         } break;
-        case 690: { /* openwaveout@p_i */
+        case 692: { /* openwaveout@p_i */
             a1 = getint((*params));
             ami_openwaveout(a1);
             *params += INTSIZE;
         } break;
-        case 691: { /* closewaveout@p_i */
+        case 693: { /* closewaveout@p_i */
             a1 = getint((*params));
             ami_closewaveout(a1);
             *params += INTSIZE;
         } break;
-        case 692: { /* loadwave@p_i_vc */
+        case 694: { /* loadwave@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             getstr((*params), s);
             ami_loadwave(a1, s);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 693: { /* playwave@p_i_i_i */
+        case 695: { /* playwave@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_playwave(a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 694: { /* delwave@p_i */
+        case 696: { /* delwave@p_i */
             a1 = getint((*params));
             ami_delwave(a1);
             *params += INTSIZE;
         } break;
-        case 695: { /* volwave@p_i_i_i */
+        case 697: { /* volwave@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_volwave(a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 696: { /* waitwave@p_i */
+        case 698: { /* waitwave@p_i */
             a1 = getint((*params));
             ami_waitwave(a1);
             *params += INTSIZE;
         } break;
-        case 697: { /* chanwaveout@p_i_i */
+        case 699: { /* chanwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_chanwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 698: { /* ratewaveout@p_i_i */
+        case 700: { /* ratewaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_ratewaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 699: { /* lenwaveout@p_i_i */
+        case 701: { /* lenwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_lenwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 700: { /* sgnwaveout@p_i_i */
+        case 702: { /* sgnwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_sgnwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 701: { /* fltwaveout@p_i_i */
+        case 703: { /* fltwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_fltwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 702: { /* endwaveout@p_i_i */
+        case 704: { /* endwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_endwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 703: { /* wrwave@p_i_vx(0,255)i */
+        case 705: { /* wrwave@p_i_vx(0,255)i */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             bl1 = getabyte((*params), &b1);
             ami_wrwave(a1, b1, (int)bl1);
             free(b1);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 704: { /* openwavein@p_i */
+        case 706: { /* openwavein@p_i */
             a1 = getint((*params));
             ami_openwavein(a1);
             *params += INTSIZE;
         } break;
-        case 705: { /* closewavein@p_i */
+        case 707: { /* closewavein@p_i */
             a1 = getint((*params));
             ami_closewavein(a1);
             *params += INTSIZE;
         } break;
-        case 706: { /* chanwavein@f_i */
+        case 708: { /* chanwavein@f_i */
             a1 = getint((*params));
             rv = ami_chanwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 707: { /* ratewavein@f_i */
+        case 709: { /* ratewavein@f_i */
             a1 = getint((*params));
             rv = ami_ratewavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 708: { /* lenwavein@f_i */
+        case 710: { /* lenwavein@f_i */
             a1 = getint((*params));
             rv = ami_lenwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 709: { /* sgnwavein@f_i */
+        case 711: { /* sgnwavein@f_i */
             a1 = getint((*params));
             rv = ami_sgnwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 710: { /* endwavein@f_i */
+        case 712: { /* endwavein@f_i */
             a1 = getint((*params));
             rv = ami_endwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 711: { /* fltwavein@f_i */
+        case 713: { /* fltwavein@f_i */
             a1 = getint((*params));
             rv = ami_fltwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 712: { /* rdwave@f_i_vx(0,255)i */
+        case 714: { /* rdwave@f_i_vx(0,255)i */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* bytarr descriptor */
             bl1 = newabyte((*params), &b1);
@@ -6193,7 +6226,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 713: { /* synthoutname@p_i_vc */
+        case 715: { /* synthoutname@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -6201,7 +6234,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 714: { /* synthinname@p_i_vc */
+        case 716: { /* synthinname@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -6209,7 +6242,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 715: { /* waveoutname@p_i_vc */
+        case 717: { /* waveoutname@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -6217,7 +6250,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 716: { /* waveinname@p_i_vc */
+        case 718: { /* waveinname@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -6225,7 +6258,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 717: { /* setparamsynthin@f_i_vc_vc */
+        case 719: { /* setparamsynthin@f_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             getstr((*params), s2);
@@ -6233,7 +6266,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 718: { /* setparamsynthout@f_i_vc_vc */
+        case 720: { /* setparamsynthout@f_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             getstr((*params), s2);
@@ -6241,7 +6274,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 719: { /* setparamwavein@f_i_vc_vc */
+        case 721: { /* setparamwavein@f_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             getstr((*params), s2);
@@ -6249,7 +6282,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 720: { /* setparamwaveout@f_i_vc_vc */
+        case 722: { /* setparamwaveout@f_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             getstr((*params), s2);
@@ -6257,7 +6290,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 721: { /* getparamsynthin@p_i_vc_vc */
+        case 723: { /* getparamsynthin@p_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             a2 = (*params); /* var string descriptor */
@@ -6266,7 +6299,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s2, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
-        case 722: { /* getparamsynthout@p_i_vc_vc */
+        case 724: { /* getparamsynthout@p_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             a2 = (*params); /* var string descriptor */
@@ -6275,7 +6308,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s2, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
-        case 723: { /* getparamwavein@p_i_vc_vc */
+        case 725: { /* getparamwavein@p_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             a2 = (*params); /* var string descriptor */
@@ -6284,7 +6317,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s2, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
-        case 724: { /* getparamwaveout@p_i_vc_vc */
+        case 726: { /* getparamwaveout@p_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             a2 = (*params); /* var string descriptor */
@@ -6294,7 +6327,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
     /* ---- network ---- */
-        case 725: { /* addrnet@p_vc_x(0,9223372036854775807)i */
+        case 727: { /* addrnet@p_vc_x(0,9223372036854775807)i */
             getstr((*params)+ADRSIZE, s);
             a1 = getadr((*params));
             a2 = 0;
@@ -6302,7 +6335,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a1, a2);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE;
         } break;
-        case 726: { /* addrnetv6@p_vc_x(0,9223372036854775807)i_x(0,9 */
+        case 728: { /* addrnetv6@p_vc_x(0,9223372036854775807)i_x(0,9 */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -6313,14 +6346,14 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 727: { /* maxmsg@f_x(0,9223372036854775807)i_i */
+        case 729: { /* maxmsg@f_x(0,9223372036854775807)i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_maxmsg(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 728: { /* maxmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 730: { /* maxmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
@@ -6328,20 +6361,20 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 729: { /* relymsg@f_x(0,9223372036854775807)i */
+        case 731: { /* relymsg@f_x(0,9223372036854775807)i */
             a1 = getint((*params));
             rv = ami_relymsg(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 730: { /* relymsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 732: { /* relymsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_relymsgv6(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 731: { /* openmsg@f_x(0,9223372036854775807)i_i_i */
+        case 733: { /* openmsg@f_x(0,9223372036854775807)i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
@@ -6349,7 +6382,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 732: { /* openmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 734: { /* openmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -6358,14 +6391,14 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 733: { /* wrmsg@p_i_vx(0,255)i */
+        case 735: { /* wrmsg@p_i_vx(0,255)i */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             bl1 = getabyte((*params), &b1);
             ami_wrmsg(a1, (void*)b1, (unsigned long)bl1);
             free(b1);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 734: { /* rdmsg@f_i_vx(0,255)i */
+        case 736: { /* rdmsg@f_i_vx(0,255)i */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* bytarr descriptor */
             bl1 = newabyte((*params), &b1);
@@ -6374,43 +6407,43 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 735: { /* rdymsg@f_i_i */
+        case 737: { /* rdymsg@f_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_rdymsg(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 736: { /* tmomsg@p_i_i */
+        case 738: { /* tmomsg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_tmomsg(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 737: { /* bufmsg@p_i_i */
+        case 739: { /* bufmsg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_bufmsg(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 738: { /* shutmsg@p_i */
+        case 740: { /* shutmsg@p_i */
             a1 = getint((*params));
             ami_shutmsg(a1);
             *params += INTSIZE;
         } break;
-        case 739: { /* clsmsg@p_i */
+        case 741: { /* clsmsg@p_i */
             a1 = getint((*params));
             ami_clsmsg(a1);
             *params += INTSIZE;
         } break;
-        case 740: { /* waitmsg@f_i_i */
+        case 742: { /* waitmsg@f_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_waitmsg(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 741: { /* certmsg@f_i_i_vc */
+        case 743: { /* certmsg@f_i_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+INTSIZE);
             a2 = getint((*params)+(PTRSIZE+INTSIZE));
             a3 = (*params); /* var string descriptor */
@@ -6420,7 +6453,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 742: { /* opennet@p_fc_fc_x(0,9223372036854775807)i_i_ */
+        case 744: { /* opennet@p_fc_fc_x(0,9223372036854775807)i_i_ */
             a1 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); /* file var address */
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -6429,7 +6462,7 @@ void ExecuteExternal(int routine, address* params)
             wrapper_opennet((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4, a5);
             *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 743: { /* opennetv6@p_fc_fc_x(0,9223372036854775807)i_x( */
+        case 745: { /* opennetv6@p_fc_fc_x(0,9223372036854775807)i_x( */
             a1 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); /* file var address */
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -6439,7 +6472,7 @@ void ExecuteExternal(int routine, address* params)
             wrapper_opennetv6((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4, a5, a6);
             *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 744: { /* waitnet@p_fc_fc_i_i */
+        case 746: { /* waitnet@p_fc_fc_i_i */
             a1 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+INTSIZE); /* file var address */
             a3 = getint((*params)+INTSIZE);
@@ -6447,7 +6480,7 @@ void ExecuteExternal(int routine, address* params)
             wrapper_waitnet((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4);
             *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 745: { /* certnet@f_fc_i_vc */
+        case 747: { /* certnet@f_fc_i_vc */
             ad = getadr((*params)+(PTRSIZE+INTSIZE)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -6459,7 +6492,7 @@ void ExecuteExternal(int routine, address* params)
             *params += ADRSIZE+INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 746: { /* certlistnet -- TLS net cert list */
+        case 748: { /* certlistnet -- TLS net cert list */
             ami_certptr cp;
             ad = getadr((*params)+ADRSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
@@ -6471,7 +6504,7 @@ void ExecuteExternal(int routine, address* params)
             putadr(ad2, putcertlist(cp));
             *params += ADRSIZE+INTSIZE+ADRSIZE;
         } break;
-        case 747: { /* certlistmsg -- TLS msg cert list */
+        case 749: { /* certlistmsg -- TLS msg cert list */
             ami_certptr cp;
             a1 = getint((*params)+ADRSIZE+INTSIZE); /* connection */
             a2 = getint((*params)+ADRSIZE);         /* which */
@@ -6481,7 +6514,7 @@ void ExecuteExternal(int routine, address* params)
             putadr(ad2, putcertlist(cp));
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 748: { /* certlistfree -- free a VM cert list */
+        case 750: { /* certlistfree -- free a VM cert list */
             ad2 = getadr(*params);  /* var list cell */
             freecertlist(getadr(ad2));
             putadr(ad2, NILVAL);

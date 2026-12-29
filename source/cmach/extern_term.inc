@@ -343,7 +343,7 @@ static void getevt(address ad, ami_evtrec* er)
     }
 }
 
-int NumExternal(void) { return 748; }
+int NumExternal(void) { return 750; }
 
 void ExecuteExternal(int routine, address* params)
 {
@@ -1563,55 +1563,55 @@ void ExecuteExternal(int routine, address* params)
         /* eventsover: callback routine not yet marshalled in C */
         case 194: errore(FUNCTIONNOTIMPLEMENTED); break;
     /* ---- sound ---- */
-        case 647: { /* starttimeout@p */
+        case 649: { /* starttimeout@p */
             ami_starttimeout();
         } break;
-        case 648: { /* stoptimeout@p */
+        case 650: { /* stoptimeout@p */
             ami_stoptimeout();
         } break;
-        case 649: { /* curtimeout@f */
+        case 651: { /* curtimeout@f */
             rv = ami_curtimeout();
             putint(*params, rv);
         } break;
-        case 650: { /* starttimein@p */
+        case 652: { /* starttimein@p */
             ami_starttimein();
         } break;
-        case 651: { /* stoptimein@p */
+        case 653: { /* stoptimein@p */
             ami_stoptimein();
         } break;
-        case 652: { /* curtimein@f */
+        case 654: { /* curtimein@f */
             rv = ami_curtimein();
             putint(*params, rv);
         } break;
-        case 653: { /* synthout@f */
+        case 655: { /* synthout@f */
             rv = ami_synthout();
             putint(*params, rv);
         } break;
-        case 654: { /* synthin@f */
+        case 656: { /* synthin@f */
             rv = ami_synthin();
             putint(*params, rv);
         } break;
-        case 655: { /* opensynthout@p_i */
+        case 657: { /* opensynthout@p_i */
             a1 = getint((*params));
             ami_opensynthout(a1);
             *params += INTSIZE;
         } break;
-        case 656: { /* closesynthout@p_i */
+        case 658: { /* closesynthout@p_i */
             a1 = getint((*params));
             ami_closesynthout(a1);
             *params += INTSIZE;
         } break;
-        case 657: { /* opensynthin@p_i */
+        case 659: { /* opensynthin@p_i */
             a1 = getint((*params));
             ami_opensynthin(a1);
             *params += INTSIZE;
         } break;
-        case 658: { /* closesynthin@p_i */
+        case 660: { /* closesynthin@p_i */
             a1 = getint((*params));
             ami_closesynthin(a1);
             *params += INTSIZE;
         } break;
-        case 659: { /* noteon@p_i_i_x(1,16)i_x(1,128)i_i */
+        case 661: { /* noteon@p_i_i_x(1,16)i_x(1,128)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -1620,7 +1620,7 @@ void ExecuteExternal(int routine, address* params)
             ami_noteon(a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 660: { /* noteoff@p_i_i_x(1,16)i_x(1,128)i_i */
+        case 662: { /* noteoff@p_i_i_x(1,16)i_x(1,128)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -1629,7 +1629,7 @@ void ExecuteExternal(int routine, address* params)
             ami_noteoff(a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 661: { /* instchange@p_i_i_x(1,16)i_x(1,128)i */
+        case 663: { /* instchange@p_i_i_x(1,16)i_x(1,128)i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1637,7 +1637,7 @@ void ExecuteExternal(int routine, address* params)
             ami_instchange(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 662: { /* attack@p_i_i_x(1,16)i_i */
+        case 664: { /* attack@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1645,7 +1645,7 @@ void ExecuteExternal(int routine, address* params)
             ami_attack(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 663: { /* release@p_i_i_x(1,16)i_i */
+        case 665: { /* release@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1653,7 +1653,7 @@ void ExecuteExternal(int routine, address* params)
             ami_release(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 664: { /* legato@p_i_i_x(1,16)i_i */
+        case 666: { /* legato@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1661,7 +1661,7 @@ void ExecuteExternal(int routine, address* params)
             ami_legato(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 665: { /* portamento@p_i_i_x(1,16)i_i */
+        case 667: { /* portamento@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1669,7 +1669,7 @@ void ExecuteExternal(int routine, address* params)
             ami_portamento(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 666: { /* vibrato@p_i_i_x(1,16)i_i */
+        case 668: { /* vibrato@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1677,7 +1677,7 @@ void ExecuteExternal(int routine, address* params)
             ami_vibrato(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 667: { /* volsynthchan@p_i_i_x(1,16)i_i */
+        case 669: { /* volsynthchan@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1685,7 +1685,7 @@ void ExecuteExternal(int routine, address* params)
             ami_volsynthchan(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 668: { /* porttime@p_i_i_x(1,16)i_i */
+        case 670: { /* porttime@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1693,7 +1693,7 @@ void ExecuteExternal(int routine, address* params)
             ami_porttime(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 669: { /* balance@p_i_i_x(1,16)i_i */
+        case 671: { /* balance@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1701,7 +1701,7 @@ void ExecuteExternal(int routine, address* params)
             ami_balance(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 670: { /* pan@p_i_i_x(1,16)i_i */
+        case 672: { /* pan@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1709,7 +1709,7 @@ void ExecuteExternal(int routine, address* params)
             ami_pan(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 671: { /* timbre@p_i_i_x(1,16)i_i */
+        case 673: { /* timbre@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1717,7 +1717,7 @@ void ExecuteExternal(int routine, address* params)
             ami_timbre(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 672: { /* brightness@p_i_i_x(1,16)i_i */
+        case 674: { /* brightness@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1725,7 +1725,7 @@ void ExecuteExternal(int routine, address* params)
             ami_brightness(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 673: { /* reverb@p_i_i_x(1,16)i_i */
+        case 675: { /* reverb@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1733,7 +1733,7 @@ void ExecuteExternal(int routine, address* params)
             ami_reverb(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 674: { /* tremulo@p_i_i_x(1,16)i_i */
+        case 676: { /* tremulo@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1741,7 +1741,7 @@ void ExecuteExternal(int routine, address* params)
             ami_tremulo(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 675: { /* chorus@p_i_i_x(1,16)i_i */
+        case 677: { /* chorus@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1749,7 +1749,7 @@ void ExecuteExternal(int routine, address* params)
             ami_chorus(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 676: { /* celeste@p_i_i_x(1,16)i_i */
+        case 678: { /* celeste@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1757,7 +1757,7 @@ void ExecuteExternal(int routine, address* params)
             ami_celeste(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 677: { /* phaser@p_i_i_x(1,16)i_i */
+        case 679: { /* phaser@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1765,7 +1765,7 @@ void ExecuteExternal(int routine, address* params)
             ami_phaser(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 678: { /* aftertouch@p_i_i_x(1,16)i_x(1,128)i_i */
+        case 680: { /* aftertouch@p_i_i_x(1,16)i_x(1,128)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -1774,7 +1774,7 @@ void ExecuteExternal(int routine, address* params)
             ami_aftertouch(a1, a2, a3, a4, a5);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 679: { /* pressure@p_i_i_x(1,16)i_i */
+        case 681: { /* pressure@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1782,7 +1782,7 @@ void ExecuteExternal(int routine, address* params)
             ami_pressure(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 680: { /* pitch@p_i_i_x(1,16)i_i */
+        case 682: { /* pitch@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1790,7 +1790,7 @@ void ExecuteExternal(int routine, address* params)
             ami_pitch(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 681: { /* pitchrange@p_i_i_x(1,16)i_i */
+        case 683: { /* pitchrange@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1798,7 +1798,7 @@ void ExecuteExternal(int routine, address* params)
             ami_pitchrange(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 682: { /* mono@p_i_i_x(1,16)i_i */
+        case 684: { /* mono@p_i_i_x(1,16)i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -1806,174 +1806,174 @@ void ExecuteExternal(int routine, address* params)
             ami_mono(a1, a2, a3, a4);
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 683: { /* poly@p_i_i_x(1,16)i */
+        case 685: { /* poly@p_i_i_x(1,16)i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_poly(a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 684: { /* loadsynth@p_i_vc */
+        case 686: { /* loadsynth@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             getstr((*params), s);
             ami_loadsynth(a1, s);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 685: { /* playsynth@p_i_i_i */
+        case 687: { /* playsynth@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_playsynth(a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 686: { /* delsynth@p_i */
+        case 688: { /* delsynth@p_i */
             a1 = getint((*params));
             ami_delsynth(a1);
             *params += INTSIZE;
         } break;
-        case 687: { /* waitsynth@p_i */
+        case 689: { /* waitsynth@p_i */
             a1 = getint((*params));
             ami_waitsynth(a1);
             *params += INTSIZE;
         } break;
-        case 688: { /* waveout@f */
+        case 690: { /* waveout@f */
             rv = ami_waveout();
             putint(*params, rv);
         } break;
-        case 689: { /* wavein@f */
+        case 691: { /* wavein@f */
             rv = ami_wavein();
             putint(*params, rv);
         } break;
-        case 690: { /* openwaveout@p_i */
+        case 692: { /* openwaveout@p_i */
             a1 = getint((*params));
             ami_openwaveout(a1);
             *params += INTSIZE;
         } break;
-        case 691: { /* closewaveout@p_i */
+        case 693: { /* closewaveout@p_i */
             a1 = getint((*params));
             ami_closewaveout(a1);
             *params += INTSIZE;
         } break;
-        case 692: { /* loadwave@p_i_vc */
+        case 694: { /* loadwave@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             getstr((*params), s);
             ami_loadwave(a1, s);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 693: { /* playwave@p_i_i_i */
+        case 695: { /* playwave@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_playwave(a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 694: { /* delwave@p_i */
+        case 696: { /* delwave@p_i */
             a1 = getint((*params));
             ami_delwave(a1);
             *params += INTSIZE;
         } break;
-        case 695: { /* volwave@p_i_i_i */
+        case 697: { /* volwave@p_i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
             ami_volwave(a1, a2, a3);
             *params += INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 696: { /* waitwave@p_i */
+        case 698: { /* waitwave@p_i */
             a1 = getint((*params));
             ami_waitwave(a1);
             *params += INTSIZE;
         } break;
-        case 697: { /* chanwaveout@p_i_i */
+        case 699: { /* chanwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_chanwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 698: { /* ratewaveout@p_i_i */
+        case 700: { /* ratewaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_ratewaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 699: { /* lenwaveout@p_i_i */
+        case 701: { /* lenwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_lenwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 700: { /* sgnwaveout@p_i_i */
+        case 702: { /* sgnwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_sgnwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 701: { /* fltwaveout@p_i_i */
+        case 703: { /* fltwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_fltwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 702: { /* endwaveout@p_i_i */
+        case 704: { /* endwaveout@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_endwaveout(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 703: { /* wrwave@p_i_vx(0,255)i */
+        case 705: { /* wrwave@p_i_vx(0,255)i */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             bl1 = getabyte((*params), &b1);
             ami_wrwave(a1, b1, (int)bl1);
             free(b1);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 704: { /* openwavein@p_i */
+        case 706: { /* openwavein@p_i */
             a1 = getint((*params));
             ami_openwavein(a1);
             *params += INTSIZE;
         } break;
-        case 705: { /* closewavein@p_i */
+        case 707: { /* closewavein@p_i */
             a1 = getint((*params));
             ami_closewavein(a1);
             *params += INTSIZE;
         } break;
-        case 706: { /* chanwavein@f_i */
+        case 708: { /* chanwavein@f_i */
             a1 = getint((*params));
             rv = ami_chanwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 707: { /* ratewavein@f_i */
+        case 709: { /* ratewavein@f_i */
             a1 = getint((*params));
             rv = ami_ratewavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 708: { /* lenwavein@f_i */
+        case 710: { /* lenwavein@f_i */
             a1 = getint((*params));
             rv = ami_lenwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 709: { /* sgnwavein@f_i */
+        case 711: { /* sgnwavein@f_i */
             a1 = getint((*params));
             rv = ami_sgnwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 710: { /* endwavein@f_i */
+        case 712: { /* endwavein@f_i */
             a1 = getint((*params));
             rv = ami_endwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 711: { /* fltwavein@f_i */
+        case 713: { /* fltwavein@f_i */
             a1 = getint((*params));
             rv = ami_fltwavein(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 712: { /* rdwave@f_i_vx(0,255)i */
+        case 714: { /* rdwave@f_i_vx(0,255)i */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* bytarr descriptor */
             bl1 = newabyte((*params), &b1);
@@ -1982,7 +1982,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 713: { /* synthoutname@p_i_vc */
+        case 715: { /* synthoutname@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -1990,7 +1990,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 714: { /* synthinname@p_i_vc */
+        case 716: { /* synthinname@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -1998,7 +1998,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 715: { /* waveoutname@p_i_vc */
+        case 717: { /* waveoutname@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -2006,7 +2006,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 716: { /* waveinname@p_i_vc */
+        case 718: { /* waveinname@p_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* var string descriptor */
             s[0] = 0;
@@ -2014,7 +2014,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 717: { /* setparamsynthin@f_i_vc_vc */
+        case 719: { /* setparamsynthin@f_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             getstr((*params), s2);
@@ -2022,7 +2022,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 718: { /* setparamsynthout@f_i_vc_vc */
+        case 720: { /* setparamsynthout@f_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             getstr((*params), s2);
@@ -2030,7 +2030,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 719: { /* setparamwavein@f_i_vc_vc */
+        case 721: { /* setparamwavein@f_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             getstr((*params), s2);
@@ -2038,7 +2038,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 720: { /* setparamwaveout@f_i_vc_vc */
+        case 722: { /* setparamwaveout@f_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             getstr((*params), s2);
@@ -2046,7 +2046,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 721: { /* getparamsynthin@p_i_vc_vc */
+        case 723: { /* getparamsynthin@p_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             a2 = (*params); /* var string descriptor */
@@ -2055,7 +2055,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s2, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
-        case 722: { /* getparamsynthout@p_i_vc_vc */
+        case 724: { /* getparamsynthout@p_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             a2 = (*params); /* var string descriptor */
@@ -2064,7 +2064,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s2, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
-        case 723: { /* getparamwavein@p_i_vc_vc */
+        case 725: { /* getparamwavein@p_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             a2 = (*params); /* var string descriptor */
@@ -2073,7 +2073,7 @@ void ExecuteExternal(int routine, address* params)
             putstr(s2, a2);
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
-        case 724: { /* getparamwaveout@p_i_vc_vc */
+        case 726: { /* getparamwaveout@p_i_vc_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE));
             getstr((*params)+(PTRSIZE+INTSIZE), s);
             a2 = (*params); /* var string descriptor */
@@ -2083,7 +2083,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
     /* ---- network ---- */
-        case 725: { /* addrnet@p_vc_x(0,9223372036854775807)i */
+        case 727: { /* addrnet@p_vc_x(0,9223372036854775807)i */
             getstr((*params)+ADRSIZE, s);
             a1 = getadr((*params));
             a2 = 0;
@@ -2091,7 +2091,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a1, a2);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE;
         } break;
-        case 726: { /* addrnetv6@p_vc_x(0,9223372036854775807)i_x(0,9 */
+        case 728: { /* addrnetv6@p_vc_x(0,9223372036854775807)i_x(0,9 */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -2102,14 +2102,14 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 727: { /* maxmsg@f_x(0,9223372036854775807)i_i */
+        case 729: { /* maxmsg@f_x(0,9223372036854775807)i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_maxmsg(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 728: { /* maxmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 730: { /* maxmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
@@ -2117,20 +2117,20 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 729: { /* relymsg@f_x(0,9223372036854775807)i */
+        case 731: { /* relymsg@f_x(0,9223372036854775807)i */
             a1 = getint((*params));
             rv = ami_relymsg(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 730: { /* relymsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 732: { /* relymsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_relymsgv6(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 731: { /* openmsg@f_x(0,9223372036854775807)i_i_i */
+        case 733: { /* openmsg@f_x(0,9223372036854775807)i_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
@@ -2138,7 +2138,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 732: { /* openmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 734: { /* openmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -2147,14 +2147,14 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 733: { /* wrmsg@p_i_vx(0,255)i */
+        case 735: { /* wrmsg@p_i_vx(0,255)i */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             bl1 = getabyte((*params), &b1);
             ami_wrmsg(a1, (void*)b1, (unsigned long)bl1);
             free(b1);
             *params += INTSIZE+(PTRSIZE+INTSIZE);
         } break;
-        case 734: { /* rdmsg@f_i_vx(0,255)i */
+        case 736: { /* rdmsg@f_i_vx(0,255)i */
             a1 = getint((*params)+(PTRSIZE+INTSIZE));
             a2 = (*params); /* bytarr descriptor */
             bl1 = newabyte((*params), &b1);
@@ -2163,43 +2163,43 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 735: { /* rdymsg@f_i_i */
+        case 737: { /* rdymsg@f_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_rdymsg(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 736: { /* tmomsg@p_i_i */
+        case 738: { /* tmomsg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_tmomsg(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 737: { /* bufmsg@p_i_i */
+        case 739: { /* bufmsg@p_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             ami_bufmsg(a1, a2);
             *params += INTSIZE+INTSIZE;
         } break;
-        case 738: { /* shutmsg@p_i */
+        case 740: { /* shutmsg@p_i */
             a1 = getint((*params));
             ami_shutmsg(a1);
             *params += INTSIZE;
         } break;
-        case 739: { /* clsmsg@p_i */
+        case 741: { /* clsmsg@p_i */
             a1 = getint((*params));
             ami_clsmsg(a1);
             *params += INTSIZE;
         } break;
-        case 740: { /* waitmsg@f_i_i */
+        case 742: { /* waitmsg@f_i_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_waitmsg(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 741: { /* certmsg@f_i_i_vc */
+        case 743: { /* certmsg@f_i_i_vc */
             a1 = getint((*params)+(PTRSIZE+INTSIZE)+INTSIZE);
             a2 = getint((*params)+(PTRSIZE+INTSIZE));
             a3 = (*params); /* var string descriptor */
@@ -2209,7 +2209,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 742: { /* opennet@p_fc_fc_x(0,9223372036854775807)i_i_ */
+        case 744: { /* opennet@p_fc_fc_x(0,9223372036854775807)i_i_ */
             a1 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); /* file var address */
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -2218,7 +2218,7 @@ void ExecuteExternal(int routine, address* params)
             wrapper_opennet((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4, a5);
             *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 743: { /* opennetv6@p_fc_fc_x(0,9223372036854775807)i_x( */
+        case 745: { /* opennetv6@p_fc_fc_x(0,9223372036854775807)i_x( */
             a1 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); /* file var address */
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
@@ -2228,7 +2228,7 @@ void ExecuteExternal(int routine, address* params)
             wrapper_opennetv6((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4, a5, a6);
             *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 744: { /* waitnet@p_fc_fc_i_i */
+        case 746: { /* waitnet@p_fc_fc_i_i */
             a1 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+INTSIZE); /* file var address */
             a3 = getint((*params)+INTSIZE);
@@ -2236,7 +2236,7 @@ void ExecuteExternal(int routine, address* params)
             wrapper_waitnet((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4);
             *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 745: { /* certnet@f_fc_i_vc */
+        case 747: { /* certnet@f_fc_i_vc */
             ad = getadr((*params)+(PTRSIZE+INTSIZE)+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
             a1 = fn;
@@ -2248,7 +2248,7 @@ void ExecuteExternal(int routine, address* params)
             *params += ADRSIZE+INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 746: { /* certlistnet -- TLS net cert list */
+        case 748: { /* certlistnet -- TLS net cert list */
             ami_certptr cp;
             ad = getadr((*params)+ADRSIZE+INTSIZE); valfil(ad); fn = getbyt(ad);
             if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);
@@ -2260,7 +2260,7 @@ void ExecuteExternal(int routine, address* params)
             putadr(ad2, putcertlist(cp));
             *params += ADRSIZE+INTSIZE+ADRSIZE;
         } break;
-        case 747: { /* certlistmsg -- TLS msg cert list */
+        case 749: { /* certlistmsg -- TLS msg cert list */
             ami_certptr cp;
             a1 = getint((*params)+ADRSIZE+INTSIZE); /* connection */
             a2 = getint((*params)+ADRSIZE);         /* which */
@@ -2270,7 +2270,7 @@ void ExecuteExternal(int routine, address* params)
             putadr(ad2, putcertlist(cp));
             *params += ADRSIZE+INTSIZE+INTSIZE;
         } break;
-        case 748: { /* certlistfree -- free a VM cert list */
+        case 750: { /* certlistfree -- free a VM cert list */
             ad2 = getadr(*params);  /* var list cell */
             freecertlist(getadr(ad2));
             putadr(ad2, NILVAL);

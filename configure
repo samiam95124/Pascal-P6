@@ -121,6 +121,21 @@ cmd;bzip2;bzip2;bzip2
 "
 
 #
+# The tools the regression's screen tests run with (bin/testscreenprog): each
+# test runs on an X server of its own, Xvfb, the character tests in an xterm
+# and the picture tests under a window manager, openbox, and the picture
+# streams are compared by bin/piccmp, which is Python. Nothing here is needed
+# to build: without them the screen tests are skipped and the rest of the
+# regression runs.
+#
+TDEPS="
+cmd;python3;python3;python3
+cmd;xterm;xterm;xterm
+cmd;Xvfb;xvfb;xorg-x11-server-Xvfb
+cmd;openbox;openbox;openbox
+"
+
+#
 # The Windows host equivalent of DEPS, in the same format, with the MSYS2
 # pacman package in the third field. The compiler, binutils and pkg-config
 # are the mingw64 ones (the products are native Windows executables); make
@@ -433,6 +448,22 @@ else
 
     echo "*** No pkg-config: the build libraries cannot be checked"
     softfail="1"
+
+fi
+
+#
+# The tools of the regression's screen tests. A build does not need them, so
+# one that cannot be installed is reported and no more: the screen tests are
+# then skipped.
+#
+if [ "$host" = "linux" ] ; then
+
+    checkdeps cmd "$TDEPS"
+    if ! installdeps ; then
+
+        echo "*** The regression's screen tests will be skipped without these"
+
+    fi
 
 fi
 

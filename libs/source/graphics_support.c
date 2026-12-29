@@ -14,12 +14,21 @@
 * Graphics is a superset of terminal; the event record is the terminal record    *
 * extended with the graphical-coordinate and widget events.                      *
 *                                                                              *
+* Compiled with WINDOWC defined this is the support for the windowc binding,     *
+* the character mode window manager (see windowc_support.c): its interface,      *
+* terminalw.h, is the subset of this one without the graphical coordinates,      *
+* so the graphical forms and event fields are left out.                          *
+*                                                                              *
 *******************************************************************************/
 
 #include <string.h>
 #include <stdlib.h>
 #include <stddef.h>
+#ifdef WINDOWC
+#include <terminalw.h>
+#else
 #include <graphics.h>
+#endif
 #include <support.h>
 
 /********************************************************************************
@@ -64,6 +73,10 @@ void cevt2pascaline(ami_evtrec* ce, char* pe)
                            PEVTL(pe, PD+40) = ce->joypx;
                            PEVTL(pe, PD+48) = ce->mjoyn; break;
         case ami_etfun:    PEVTL(pe, PD)    = ce->fkey;   break;
+#ifdef WINDOWC
+        case ami_etresize: PEVTL(pe, PD)    = ce->rszy;   /* rszx,rszy */
+                           PEVTL(pe, PD+8)  = ce->rszx;   break;
+#else
         case ami_etresize: PEVTL(pe, PD)    = ce->rszyg;  /* rszx,rszy,rszxg,rszyg */
                            PEVTL(pe, PD+8)  = ce->rszxg;
                            PEVTL(pe, PD+16) = ce->rszy;
@@ -71,6 +84,10 @@ void cevt2pascaline(ami_evtrec* ce, char* pe)
         case ami_etmoumovg:PEVTL(pe, PD)    = ce->moupyg; /* mmoung,moupxg,moupyg */
                            PEVTL(pe, PD+8)  = ce->moupxg;
                            PEVTL(pe, PD+16) = ce->mmoung; break;
+#endif
+#ifndef WINDOWC
+        case ami_etredrawg: /* the same rectangle, in pixels */
+#endif
         case ami_etredraw: PEVTL(pe, PD)    = ce->rey;    /* rsx,rsy,rex,rey */
                            PEVTL(pe, PD+8)  = ce->rex;
                            PEVTL(pe, PD+16) = ce->rsy;
@@ -279,11 +296,17 @@ void wrapper_##NM##f(pfile pfp, int x1,int y1,int x2,int y2, void* sp, int id) \
 void wrapper_##NM(int x1,int y1,int x2,int y2, void* sp, int id) \
 { ami_##NM(stdout,x1,y1,x2,y2,cvtstrlst(sp),id); }
 LSTBOX(listbox)
+#ifndef WINDOWC
 LSTBOX(listboxg)
+#endif
 LSTBOX(dropbox)
+#ifndef WINDOWC
 LSTBOX(dropboxg)
+#endif
 LSTBOX(dropeditbox)
+#ifndef WINDOWC
 LSTBOX(dropeditboxg)
+#endif
 
 /* size queries: strptr + 2 out ints (listbox). The out ints are ami_long,
    the Pascaline integer (long here, through support.h), and pass straight
@@ -294,7 +317,9 @@ void wrapper_##NM##f(pfile pfp, void* sp, long* w, long* h) \
 void wrapper_##NM(void* sp, long* w, long* h) \
 { ami_##NM(stdout,cvtstrlst(sp),w,h); }
 LSTSIZ2(listboxsiz)
+#ifndef WINDOWC
 LSTSIZ2(listboxsizg)
+#endif
 
 /* size queries: strptr + 4 out ints (drop box closed/open width/height) */
 #define LSTSIZ4(NM) \
@@ -303,9 +328,13 @@ void wrapper_##NM##f(pfile pfp, void* sp, long* cw, long* ch, long* ow, long* oh
 void wrapper_##NM(void* sp, long* cw, long* ch, long* ow, long* oh) \
 { ami_##NM(stdout,cvtstrlst(sp),cw,ch,ow,oh); }
 LSTSIZ4(dropboxsiz)
+#ifndef WINDOWC
 LSTSIZ4(dropboxsizg)
+#endif
 LSTSIZ4(dropeditboxsiz)
+#ifndef WINDOWC
 LSTSIZ4(dropeditboxsizg)
+#endif
 
 /* tab bar: coords + strptr + orientation + id */
 #define TABBAR(NM) \
@@ -314,7 +343,9 @@ void wrapper_##NM##f(pfile pfp, int x1,int y1,int x2,int y2, void* sp, int tor, 
 void wrapper_##NM(int x1,int y1,int x2,int y2, void* sp, int tor, int id) \
 { ami_##NM(stdout,x1,y1,x2,y2,cvtstrlst(sp),tor,id); }
 TABBAR(tabbar)
+#ifndef WINDOWC
 TABBAR(tabbarg)
+#endif
 
 /* tab bar size: strptr + orientation + client size + 4 out ints. The tab
    labels size the bar, so it takes the string list as the placing call does */
@@ -326,7 +357,9 @@ void wrapper_##NM(void* sp, int tor, long cw, long ch, \
                   long* w, long* h, long* ox, long* oy) \
 { ami_##NM(stdout,cvtstrlst(sp),tor,cw,ch,w,h,ox,oy); }
 TABSIZ(tabbarsiz)
+#ifndef WINDOWC
 TABSIZ(tabbarsizg)
+#endif
 
 /********************************************************************************
 

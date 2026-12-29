@@ -297,11 +297,19 @@ llvmrt: hosts/linux/arm/bit64/libs/llvm/psystem.a \
 	hosts/linux/arm/bit32/libs/llvm/psystem.a \
 	hosts/linux/riscv/bit32/libs/llvm/psystem.a
 
-all: bin/cmach bin/spew \
+# testviewer is built on a Linux host with the amitk tree (see its rule)
+ifeq ($(shell uname -s),Linux)
+ifneq ($(wildcard $(PASCALP6)/amitk/linux/testviewer.c),)
+TESTVIEWER=bin/testviewer
+endif
+endif
+
+all: bin/cmach bin/spew $(TESTVIEWER) \
 	$(LIBS)/psystem.a main $(BUILD)/pgen/amd64/main.o $(LIBS)/llvm/main.o \
 	$(LIBS)/services.a \
-	$(LIBS)/terminal.a $(LIBS)/graphics.a source/graph/graphics.a \
-	$(LIBS)/gnome_widgets.o \
+	$(LIBS)/terminal.a $(LIBS)/windowc.a $(LIBS)/graphics.a source/graph/graphics.a \
+	$(LIBS)/gnome_widgets.o $(LIBS)/tests/tcapture.a $(LIBS)/tests/tevent.a \
+	$(LIBS)/tests/gcapture.a $(LIBS)/tests/gevent.a \
 	$(LIBS)/sound.a $(LIBS)/network.a \
 	$(BUILD)/cmach/cmach_package.o $(BUILD)/cmach/cmach_package_min.o
 
@@ -899,6 +907,154 @@ $(LIBS)/terminal.a: $(AMI)/terminal.c \
 endif
 
 #
+# Windowc
+#
+# The terminal with the character mode window manager, windowc
+# (amitk/portable/windowc.c), over it: the terminal surface divided into
+# windows, with the widget set drawn in characters. Its C interface is
+# terminalw.h. The archive is terminal.a's own members with windowc.c and the
+# windowc wrappers in place of the terminal wrappers; a program uses the
+# windowc module in place of terminal, not beside it.
+#
+# windowc.c registers itself over the terminal from a constructor, so it is
+# linked with terminal.c into one object: the member that anchors the terminal
+# then brings the manager with it whatever the program calls.
+#
+# The interface and the wrappers are generated from the graphics binding, of
+# which they are a subset, by tools/wincgen/gen.py; the support is the graphics
+# support compiled without the graphical coordinates (windowc_support.c).
+#
+ifneq ($(AMITK),)
+$(LIBS)/windowc.a: $(LIBS)/terminal.a \
+	$(PASCALP6)/amitk/portable/windowc.c \
+	$(LIBS)/source/windowc_wrapper.asm \
+	$(LIBS)/source/windowc_wrapper.c \
+	$(LIBS)/source/windowc_support.c \
+	$(LIBS)/source/graphics_support.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building windowc..."
+	@echo
+	mkdir -p $(BUILD)/libs
+	$(CC) $(CFLAGS) $(TERMCPP) \
+		-o $(BUILD)/libs/windowc_support.o -c $(LIBS)/source/windowc_support.c
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) -o $(BUILD)/libs/windowc_wrapper_asm.o \
+		-c -x assembler $(LIBS)/source/windowc_wrapper.asm
+	$(CC) $(CFLAGS) $(TERMCPP) \
+		-o $(BUILD)/libs/windowc_wrapper.o -c $(LIBS)/source/windowc_wrapper.c
+	$(CC) $(CFLAGS) $(TERMCPP) \
+		-o $(BUILD)/libs/windowc.o -c $(PASCALP6)/amitk/portable/windowc.c
+	$(CC) $(CFLAGS) -r -nostdlib -o $(BUILD)/libs/windowc_terminal.o \
+		$(BUILD)/libs/terminal.o $(BUILD)/libs/windowc.o
+	rm -f $(LIBS)/windowc.a
+	ar rc $(LIBS)/windowc.a $(BUILD)/libs/windowc_wrapper_asm.o \
+		$(BUILD)/libs/windowc_wrapper.o $(BUILD)/libs/windowc_support.o \
+		$(BUILD)/libs/windowc_terminal.o $(BUILD)/libs/term_services.o \
+		$(BUILD)/libs/system_event.o $(BUILD)/libs/config.o \
+		$(BUILD)/libs/support.o
+endif
+
+#
+# Test support, for the library tests
+#
+# What the screen tests of the libraries link beside the library under test
+# (see bin/testscreenprog), each an Ami test module with a Pascaline interface.
+# They are linked with the test programs only, and so live with them: the
+# sources are in libs/tests/support, and the archives and the copies of the
+# interfaces pc finds beside a test are in libs/tests.
+#
+# tcapture  The terminal screen capture module (amitk/linux/terminal_capture.c):
+#           the tests of the terminal and windowc libraries record the screens
+#           of an automatic run through it.
+# tevent    The automatic event module (amitk/tests/source/auto_event.c), built
+#           for the terminal library: it feeds a test the events of a file.
+# gcapture  The screen picture capture module (amitk/linux/screen_capture.c):
+#           the tests of the graphics library record their screens as PNGs.
+# gevent    The automatic event module again, built for the graphics library.
+#
+ifneq ($(AMITK),)
+$(LIBS)/tests/tcapture.a: $(AMI)/terminal_capture.c \
+	$(LIBS)/tests/support/tcapture.pas \
+	$(LIBS)/tests/support/tcapture_wrapper.asm \
+	$(LIBS)/tests/support/tcapture_wrapper.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building tcapture..."
+	@echo
+	mkdir -p $(BUILD)/libs
+	$(CC) $(CFLAGS) $(TERMCPP) \
+		-o $(BUILD)/libs/tcapture_wrapper.o -c $(LIBS)/tests/support/tcapture_wrapper.c
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) -o $(BUILD)/libs/tcapture_wrapper_asm.o \
+		-c -x assembler $(LIBS)/tests/support/tcapture_wrapper.asm
+	$(CC) $(CFLAGS) $(TERMCPP) \
+		-o $(BUILD)/libs/terminal_capture.o -c $(AMI)/terminal_capture.c
+	rm -f $(LIBS)/tests/tcapture.a
+	ar rc $(LIBS)/tests/tcapture.a $(BUILD)/libs/tcapture_wrapper_asm.o \
+		$(BUILD)/libs/tcapture_wrapper.o $(BUILD)/libs/terminal_capture.o
+	cp $(LIBS)/tests/support/tcapture.pas $(LIBS)/tests/tcapture.pas
+
+$(LIBS)/tests/tevent.a: $(PASCALP6)/amitk/tests/source/auto_event.c \
+	$(LIBS)/tests/support/tevent.pas \
+	$(LIBS)/tests/support/tevent_wrapper.asm \
+	$(LIBS)/tests/support/tevent_wrapper.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building tevent..."
+	@echo
+	mkdir -p $(BUILD)/libs
+	$(CC) $(CFLAGS) $(TERMCPP) \
+		-o $(BUILD)/libs/tevent_wrapper.o -c $(LIBS)/tests/support/tevent_wrapper.c
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) -o $(BUILD)/libs/tevent_wrapper_asm.o \
+		-c -x assembler $(LIBS)/tests/support/tevent_wrapper.asm
+	$(CC) $(CFLAGS) $(TERMCPP) -DAUTO_EVENT_TERMINAL \
+		-o $(BUILD)/libs/auto_eventt.o -c $(PASCALP6)/amitk/tests/source/auto_event.c
+	rm -f $(LIBS)/tests/tevent.a
+	ar rc $(LIBS)/tests/tevent.a $(BUILD)/libs/tevent_wrapper_asm.o \
+		$(BUILD)/libs/tevent_wrapper.o $(BUILD)/libs/auto_eventt.o
+	cp $(LIBS)/tests/support/tevent.pas $(LIBS)/tests/tevent.pas
+
+$(LIBS)/tests/gcapture.a: $(AMI)/screen_capture.c \
+	$(LIBS)/tests/support/gcapture.pas \
+	$(LIBS)/tests/support/gcapture_wrapper.asm \
+	$(LIBS)/tests/support/gcapture_wrapper.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building gcapture..."
+	@echo
+	mkdir -p $(BUILD)/libs
+	$(CC) $(CFLAGS) $(GRAPHCPP) \
+		-o $(BUILD)/libs/gcapture_wrapper.o -c $(LIBS)/tests/support/gcapture_wrapper.c
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) -o $(BUILD)/libs/gcapture_wrapper_asm.o \
+		-c -x assembler $(LIBS)/tests/support/gcapture_wrapper.asm
+	$(CC) $(CFLAGS) $(GRAPHCPP) \
+		-o $(BUILD)/libs/screen_capture.o -c $(AMI)/screen_capture.c
+	rm -f $(LIBS)/tests/gcapture.a
+	ar rc $(LIBS)/tests/gcapture.a $(BUILD)/libs/gcapture_wrapper_asm.o \
+		$(BUILD)/libs/gcapture_wrapper.o $(BUILD)/libs/screen_capture.o
+	cp $(LIBS)/tests/support/gcapture.pas $(LIBS)/tests/gcapture.pas
+
+$(LIBS)/tests/gevent.a: $(PASCALP6)/amitk/tests/source/auto_event.c \
+	$(LIBS)/tests/support/gevent.pas \
+	$(LIBS)/tests/support/gevent_wrapper.asm \
+	$(LIBS)/tests/support/gevent_wrapper.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building gevent..."
+	@echo
+	mkdir -p $(BUILD)/libs
+	$(CC) $(CFLAGS) $(GRAPHCPP) \
+		-o $(BUILD)/libs/gevent_wrapper.o -c $(LIBS)/tests/support/gevent_wrapper.c
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) -o $(BUILD)/libs/gevent_wrapper_asm.o \
+		-c -x assembler $(LIBS)/tests/support/gevent_wrapper.asm
+	$(CC) $(CFLAGS) $(GRAPHCPP) -I$(AMI) \
+		-o $(BUILD)/libs/auto_eventg.o -c $(PASCALP6)/amitk/tests/source/auto_event.c
+	rm -f $(LIBS)/tests/gevent.a
+	ar rc $(LIBS)/tests/gevent.a $(BUILD)/libs/gevent_wrapper_asm.o \
+		$(BUILD)/libs/gevent_wrapper.o $(BUILD)/libs/auto_eventg.o
+	cp $(LIBS)/tests/support/gevent.pas $(LIBS)/tests/gevent.pas
+endif
+
+#
 # Graphics
 #
 # Graphics is a superset of terminal (text surface + graphical surface +
@@ -972,19 +1128,29 @@ source/graph/graphics.a: $(LIBS)/graphics.a
 # pc links it as an explicit object in windowed programs. Built with the same
 # flags as graphics.o (STDIO_BYPASS: it prints to Ami-stdio FILEs).
 #
+# Plasma widgets, the same set in the Plasma look, is partially linked into
+# the same object: each package installs itself from its constructor, and
+# stands down for the other by the desktop the program finds itself on
+# (XDG_CURRENT_DESKTOP). With only the Gnome package linked, a program on
+# Plasma has no widgets at all, and stops at its first widget call.
+#
 # widget_base, the common support under the widget packages, is partially
 # linked into the same object. pc places gnome_widgets.o after graphics.a on
 # the link line, so an archive member it needed would already be passed over.
 #
 $(LIBS)/gnome_widgets.o: $(PASCALP6)/amitk/portable/gnome_widgets.c \
+	$(PASCALP6)/amitk/portable/plasma_widgets.c \
 	$(PASCALP6)/amitk/portable/widget_base.c
 	mkdir -p $(BUILD)/libs
 	$(CC) $(CFLAGS) $(GRAPHCPP) \
 		-o $(BUILD)/libs/gnome_widgets.o -c $(PASCALP6)/amitk/portable/gnome_widgets.c
 	$(CC) $(CFLAGS) $(GRAPHCPP) \
+		-o $(BUILD)/libs/plasma_widgets.o -c $(PASCALP6)/amitk/portable/plasma_widgets.c
+	$(CC) $(CFLAGS) $(GRAPHCPP) \
 		-o $(BUILD)/libs/widget_base.o -c $(PASCALP6)/amitk/portable/widget_base.c
 	$(CC) -r -nostdlib -o $(LIBS)/gnome_widgets.o \
-		$(BUILD)/libs/gnome_widgets.o $(BUILD)/libs/widget_base.o
+		$(BUILD)/libs/gnome_widgets.o $(BUILD)/libs/plasma_widgets.o \
+		$(BUILD)/libs/widget_base.o
 endif
 
 #
@@ -1065,8 +1231,10 @@ endif
 # incomplete (a git checkout without the products, or a truncated archive).
 #
 ifeq ($(AMITK),)
-$(LIBS)/psystem.a $(LIBS)/services.a $(LIBS)/terminal.a $(LIBS)/graphics.a \
-source/graph/graphics.a $(LIBS)/gnome_widgets.o $(LIBS)/sound.a $(LIBS)/network.a:
+$(LIBS)/psystem.a $(LIBS)/services.a $(LIBS)/terminal.a $(LIBS)/windowc.a $(LIBS)/graphics.a \
+source/graph/graphics.a $(LIBS)/gnome_widgets.o $(LIBS)/sound.a $(LIBS)/network.a \
+$(LIBS)/tests/tcapture.a $(LIBS)/tests/tevent.a \
+$(LIBS)/tests/gcapture.a $(LIBS)/tests/gevent.a:
 	@test -f "$@" || { \
 	  echo "*** Error: $@ is missing and the amitk (Petit-Ami) sources are not"; \
 	  echo "*** present to build it. Releases ship these prebuilt; a git checkout"; \
@@ -1257,6 +1425,24 @@ bin/cmachg: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern_graph.inc \
 endif
 
 #
+# Build testviewer, the Ami viewer of test output: it walks the frames of a
+# screen test's listing or standard, the text pages of the character tests
+# (libs/tests/results/<model>/<test>.lst, libs/tests/compare/<test>.cmp) and
+# the PNG streams of the picture tests alike. It is the Linux viewer of the
+# amitk tree, which needs only X11 and libpng, built where both that source
+# and a Linux host are present (see TESTVIEWER, above the all target).
+#
+testviewer: bin/testviewer
+bin/testviewer: $(PASCALP6)/amitk/linux/testviewer.c
+	@echo
+	@echo "Building testviewer..."
+	@echo
+	mkdir -p $(BUILD)
+	$(CC) -g3 -o $(BUILD)/testviewer $(PASCALP6)/amitk/linux/testviewer.c \
+		-lX11 -lpng
+	cp $(BUILD)/testviewer $(PASCALP6)/bin/testviewer
+
+#
 # Build spew, an automated test facillity.
 #
 spew: bin/spew
@@ -1283,11 +1469,11 @@ HOSTBINS=cmach cmacht cmachg dif genobj hashtabr hashtabs parser passym pc \
 	pcom pcom32 pgen pgen_amd64 pgen_arm64 pgen_llvm pgen_llvm32 pint pintt pintg \
 	pmach pmacht \
 	pmachg spew \
-	find_getpgm graphics_test management_test netprobe network_test \
+	find_getpgm graphics_test netprobe network_test \
 	services_test services_test1 sndprobe sound_test strings_test \
-	terminal_test widget_test \
+	terminal_test widget_test widget_testc window_test window_testc \
 	backgammon breakout checkers chess conquest defenders pong
-HOSTLIBS=main.o parse.o psystem.a services.a strings.o terminal.a graphics.a \
+HOSTLIBS=main.o parse.o psystem.a services.a strings.o terminal.a windowc.a graphics.a \
 	sound.a network.a gnome_widgets.o
 # the LLVM target's entry object and prebuilt library modules (libs/llvm)
 HOSTLLVMLIBS=main.o parse.o strings.o

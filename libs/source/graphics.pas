@@ -35,7 +35,8 @@ type
    { tab bar orientation }
    tabori = (totop, toright, tobottom, toleft);
 
-   { events }
+   { events. The order is that of ami_evtcod in graphics.h: the code passes
+     between the two unconverted. }
    evtcod = (etchar,    { ANSI character returned }
              etup,      { cursor up one line }
              etdown,    { down one line }
@@ -89,7 +90,8 @@ type
              etterm,    { terminate program }
              etframe,   { frame sync }
              etmoumovg, { mouse move, graphical coordinates }
-             etredraw,  { window redraw }
+             etredraw,  { window redraw, character rectangle }
+             etredrawg, { window redraw, pixel rectangle }
              etmin,     { window minimized }
              etmax,     { window maximized }
              etnorm,    { window normalized }
@@ -109,6 +111,8 @@ type
              etdrebox,  { drop edit box select }
              etsldpos,  { slider position }
              ettabbar,  { tab bar select }
+             etusize,   { the user asks for larger characters }
+             etdsize,   { the user asks for smaller characters }
              etsys,     { reserved: system }
              etman,     { reserved: management }
              etwidget,  { reserved: widget }
@@ -135,7 +139,8 @@ type
          etfun:    (fkey: integer);                { function key number }
          etresize: (rszx, rszy, rszxg, rszyg: integer); { new size, char and graph }
          etmoumovg:(mmoung, moupxg, moupyg: integer);   { mouse move, graphical }
-         etredraw: (rsx, rsy, rex, rey: integer);       { redraw region }
+         etredraw, etredrawg:                           { redraw region, in }
+                   (rsx, rsy, rex, rey: integer);       { characters or pixels }
          etmenus:  (menuid: integer);              { menu item selected }
          etbutton: (butid: integer);               { button id }
          etchkbox: (ckbxid: integer);              { checkbox id }
@@ -159,15 +164,16 @@ type
          etpagu, ettab, etenter, etinsert, etinsertl, etinsertt, etdel, etdell,
          etdelcf, etdelcb, etcopy, etcopyl, etcan, etstop, etcont, etprint,
          etprintb, etprints, etmenu, etfocus, etnofocus, ethover, etnohover,
-         etterm, etframe, etmin, etmax, etnorm, etsys, etman, etwidget,
-         etuser: ()
+         etterm, etframe, etmin, etmax, etnorm, etusize, etdsize, etsys, etman,
+         etwidget, etuser: ()
 
    end;
 
    { window mode set, used to select window components }
    winmod = (wmframe,   { frame on/off }
              wmsize,    { size bars on/off }
-             wmsysbar); { system bar on/off }
+             wmsysbar,  { system bar on/off }
+             wmmenu);   { menu on/off }
    winmodset = set of winmod;
 
    { menu }
@@ -299,6 +305,8 @@ procedure binvis(var f: text); external;
 overload procedure binvis; external;
 procedure blink(var f: text; e: boolean); external;
 overload procedure blink(e: boolean); external;
+procedure blockcopyg(var f: text; s: integer; d: integer; sx1: integer; sy1: integer; sx2: integer; sy2: integer; dx1: integer; dy1: integer; dx2: integer; dy2: integer); external;
+overload procedure blockcopyg(s: integer; d: integer; sx1: integer; sy1: integer; sx2: integer; sy2: integer; dx1: integer; dy1: integer; dx2: integer; dy2: integer); external;
 procedure bold(var f: text; e: boolean); external;
 overload procedure bold(e: boolean); external;
 procedure blor(var f: text); external;

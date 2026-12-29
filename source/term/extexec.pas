@@ -300,6 +300,7 @@ begin
       terminal.etnohover: begin er.etype := terminal.etnohover end;
       terminal.etterm: begin er.etype := terminal.etterm end;
       terminal.etframe: begin er.etype := terminal.etframe end;
+      terminal.etmoumovg: begin er.etype := terminal.etmoumovg end;
       terminal.etredraw: begin er.etype := terminal.etredraw end;
       terminal.etmin: begin er.etype := terminal.etmin end;
       terminal.etmax: begin er.etype := terminal.etmax end;
@@ -320,7 +321,7 @@ end;
   integers by the interface with no reinstall facility, so registration
   replaces the previous interpreted handler. }
 
-const nevtcod = 57; { number of event codes }
+const nevtcod = 58; { number of event codes }
       evtrecvmsiz = 96; { interpreted event record scratch size }
 
 var vmhand:    array [1..nevtcod] of address; { per-event handlers }

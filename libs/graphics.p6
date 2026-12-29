@@ -87,350 +87,362 @@ l graphics.6=0
 :35
 :36
 !
-!    { events }
+!    { events. The order is that of ami_evtcod in graphics.h: the code passes
+!      between the two unconverted. }
 !    evtcod = (etchar,    { ANSI character returned }
 :37
 :38
 :39
-!              etup,      { cursor up one line }
 :40
-!              etdown,    { down one line }
+!              etup,      { cursor up one line }
 :41
-!              etleft,    { left one character }
+!              etdown,    { down one line }
 :42
-!              etright,   { right one character }
+!              etleft,    { left one character }
 :43
-!              etleftw,   { left one word }
+!              etright,   { right one character }
 :44
-!              etrightw,  { right one word }
+!              etleftw,   { left one word }
 :45
-!              ethome,    { home of document }
+!              etrightw,  { right one word }
 :46
-!              ethomes,   { home of screen }
+!              ethome,    { home of document }
 :47
-!              ethomel,   { home of line }
+!              ethomes,   { home of screen }
 :48
-!              etend,     { end of document }
+!              ethomel,   { home of line }
 :49
-!              etends,    { end of screen }
+!              etend,     { end of document }
 :50
-!              etendl,    { end of line }
+!              etends,    { end of screen }
 :51
-!              etscrl,    { scroll left one character }
+!              etendl,    { end of line }
 :52
-!              etscrr,    { scroll right one character }
+!              etscrl,    { scroll left one character }
 :53
-!              etscru,    { scroll up one line }
+!              etscrr,    { scroll right one character }
 :54
-!              etscrd,    { scroll down one line }
+!              etscru,    { scroll up one line }
 :55
-!              etpagd,    { page down }
+!              etscrd,    { scroll down one line }
 :56
-!              etpagu,    { page up }
+!              etpagd,    { page down }
 :57
-!              ettab,     { tab }
+!              etpagu,    { page up }
 :58
-!              etenter,   { enter line }
+!              ettab,     { tab }
 :59
-!              etinsert,  { insert block }
+!              etenter,   { enter line }
 :60
-!              etinsertl, { insert line }
+!              etinsert,  { insert block }
 :61
-!              etinsertt, { insert toggle }
+!              etinsertl, { insert line }
 :62
-!              etdel,     { delete block }
+!              etinsertt, { insert toggle }
 :63
-!              etdell,    { delete line }
+!              etdel,     { delete block }
 :64
-!              etdelcf,   { delete character forward }
+!              etdell,    { delete line }
 :65
-!              etdelcb,   { delete character backward }
+!              etdelcf,   { delete character forward }
 :66
-!              etcopy,    { copy block }
+!              etdelcb,   { delete character backward }
 :67
-!              etcopyl,   { copy line }
+!              etcopy,    { copy block }
 :68
-!              etcan,     { cancel current operation }
+!              etcopyl,   { copy line }
 :69
-!              etstop,    { stop current operation }
+!              etcan,     { cancel current operation }
 :70
-!              etcont,    { continue current operation }
+!              etstop,    { stop current operation }
 :71
-!              etprint,   { print document }
+!              etcont,    { continue current operation }
 :72
-!              etprintb,  { print block }
+!              etprint,   { print document }
 :73
-!              etprints,  { print screen }
+!              etprintb,  { print block }
 :74
-!              etfun,     { function key }
+!              etprints,  { print screen }
 :75
-!              etmenu,    { display menu }
+!              etfun,     { function key }
 :76
-!              etmouba,   { mouse button assertion }
+!              etmenu,    { display menu }
 :77
-!              etmoubd,   { mouse button deassertion }
+!              etmouba,   { mouse button assertion }
 :78
-!              etmoumov,  { mouse move }
+!              etmoubd,   { mouse button deassertion }
 :79
-!              ettim,     { timer matures }
+!              etmoumov,  { mouse move }
 :80
-!              etjoyba,   { joystick button assertion }
+!              ettim,     { timer matures }
 :81
-!              etjoybd,   { joystick button deassertion }
+!              etjoyba,   { joystick button assertion }
 :82
-!              etjoymov,  { joystick move }
+!              etjoybd,   { joystick button deassertion }
 :83
-!              etresize,  { window was resized }
+!              etjoymov,  { joystick move }
 :84
-!              etfocus,   { window has focus }
+!              etresize,  { window was resized }
 :85
-!              etnofocus, { window lost focus }
+!              etfocus,   { window has focus }
 :86
-!              ethover,   { window being hovered }
+!              etnofocus, { window lost focus }
 :87
-!              etnohover, { window stopped being hovered }
+!              ethover,   { window being hovered }
 :88
-!              etterm,    { terminate program }
+!              etnohover, { window stopped being hovered }
 :89
-!              etframe,   { frame sync }
+!              etterm,    { terminate program }
 :90
-!              etmoumovg, { mouse move, graphical coordinates }
+!              etframe,   { frame sync }
 :91
-!              etredraw,  { window redraw }
+!              etmoumovg, { mouse move, graphical coordinates }
 :92
-!              etmin,     { window minimized }
+!              etredraw,  { window redraw, character rectangle }
 :93
-!              etmax,     { window maximized }
+!              etredrawg, { window redraw, pixel rectangle }
 :94
-!              etnorm,    { window normalized }
+!              etmin,     { window minimized }
 :95
-!              etmenus,   { menu item selected }
+!              etmax,     { window maximized }
 :96
-!              etbutton,  { button assert }
+!              etnorm,    { window normalized }
 :97
-!              etchkbox,  { checkbox click }
+!              etmenus,   { menu item selected }
 :98
-!              etradbut,  { radio button click }
+!              etbutton,  { button assert }
 :99
-!              etsclull,  { scroll up/left line }
+!              etchkbox,  { checkbox click }
 :100
-!              etscldrl,  { scroll down/right line }
+!              etradbut,  { radio button click }
 :101
-!              etsclulp,  { scroll up/left page }
+!              etsclull,  { scroll up/left line }
 :102
-!              etscldrp,  { scroll down/right page }
+!              etscldrl,  { scroll down/right line }
 :103
-!              etsclpos,  { scroll bar position }
+!              etsclulp,  { scroll up/left page }
 :104
-!              etedtbox,  { edit box complete }
+!              etscldrp,  { scroll down/right page }
 :105
-!              etnumbox,  { number select box complete }
+!              etsclpos,  { scroll bar position }
 :106
-!              etlstbox,  { list box select }
+!              etedtbox,  { edit box complete }
 :107
-!              etdrpbox,  { drop box select }
+!              etnumbox,  { number select box complete }
 :108
-!              etdrebox,  { drop edit box select }
+!              etlstbox,  { list box select }
 :109
-!              etsldpos,  { slider position }
+!              etdrpbox,  { drop box select }
 :110
-!              ettabbar,  { tab bar select }
+!              etdrebox,  { drop edit box select }
 :111
-!              etsys,     { reserved: system }
+!              etsldpos,  { slider position }
 :112
-!              etman,     { reserved: management }
+!              ettabbar,  { tab bar select }
 :113
-!              etwidget,  { reserved: widget }
+!              etusize,   { the user asks for larger characters }
 :114
-!              etuser);   { reserved: user }
+!              etdsize,   { the user asks for smaller characters }
 :115
+!              etsys,     { reserved: system }
+:116
+!              etman,     { reserved: management }
+:117
+!              etwidget,  { reserved: widget }
+:118
+!              etuser);   { reserved: user }
+:119
 !
 !    { event record }
 !    evtptr = ^evtrec;
-:116
-:117
-:118
-!    evtrec = record
-:119
-!
-!       winid:   integer; { identifier of window for event }
 :120
 :121
-!       handled: boolean; { event was handled }
 :122
-!       case etype: evtcod of { event type }
+!    evtrec = record
 :123
+!
+!       winid:   integer; { identifier of window for event }
+:124
+:125
+!       handled: boolean; { event was handled }
+:126
+!       case etype: evtcod of { event type }
+:127
 !
 !          { events that carry parameter data }
 !          etchar:   (echar: char);                  { ANSI character returned }
-:124
-:125
-:126
-!          ettim:    (timnum: integer);              { timer handle that matured }
-:127
-!          etmoumov: (mmoun, moupx, moupy: integer); { mouse number and movement }
 :128
-!          etmouba:  (amoun, amoubn: integer);       { mouse and button asserted }
 :129
-!          etmoubd:  (dmoun, dmoubn: integer);       { mouse and button deasserted }
 :130
-!          etjoyba:  (ajoyn, ajoybn: integer);       { joystick and button asserted }
+!          ettim:    (timnum: integer);              { timer handle that matured }
 :131
-!          etjoybd:  (djoyn, djoybn: integer);       { joystick and button deasserted }
+!          etmoumov: (mmoun, moupx, moupy: integer); { mouse number and movement }
 :132
-!          etjoymov: (mjoyn, joypx, joypy, joypz,    { joystick and coordinates }
+!          etmouba:  (amoun, amoubn: integer);       { mouse and button asserted }
 :133
-!                     joyp4, joyp5, joyp6: integer);
+!          etmoubd:  (dmoun, dmoubn: integer);       { mouse and button deasserted }
 :134
-!          etfun:    (fkey: integer);                { function key number }
+!          etjoyba:  (ajoyn, ajoybn: integer);       { joystick and button asserted }
 :135
-!          etresize: (rszx, rszy, rszxg, rszyg: integer); { new size, char and graph }
+!          etjoybd:  (djoyn, djoybn: integer);       { joystick and button deasserted }
 :136
-!          etmoumovg:(mmoung, moupxg, moupyg: integer);   { mouse move, graphical }
+!          etjoymov: (mjoyn, joypx, joypy, joypz,    { joystick and coordinates }
 :137
-!          etredraw: (rsx, rsy, rex, rey: integer);       { redraw region }
+!                     joyp4, joyp5, joyp6: integer);
 :138
-!          etmenus:  (menuid: integer);              { menu item selected }
+!          etfun:    (fkey: integer);                { function key number }
 :139
-!          etbutton: (butid: integer);               { button id }
+!          etresize: (rszx, rszy, rszxg, rszyg: integer); { new size, char and graph }
 :140
-!          etchkbox: (ckbxid: integer);              { checkbox id }
+!          etmoumovg:(mmoung, moupxg, moupyg: integer);   { mouse move, graphical }
 :141
-!          etradbut: (radbid: integer);              { radio button id }
+!          etredraw, etredrawg:                           { redraw region, in }
 :142
-!          etsclull: (sclulid: integer);             { scroll up/left line id }
+!                    (rsx, rsy, rex, rey: integer);       { characters or pixels }
 :143
-!          etscldrl: (scldrid: integer);             { scroll down/right line id }
+!          etmenus:  (menuid: integer);              { menu item selected }
 :144
-!          etsclulp: (sclupid: integer);             { scroll up/left page id }
+!          etbutton: (butid: integer);               { button id }
 :145
-!          etscldrp: (scldpid: integer);             { scroll down/right page id }
+!          etchkbox: (ckbxid: integer);              { checkbox id }
 :146
-!          etsclpos: (sclpid, sclpos: integer);      { scroll bar id and position }
+!          etradbut: (radbid: integer);              { radio button id }
 :147
-!          etedtbox: (edtbid: integer);              { edit box id }
+!          etsclull: (sclulid: integer);             { scroll up/left line id }
 :148
-!          etnumbox: (numbid, numbsl: integer);      { number box id and value }
+!          etscldrl: (scldrid: integer);             { scroll down/right line id }
 :149
-!          etlstbox: (lstbid, lstbsl: integer);      { list box id and selection }
+!          etsclulp: (sclupid: integer);             { scroll up/left page id }
 :150
-!          etdrpbox: (drpbid, drpbsl: integer);      { drop box id and selection }
+!          etscldrp: (scldpid: integer);             { scroll down/right page id }
 :151
-!          etdrebox: (drebid: integer);              { drop edit box id }
+!          etsclpos: (sclpid, sclpos: integer);      { scroll bar id and position }
 :152
-!          etsldpos: (sldpid, sldpos: integer);      { slider id and position }
+!          etedtbox: (edtbid: integer);              { edit box id }
 :153
-!          ettabbar: (tabid, tabsel: integer);       { tab bar id and selection }
+!          etnumbox: (numbid, numbsl: integer);      { number box id and value }
 :154
+!          etlstbox: (lstbid, lstbsl: integer);      { list box id and selection }
+:155
+!          etdrpbox: (drpbid, drpbsl: integer);      { drop box id and selection }
+:156
+!          etdrebox: (drebid: integer);              { drop edit box id }
+:157
+!          etsldpos: (sldpid, sldpos: integer);      { slider id and position }
+:158
+!          ettabbar: (tabid, tabsel: integer);       { tab bar id and selection }
+:159
 !
 !          { events without parameter data carry no fields }
 !          etup, etdown, etleft, etright, etleftw, etrightw, ethome, ethomes,
-:155
-:156
-:157
-!          ethomel, etend, etends, etendl, etscrl, etscrr, etscru, etscrd, etpagd,
-:158
-!          etpagu, ettab, etenter, etinsert, etinsertl, etinsertt, etdel, etdell,
-:159
-!          etdelcf, etdelcb, etcopy, etcopyl, etcan, etstop, etcont, etprint,
 :160
-!          etprintb, etprints, etmenu, etfocus, etnofocus, ethover, etnohover,
 :161
-!          etterm, etframe, etmin, etmax, etnorm, etsys, etman, etwidget,
 :162
-!          etuser: ()
+!          ethomel, etend, etends, etendl, etscrl, etscrr, etscru, etscrd, etpagd,
 :163
+!          etpagu, ettab, etenter, etinsert, etinsertl, etinsertt, etdel, etdell,
+:164
+!          etdelcf, etdelcb, etcopy, etcopyl, etcan, etstop, etcont, etprint,
+:165
+!          etprintb, etprints, etmenu, etfocus, etnofocus, ethover, etnohover,
+:166
+!          etterm, etframe, etmin, etmax, etnorm, etusize, etdsize, etsys, etman,
+:167
+!          etwidget, etuser: ()
+:168
 !
 !    end;
-v       l graphics.7 77 1 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 9 29 4 5 3 2 6 7 8 10 29 29 29 29 29 29 11 12 29 29 29 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 29 29 29
-:164
-:165
+v       l graphics.7 80 1 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 9 29 4 5 3 2 6 7 8 10 29 29 29 29 29 29 11 12 12 29 29 29 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 29 29 29 29 29
+:169
+:170
 !
 !    { window mode set, used to select window components }
 !    winmod = (wmframe,   { frame on/off }
-:166
-:167
-:168
-!              wmsize,    { size bars on/off }
-:169
-!              wmsysbar); { system bar on/off }
-:170
-!    winmodset = set of winmod;
 :171
+:172
+:173
+!              wmsize,    { size bars on/off }
+:174
+!              wmsysbar,  { system bar on/off }
+:175
+!              wmmenu);   { menu on/off }
+:176
+!    winmodset = set of winmod;
+:177
 !
 !    { menu }
 !    menuptr = ^menurec;
-:172
-:173
-:174
+:178
+:179
+:180
 !    menurec = record
-:175
+:181
 !
 !       next:   menuptr; { next menu item in list }
-:176
-:177
-!       branch: menuptr; { menu branch }
-:178
-!       onoff:  boolean; { on/off highlight }
-:179
-!       oneof:  boolean; { "one of" highlight }
-:180
-!       bar:    boolean; { place bar under }
-:181
-!       id:     integer; { id of menu item }
 :182
-!       face:   pstring  { text to place on button }
 :183
+!       branch: menuptr; { menu branch }
+:184
+!       onoff:  boolean; { on/off highlight }
+:185
+!       oneof:  boolean; { "one of" highlight }
+:186
+!       bar:    boolean; { place bar under }
+:187
+!       id:     integer; { id of menu item }
+:188
+!       face:   pstring  { text to place on button }
+:189
 !
 !    end;
-:184
-:185
+:190
+:191
 !
 !    { string list (for list boxes, drop boxes, etc.) }
 !    strptr = ^strrec;
-:186
-:187
-:188
-!    strrec = record
-:189
-!
-!       next: strptr;  { next entry in list }
-:190
-:191
-!       str:  pstring  { string }
 :192
-!
-!    end;
 :193
 :194
+!    strrec = record
+:195
+!
+!       next: strptr;  { next entry in list }
+:196
+:197
+!       str:  pstring  { string }
+:198
+!
+!    end;
+:199
+:200
 !
 !    { standard menu selector }
 !    stdmenusel = integer;
-:195
-:196
-:197
+:201
+:202
+:203
 !
 !    { query find/replace and font effect option sets }
 !    qfnopt    = (qfncase, qfnup, qfnre);
-:198
-:199
-:200
-!    qfnopts   = set of qfnopt;
-:201
-!    qfropt    = (qfrcase, qfrup, qfrre, qfrfind, qfrallfil, qfralllin);
-:202
-!    qfropts   = set of qfropt;
-:203
-!    qfteffect = (qfteblink, qftereverse, qfteunderline, qftesuperscript,
 :204
-!                 qftesubscript, qfteitalic, qftebold, qftestrikeout,
 :205
-!                 qftestandout, qftecondensed, qfteextended, qftexlight,
 :206
-!                 qftelight, qftexbold, qftehollow, qfteraised);
+!    qfnopts   = set of qfnopt;
 :207
-!    qfteffects = set of qfteffect;
+!    qfropt    = (qfrcase, qfrup, qfrre, qfrfind, qfrallfil, qfralllin);
 :208
+!    qfropts   = set of qfropt;
+:209
+!    qfteffect = (qfteblink, qftereverse, qfteunderline, qftesuperscript,
+:210
+!                 qftesubscript, qfteitalic, qftebold, qftestrikeout,
+:211
+!                 qftestandout, qftecondensed, qfteextended, qftexlight,
+:212
+!                 qftelight, qftexbold, qftehollow, qfteraised);
+:213
+!    qfteffects = set of qfteffect;
+:214
 !
 ! {
 !  * Routines at this level. Each surface routine has an explicit file form
@@ -438,1384 +450,1390 @@ v       l graphics.7 77 1 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 29 
 !  * (or, for event, the standard input).
 ! }
 ! function points(var f: text): real; external;
-:209
-:210
-:211
-:212
-:213
-:214
 :215
+:216
+:217
+:218
+:219
+:220
+:221
 ! overload function points: real; external;
 z 0 0 graphics.points@f_fc
-:216
+:222
 ! function baseline(var f: text): integer; external;
 z 0 0 graphics.points@f
-:217
+:223
 ! overload function baseline: integer; external;
 z 0 0 graphics.baseline@f_fc
-:218
+:224
 ! function chrpos(var f: text; view s: string; p: integer): integer; external;
 z 0 0 graphics.baseline@f
-:219
+:225
 ! overload function chrpos(view s: string; p: integer): integer; external;
 z 0 0 graphics.chrpos@f_fc_vc_i
-:220
+:226
 ! function chrsizx(var f: text): integer; external;
 z 0 0 graphics.chrpos@f_vc_i
-:221
+:227
 ! overload function chrsizx: integer; external;
 z 0 0 graphics.chrsizx@f_fc
-:222
+:228
 ! function chrsizy(var f: text): integer; external;
 z 0 0 graphics.chrsizx@f
-:223
+:229
 ! overload function chrsizy: integer; external;
 z 0 0 graphics.chrsizy@f_fc
-:224
+:230
 ! function curbnd(var f: text): boolean; external;
 z 0 0 graphics.chrsizy@f
-:225
+:231
 ! overload function curbnd: boolean; external;
 z 0 0 graphics.curbnd@f_fc
-:226
+:232
 ! function curx(var f: text): integer; external;
 z 0 0 graphics.curbnd@f
-:227
+:233
 ! overload function curx: integer; external;
 z 0 0 graphics.curx@f_fc
-:228
+:234
 ! function curxg(var f: text): integer; external;
 z 0 0 graphics.curx@f
-:229
+:235
 ! overload function curxg: integer; external;
 z 0 0 graphics.curxg@f_fc
-:230
+:236
 ! function cury(var f: text): integer; external;
 z 0 0 graphics.curxg@f
-:231
+:237
 ! overload function cury: integer; external;
 z 0 0 graphics.cury@f_fc
-:232
+:238
 ! function curyg(var f: text): integer; external;
 z 0 0 graphics.cury@f
-:233
+:239
 ! overload function curyg: integer; external;
 z 0 0 graphics.curyg@f_fc
-:234
+:240
 ! function dpmx(var f: text): integer; external;
 z 0 0 graphics.curyg@f
-:235
+:241
 ! overload function dpmx: integer; external;
 z 0 0 graphics.dpmx@f_fc
-:236
+:242
 ! function dpmy(var f: text): integer; external;
 z 0 0 graphics.dpmx@f
-:237
+:243
 ! overload function dpmy: integer; external;
 z 0 0 graphics.dpmy@f_fc
-:238
+:244
 ! function fonts(var f: text): integer; external;
 z 0 0 graphics.dpmy@f
-:239
+:245
 ! overload function fonts: integer; external;
 z 0 0 graphics.fonts@f_fc
-:240
+:246
 ! function funkey(var f: text): integer; external;
 z 0 0 graphics.fonts@f
-:241
+:247
 ! overload function funkey: integer; external;
 z 0 0 graphics.funkey@f_fc
-:242
+:248
 ! function getwigid(var f: text): integer; external;
 z 0 0 graphics.funkey@f
-:243
+:249
 ! overload function getwigid: integer; external;
 z 0 0 graphics.getwigid@f_fc
-:244
+:250
 ! function getwinid: integer; external;
 z 0 0 graphics.getwigid@f
-:245
+:251
 ! function joyaxis(var f: text; j: integer): integer; external;
 z 0 0 graphics.getwinid@f
-:246
+:252
 ! overload function joyaxis(j: integer): integer; external;
 z 0 0 graphics.joyaxis@f_fc_i
-:247
+:253
 ! function joybutton(var f: text; j: integer): integer; external;
 z 0 0 graphics.joyaxis@f_i
-:248
+:254
 ! overload function joybutton(j: integer): integer; external;
 z 0 0 graphics.joybutton@f_fc_i
-:249
+:255
 ! function joystick(var f: text): integer; external;
 z 0 0 graphics.joybutton@f_i
-:250
+:256
 ! overload function joystick: integer; external;
 z 0 0 graphics.joystick@f_fc
-:251
+:257
 ! function justpos(var f: text; view s: string; p: integer; n: integer): integer; external;
 z 0 0 graphics.joystick@f
-:252
+:258
 ! overload function justpos(view s: string; p: integer; n: integer): integer; external;
 z 0 0 graphics.justpos@f_fc_vc_i_i
-:253
+:259
 ! function maxx(var f: text): integer; external;
 z 0 0 graphics.justpos@f_vc_i_i
-:254
+:260
 ! overload function maxx: integer; external;
 z 0 0 graphics.maxx@f_fc
-:255
+:261
 ! function maxxg(var f: text): integer; external;
 z 0 0 graphics.maxx@f
-:256
+:262
 ! overload function maxxg: integer; external;
 z 0 0 graphics.maxxg@f_fc
-:257
+:263
 ! function maxy(var f: text): integer; external;
 z 0 0 graphics.maxxg@f
-:258
+:264
 ! overload function maxy: integer; external;
 z 0 0 graphics.maxy@f_fc
-:259
+:265
 ! function maxyg(var f: text): integer; external;
 z 0 0 graphics.maxy@f
-:260
+:266
 ! overload function maxyg: integer; external;
 z 0 0 graphics.maxyg@f_fc
-:261
+:267
 ! function mousebutton(var f: text; m: integer): integer; external;
 z 0 0 graphics.maxyg@f
-:262
+:268
 ! overload function mousebutton(m: integer): integer; external;
 z 0 0 graphics.mousebutton@f_fc_i
-:263
+:269
 ! function mouse(var f: text): integer; external;
 z 0 0 graphics.mousebutton@f_i
-:264
+:270
 ! overload function mouse: integer; external;
 z 0 0 graphics.mouse@f_fc
-:265
+:271
 ! function pictsizx(var f: text; p: integer): integer; external;
 z 0 0 graphics.mouse@f
-:266
+:272
 ! overload function pictsizx(p: integer): integer; external;
 z 0 0 graphics.pictsizx@f_fc_i
-:267
+:273
 ! function pictsizy(var f: text; p: integer): integer; external;
 z 0 0 graphics.pictsizx@f_i
-:268
+:274
 ! overload function pictsizy(p: integer): integer; external;
 z 0 0 graphics.pictsizy@f_fc_i
-:269
+:275
 ! function scalex(var f: text; x: integer): integer; external;
 z 0 0 graphics.pictsizy@f_i
-:270
+:276
 ! overload function scalex(x: integer): integer; external;
 z 0 0 graphics.scalex@f_fc_i
-:271
+:277
 ! function scaley(var f: text; y: integer): integer; external;
 z 0 0 graphics.scalex@f_i
-:272
+:278
 ! overload function scaley(y: integer): integer; external;
 z 0 0 graphics.scaley@f_fc_i
-:273
+:279
 ! function strsiz(var f: text; view s: string): integer; external;
 z 0 0 graphics.scaley@f_i
-:274
+:280
 ! overload function strsiz(view s: string): integer; external;
 z 0 0 graphics.strsiz@f_fc_vc
-:275
+:281
 ! procedure alert(view title: string; view message: string); external;
 z 0 0 graphics.strsiz@f_vc
-:276
+:282
 ! procedure arc(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sa: integer; ea: integer); external;
 z 0 0 graphics.alert@p_vc_vc
-:277
+:283
 ! overload procedure arc(x1: integer; y1: integer; x2: integer; y2: integer; sa: integer; ea: integer); external;
 z 0 0 graphics.arc@p_fc_i_i_i_i_i_i
-:278
+:284
 ! procedure auto(var f: text; e: boolean); external;
 z 0 0 graphics.arc@p_i_i_i_i_i_i
-:279
+:285
 ! overload procedure auto(e: boolean); external;
 z 0 0 graphics.auto@p_fc_b
-:280
+:286
 ! procedure autohold(e: boolean); external;
 z 0 0 graphics.auto@p_b
-:281
+:287
 ! procedure back(var f: text); external;
 z 0 0 graphics.autohold@p_b
-:282
+:288
 ! overload procedure back; external;
 z 0 0 graphics.back@p_fc
-:283
+:289
 ! procedure background(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.back@p
-:284
+:290
 ! overload procedure background(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.background@p_fc_i_i_i_i_i
-:285
+:291
 ! procedure backgroundg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.background@p_i_i_i_i_i
-:286
+:292
 ! overload procedure backgroundg(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.backgroundg@p_fc_i_i_i_i_i
-:287
+:293
 ! procedure backwidget(var f: text; id: integer); external;
 z 0 0 graphics.backgroundg@p_i_i_i_i_i
-:288
+:294
 ! overload procedure backwidget(id: integer); external;
 z 0 0 graphics.backwidget@p_fc_i
-:289
+:295
 ! procedure band(var f: text); external;
 z 0 0 graphics.backwidget@p_i
-:290
+:296
 ! overload procedure band; external;
 z 0 0 graphics.band@p_fc
-:291
+:297
 ! procedure bcolorc(var f: text; r: integer; g: integer; b: integer); external;
 z 0 0 graphics.band@p
-:292
+:298
 ! overload procedure bcolorc(r: integer; g: integer; b: integer); external;
 z 0 0 graphics.bcolorc@p_fc_i_i_i
-:293
+:299
 ! procedure bcolor(var f: text; c: color); external;
 z 0 0 graphics.bcolorc@p_i_i_i
-:294
+:300
 ! overload procedure bcolor(c: color); external;
 z 0 0 graphics.bcolor@p_fc_x(black,white,red,green,blue,cyan,yellow,magenta,backcolor)
-:295
+:301
 ! procedure bcolorg(var f: text; r: integer; g: integer; b: integer); external;
 z 0 0 graphics.bcolor@p_x(black,white,red,green,blue,cyan,yellow,magenta,backcolor)
-:296
+:302
 ! overload procedure bcolorg(r: integer; g: integer; b: integer); external;
 z 0 0 graphics.bcolorg@p_fc_i_i_i
-:297
+:303
 ! procedure binvis(var f: text); external;
 z 0 0 graphics.bcolorg@p_i_i_i
-:298
+:304
 ! overload procedure binvis; external;
 z 0 0 graphics.binvis@p_fc
-:299
+:305
 ! procedure blink(var f: text; e: boolean); external;
 z 0 0 graphics.binvis@p
-:300
+:306
 ! overload procedure blink(e: boolean); external;
 z 0 0 graphics.blink@p_fc_b
-:301
-! procedure bold(var f: text; e: boolean); external;
+:307
+! procedure blockcopyg(var f: text; s: integer; d: integer; sx1: integer; sy1: integer; sx2: integer; sy2: integer; dx1: integer; dy1: integer; dx2: integer; dy2: integer); external;
 z 0 0 graphics.blink@p_b
-:302
+:308
+! overload procedure blockcopyg(s: integer; d: integer; sx1: integer; sy1: integer; sx2: integer; sy2: integer; dx1: integer; dy1: integer; dx2: integer; dy2: integer); external;
+z 0 0 graphics.blockcopyg@p_fc_i_i_i_i_i_i_i_i_i_i
+:309
+! procedure bold(var f: text; e: boolean); external;
+z 0 0 graphics.blockcopyg@p_i_i_i_i_i_i_i_i_i_i
+:310
 ! overload procedure bold(e: boolean); external;
 z 0 0 graphics.bold@p_fc_b
-:303
+:311
 ! procedure blor(var f: text); external;
 z 0 0 graphics.bold@p_b
-:304
+:312
 ! overload procedure blor; external;
 z 0 0 graphics.blor@p_fc
-:305
+:313
 ! procedure bover(var f: text); external;
 z 0 0 graphics.blor@p
-:306
+:314
 ! overload procedure bover; external;
 z 0 0 graphics.bover@p_fc
-:307
+:315
 ! procedure buffer(var f: text; e: integer); external;
 z 0 0 graphics.bover@p
-:308
+:316
 ! overload procedure buffer(e: integer); external;
 z 0 0 graphics.buffer@p_fc_i
-:309
+:317
 ! procedure button(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.buffer@p_i
-:310
+:318
 ! overload procedure button(x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.button@p_fc_i_i_i_i_vc_i
-:311
+:319
 ! procedure buttong(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.button@p_i_i_i_i_vc_i
-:312
+:320
 ! overload procedure buttong(x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.buttong@p_fc_i_i_i_i_vc_i
-:313
+:321
 ! procedure buttonsiz(var f: text; view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.buttong@p_i_i_i_i_vc_i
-:314
+:322
 ! overload procedure buttonsiz(view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.buttonsiz@p_fc_vc_i_i
-:315
+:323
 ! procedure buttonsizg(var f: text; view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.buttonsiz@p_vc_i_i
-:316
+:324
 ! overload procedure buttonsizg(view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.buttonsizg@p_fc_vc_i_i
-:317
+:325
 ! procedure bxor(var f: text); external;
 z 0 0 graphics.buttonsizg@p_vc_i_i
-:318
+:326
 ! overload procedure bxor; external;
 z 0 0 graphics.bxor@p_fc
-:319
+:327
 ! procedure checkbox(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.bxor@p
-:320
+:328
 ! overload procedure checkbox(x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.checkbox@p_fc_i_i_i_i_vc_i
-:321
+:329
 ! procedure checkboxg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.checkbox@p_i_i_i_i_vc_i
-:322
+:330
 ! overload procedure checkboxg(x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.checkboxg@p_fc_i_i_i_i_vc_i
-:323
+:331
 ! procedure checkboxsiz(var f: text; view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.checkboxg@p_i_i_i_i_vc_i
-:324
+:332
 ! overload procedure checkboxsiz(view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.checkboxsiz@p_fc_vc_i_i
-:325
+:333
 ! procedure checkboxsizg(var f: text; view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.checkboxsiz@p_vc_i_i
-:326
+:334
 ! overload procedure checkboxsizg(view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.checkboxsizg@p_fc_vc_i_i
-:327
+:335
 ! procedure chrspcx(var f: text; s: integer); external;
 z 0 0 graphics.checkboxsizg@p_vc_i_i
-:328
+:336
 ! overload procedure chrspcx(s: integer); external;
 z 0 0 graphics.chrspcx@p_fc_i
-:329
+:337
 ! procedure chrspcy(var f: text; s: integer); external;
 z 0 0 graphics.chrspcx@p_i
-:330
+:338
 ! overload procedure chrspcy(s: integer); external;
 z 0 0 graphics.chrspcy@p_fc_i
-:331
+:339
 ! procedure clrtab(var f: text); external;
 z 0 0 graphics.chrspcy@p_i
-:332
+:340
 ! overload procedure clrtab; external;
 z 0 0 graphics.clrtab@p_fc
-:333
+:341
 ! procedure condensed(var f: text; e: integer); external;
 z 0 0 graphics.clrtab@p
-:334
+:342
 ! overload procedure condensed(e: integer); external;
 z 0 0 graphics.condensed@p_fc_i
-:335
+:343
 ! procedure cursor(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.condensed@p_i
-:336
+:344
 ! overload procedure cursor(x: integer; y: integer); external;
 z 0 0 graphics.cursor@p_fc_i_i
-:337
+:345
 ! procedure cursorg(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.cursor@p_i_i
-:338
+:346
 ! overload procedure cursorg(x: integer; y: integer); external;
 z 0 0 graphics.cursorg@p_fc_i_i
-:339
+:347
 ! procedure curvis(var f: text; e: boolean); external;
 z 0 0 graphics.cursorg@p_i_i
-:340
+:348
 ! overload procedure curvis(e: boolean); external;
 z 0 0 graphics.curvis@p_fc_b
-:341
+:349
 ! procedure del(var f: text); external;
 z 0 0 graphics.curvis@p_b
-:342
+:350
 ! overload procedure del; external;
 z 0 0 graphics.del@p_fc
-:343
+:351
 ! procedure delpict(var f: text; p: integer); external;
 z 0 0 graphics.del@p
-:344
+:352
 ! overload procedure delpict(p: integer); external;
 z 0 0 graphics.delpict@p_fc_i
-:345
+:353
 ! procedure down(var f: text); external;
 z 0 0 graphics.delpict@p_i
-:346
+:354
 ! overload procedure down; external;
 z 0 0 graphics.down@p_fc
-:347
+:355
 ! procedure dropbox(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.down@p
-:348
+:356
 ! overload procedure dropbox(x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.dropbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:349
+:357
 ! procedure dropboxg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.dropbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:350
+:358
 ! overload procedure dropboxg(x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.dropboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:351
+:359
 ! procedure dropboxsiz(var f: text; sp: strptr; var cw: integer; var ch: integer; var ow: integer; var oh: integer); external;
 z 0 0 graphics.dropboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:352
+:360
 ! overload procedure dropboxsiz(sp: strptr; var cw: integer; var ch: integer; var ow: integer; var oh: integer); external;
 z 0 0 graphics.dropboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i
-:353
+:361
 ! procedure dropboxsizg(var f: text; sp: strptr; var cw: integer; var ch: integer; var ow: integer; var oh: integer); external;
 z 0 0 graphics.dropboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i
-:354
+:362
 ! overload procedure dropboxsizg(sp: strptr; var cw: integer; var ch: integer; var ow: integer; var oh: integer); external;
 z 0 0 graphics.dropboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i
-:355
+:363
 ! procedure dropeditbox(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.dropboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i
-:356
+:364
 ! overload procedure dropeditbox(x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.dropeditbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:357
+:365
 ! procedure dropeditboxg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.dropeditbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:358
+:366
 ! overload procedure dropeditboxg(x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.dropeditboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:359
+:367
 ! procedure dropeditboxsiz(var f: text; sp: strptr; var cw: integer; var ch: integer; var ow: integer; var oh: integer); external;
 z 0 0 graphics.dropeditboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:360
+:368
 ! overload procedure dropeditboxsiz(sp: strptr; var cw: integer; var ch: integer; var ow: integer; var oh: integer); external;
 z 0 0 graphics.dropeditboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i
-:361
+:369
 ! procedure dropeditboxsizg(var f: text; sp: strptr; var cw: integer; var ch: integer; var ow: integer; var oh: integer); external;
 z 0 0 graphics.dropeditboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i_i_i
-:362
+:370
 ! overload procedure dropeditboxsizg(sp: strptr; var cw: integer; var ch: integer; var ow: integer; var oh: integer); external;
 z 0 0 graphics.dropeditboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i_i_i
-:363
+:371
 ! procedure editbox(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.dropeditboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i_i_i
-:364
+:372
 ! overload procedure editbox(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.editbox@p_fc_i_i_i_i_i
-:365
+:373
 ! procedure editboxg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.editbox@p_i_i_i_i_i
-:366
+:374
 ! overload procedure editboxg(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.editboxg@p_fc_i_i_i_i_i
-:367
+:375
 ! procedure editboxsiz(var f: text; view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.editboxg@p_i_i_i_i_i
-:368
+:376
 ! overload procedure editboxsiz(view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.editboxsiz@p_fc_vc_i_i
-:369
+:377
 ! procedure editboxsizg(var f: text; view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.editboxsiz@p_vc_i_i
-:370
+:378
 ! overload procedure editboxsizg(view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.editboxsizg@p_fc_vc_i_i
-:371
+:379
 ! procedure ellipse(var f: text; x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.editboxsizg@p_vc_i_i
-:372
+:380
 ! overload procedure ellipse(x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.ellipse@p_fc_i_i_i_i
-:373
+:381
 ! procedure enablewidget(var f: text; id: integer; e: integer); external;
 z 0 0 graphics.ellipse@p_i_i_i_i
-:374
+:382
 ! overload procedure enablewidget(id: integer; e: integer); external;
 z 0 0 graphics.enablewidget@p_fc_i_i
-:375
+:383
 ! procedure event(var f: text; var er: evtrec); external;
 z 0 0 graphics.enablewidget@p_i_i
-:376
+:384
 ! overload procedure event(var er: evtrec); external;
-z 0 0 graphics.event@p_fc_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etsys,etman,etwidget,etuser)(76()75()74()73()56()55()54()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()72(tabid:20:i,tabsel:12:i)71(sldpid:20:i,sldpos:12:i)70(drebid:12:i)69(drpbid:20:i,drpbsl:12:i)68(lstbid:20:i,lstbsl:12:i)67(numbid:20:i,numbsl:12:i)66(edtbid:12:i)65(sclpid:20:i,sclpos:12:i)64(scldpid:12:i)63(sclupid:12:i)62(scldrid:12:i)61(sclulid:12:i)60(radbid:12:i)59(ckbxid:12:i)58(butid:12:i)57(menuid:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
-:377
+z 0 0 graphics.event@p_fc_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etredrawg,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etusize,etdsize,etsys,etman,etwidget,etuser)(79()78()77()76()75()74()57()56()55()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()73(tabid:20:i,tabsel:12:i)72(sldpid:20:i,sldpos:12:i)71(drebid:12:i)70(drpbid:20:i,drpbsl:12:i)69(lstbid:20:i,lstbsl:12:i)68(numbid:20:i,numbsl:12:i)67(edtbid:12:i)66(sclpid:20:i,sclpos:12:i)65(scldpid:12:i)64(sclupid:12:i)63(scldrid:12:i)62(sclulid:12:i)61(radbid:12:i)60(ckbxid:12:i)59(butid:12:i)58(menuid:12:i)54(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
+:385
 ! procedure eventover(e: evtcod; procedure eh(var er: evtrec); out oeh: integer); external;
-z 0 0 graphics.event@p_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etsys,etman,etwidget,etuser)(76()75()74()73()56()55()54()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()72(tabid:20:i,tabsel:12:i)71(sldpid:20:i,sldpos:12:i)70(drebid:12:i)69(drpbid:20:i,drpbsl:12:i)68(lstbid:20:i,lstbsl:12:i)67(numbid:20:i,numbsl:12:i)66(edtbid:12:i)65(sclpid:20:i,sclpos:12:i)64(scldpid:12:i)63(sclupid:12:i)62(scldrid:12:i)61(sclulid:12:i)60(radbid:12:i)59(ckbxid:12:i)58(butid:12:i)57(menuid:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
-:378
+z 0 0 graphics.event@p_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etredrawg,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etusize,etdsize,etsys,etman,etwidget,etuser)(79()78()77()76()75()74()57()56()55()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()73(tabid:20:i,tabsel:12:i)72(sldpid:20:i,sldpos:12:i)71(drebid:12:i)70(drpbid:20:i,drpbsl:12:i)69(lstbid:20:i,lstbsl:12:i)68(numbid:20:i,numbsl:12:i)67(edtbid:12:i)66(sclpid:20:i,sclpos:12:i)65(scldpid:12:i)64(sclupid:12:i)63(scldrid:12:i)62(sclulid:12:i)61(radbid:12:i)60(ckbxid:12:i)59(butid:12:i)58(menuid:12:i)54(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
+:386
 ! procedure eventsover(procedure eh(var er: evtrec); out oeh: integer); external;
-z 0 0 graphics.eventover@p_x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etsys,etman,etwidget,etuser)_q(r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etsys,etman,etwidget,etuser)(76()75()74()73()56()55()54()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()72(tabid:20:i,tabsel:12:i)71(sldpid:20:i,sldpos:12:i)70(drebid:12:i)69(drpbid:20:i,drpbsl:12:i)68(lstbid:20:i,lstbsl:12:i)67(numbid:20:i,numbsl:12:i)66(edtbid:12:i)65(sclpid:20:i,sclpos:12:i)64(scldpid:12:i)63(sclupid:12:i)62(scldrid:12:i)61(sclulid:12:i)60(radbid:12:i)59(ckbxid:12:i)58(butid:12:i)57(menuid:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c))))_i
-:379
+z 0 0 graphics.eventover@p_x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etredrawg,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etusize,etdsize,etsys,etman,etwidget,etuser)_q(r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etredrawg,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etusize,etdsize,etsys,etman,etwidget,etuser)(79()78()77()76()75()74()57()56()55()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()73(tabid:20:i,tabsel:12:i)72(sldpid:20:i,sldpos:12:i)71(drebid:12:i)70(drpbid:20:i,drpbsl:12:i)69(lstbid:20:i,lstbsl:12:i)68(numbid:20:i,numbsl:12:i)67(edtbid:12:i)66(sclpid:20:i,sclpos:12:i)65(scldpid:12:i)64(sclupid:12:i)63(scldrid:12:i)62(sclulid:12:i)61(radbid:12:i)60(ckbxid:12:i)59(butid:12:i)58(menuid:12:i)54(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c))))_i
+:387
 ! procedure extended(var f: text; e: integer); external;
-z 0 0 graphics.eventsover@p_q(r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etsys,etman,etwidget,etuser)(76()75()74()73()56()55()54()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()72(tabid:20:i,tabsel:12:i)71(sldpid:20:i,sldpos:12:i)70(drebid:12:i)69(drpbid:20:i,drpbsl:12:i)68(lstbid:20:i,lstbsl:12:i)67(numbid:20:i,numbsl:12:i)66(edtbid:12:i)65(sclpid:20:i,sclpos:12:i)64(scldpid:12:i)63(sclupid:12:i)62(scldrid:12:i)61(sclulid:12:i)60(radbid:12:i)59(ckbxid:12:i)58(butid:12:i)57(menuid:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c))))_i
-:380
+z 0 0 graphics.eventsover@p_q(r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etredrawg,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etusize,etdsize,etsys,etman,etwidget,etuser)(79()78()77()76()75()74()57()56()55()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()73(tabid:20:i,tabsel:12:i)72(sldpid:20:i,sldpos:12:i)71(drebid:12:i)70(drpbid:20:i,drpbsl:12:i)69(lstbid:20:i,lstbsl:12:i)68(numbid:20:i,numbsl:12:i)67(edtbid:12:i)66(sclpid:20:i,sclpos:12:i)65(scldpid:12:i)64(sclupid:12:i)63(scldrid:12:i)62(sclulid:12:i)61(radbid:12:i)60(ckbxid:12:i)59(butid:12:i)58(menuid:12:i)54(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c))))_i
+:388
 ! overload procedure extended(e: integer); external;
 z 0 0 graphics.extended@p_fc_i
-:381
+:389
 ! procedure fand(var f: text); external;
 z 0 0 graphics.extended@p_i
-:382
+:390
 ! overload procedure fand; external;
 z 0 0 graphics.fand@p_fc
-:383
+:391
 ! procedure farc(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sa: integer; ea: integer); external;
 z 0 0 graphics.fand@p
-:384
+:392
 ! overload procedure farc(x1: integer; y1: integer; x2: integer; y2: integer; sa: integer; ea: integer); external;
 z 0 0 graphics.farc@p_fc_i_i_i_i_i_i
-:385
+:393
 ! procedure fchord(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sa: integer; ea: integer); external;
 z 0 0 graphics.farc@p_i_i_i_i_i_i
-:386
+:394
 ! overload procedure fchord(x1: integer; y1: integer; x2: integer; y2: integer; sa: integer; ea: integer); external;
 z 0 0 graphics.fchord@p_fc_i_i_i_i_i_i
-:387
+:395
 ! procedure fcolorc(var f: text; r: integer; g: integer; b: integer); external;
 z 0 0 graphics.fchord@p_i_i_i_i_i_i
-:388
+:396
 ! overload procedure fcolorc(r: integer; g: integer; b: integer); external;
 z 0 0 graphics.fcolorc@p_fc_i_i_i
-:389
+:397
 ! procedure fcolor(var f: text; c: color); external;
 z 0 0 graphics.fcolorc@p_i_i_i
-:390
+:398
 ! overload procedure fcolor(c: color); external;
 z 0 0 graphics.fcolor@p_fc_x(black,white,red,green,blue,cyan,yellow,magenta,backcolor)
-:391
+:399
 ! procedure fcolorg(var f: text; r: integer; g: integer; b: integer); external;
 z 0 0 graphics.fcolor@p_x(black,white,red,green,blue,cyan,yellow,magenta,backcolor)
-:392
+:400
 ! overload procedure fcolorg(r: integer; g: integer; b: integer); external;
 z 0 0 graphics.fcolorg@p_fc_i_i_i
-:393
+:401
 ! procedure fellipse(var f: text; x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.fcolorg@p_i_i_i
-:394
+:402
 ! overload procedure fellipse(x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.fellipse@p_fc_i_i_i_i
-:395
+:403
 ! procedure finvis(var f: text); external;
 z 0 0 graphics.fellipse@p_i_i_i_i
-:396
+:404
 ! overload procedure finvis; external;
 z 0 0 graphics.finvis@p_fc
-:397
+:405
 ! procedure focus(var f: text); external;
 z 0 0 graphics.finvis@p
-:398
+:406
 ! overload procedure focus; external;
 z 0 0 graphics.focus@p_fc
-:399
+:407
 ! procedure focuswidget(var f: text; id: integer); external;
 z 0 0 graphics.focus@p
-:400
+:408
 ! overload procedure focuswidget(id: integer); external;
 z 0 0 graphics.focuswidget@p_fc_i
-:401
+:409
 ! procedure font(var f: text; fc: integer); external;
 z 0 0 graphics.focuswidget@p_i
-:402
+:410
 ! overload procedure font(fc: integer); external;
 z 0 0 graphics.font@p_fc_i
-:403
+:411
 ! procedure fontnam(var f: text; fc: integer; var fns: string); external;
 z 0 0 graphics.font@p_i
-:404
+:412
 ! overload procedure fontnam(fc: integer; var fns: string); external;
 z 0 0 graphics.fontnam@p_fc_i_vc
-:405
+:413
 ! procedure fontsiz(var f: text; s: integer); external;
 z 0 0 graphics.fontnam@p_i_vc
-:406
+:414
 ! overload procedure fontsiz(s: integer); external;
 z 0 0 graphics.fontsiz@p_fc_i
-:407
+:415
 ! procedure flor(var f: text); external;
 z 0 0 graphics.fontsiz@p_i
-:408
+:416
 ! overload procedure flor; external;
 z 0 0 graphics.flor@p_fc
-:409
+:417
 ! procedure fover(var f: text); external;
 z 0 0 graphics.flor@p
-:410
+:418
 ! overload procedure fover; external;
 z 0 0 graphics.fover@p_fc
-:411
+:419
 ! procedure frame(var f: text; e: integer); external;
 z 0 0 graphics.fover@p
-:412
+:420
 ! overload procedure frame(e: integer); external;
 z 0 0 graphics.frame@p_fc_i
-:413
+:421
 ! procedure frametimer(var f: text; e: boolean); external;
 z 0 0 graphics.frame@p_i
-:414
+:422
 ! overload procedure frametimer(e: boolean); external;
 z 0 0 graphics.frametimer@p_fc_b
-:415
+:423
 ! procedure frect(var f: text; x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.frametimer@p_b
-:416
+:424
 ! overload procedure frect(x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.frect@p_fc_i_i_i_i
-:417
+:425
 ! procedure front(var f: text); external;
 z 0 0 graphics.frect@p_i_i_i_i
-:418
+:426
 ! overload procedure front; external;
 z 0 0 graphics.front@p_fc
-:419
+:427
 ! procedure frontwidget(var f: text; id: integer); external;
 z 0 0 graphics.front@p
-:420
+:428
 ! overload procedure frontwidget(id: integer); external;
 z 0 0 graphics.frontwidget@p_fc_i
-:421
+:429
 ! procedure frrect(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; xs: integer; ys: integer); external;
 z 0 0 graphics.frontwidget@p_i
-:422
+:430
 ! overload procedure frrect(x1: integer; y1: integer; x2: integer; y2: integer; xs: integer; ys: integer); external;
 z 0 0 graphics.frrect@p_fc_i_i_i_i_i_i
-:423
+:431
 ! procedure ftriangle(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; x3: integer; y3: integer); external;
 z 0 0 graphics.frrect@p_i_i_i_i_i_i
-:424
+:432
 ! overload procedure ftriangle(x1: integer; y1: integer; x2: integer; y2: integer; x3: integer; y3: integer); external;
 z 0 0 graphics.ftriangle@p_fc_i_i_i_i_i_i
-:425
+:433
 ! procedure fxor(var f: text); external;
 z 0 0 graphics.ftriangle@p_i_i_i_i_i_i
-:426
+:434
 ! overload procedure fxor; external;
 z 0 0 graphics.fxor@p_fc
-:427
+:435
 ! procedure getsiz(var f: text; var x: integer; var y: integer); external;
 z 0 0 graphics.fxor@p
-:428
+:436
 ! overload procedure getsiz(var x: integer; var y: integer); external;
 z 0 0 graphics.getsiz@p_fc_i_i
-:429
+:437
 ! procedure getsizg(var f: text; var x: integer; var y: integer); external;
 z 0 0 graphics.getsiz@p_i_i
-:430
+:438
 ! overload procedure getsizg(var x: integer; var y: integer); external;
 z 0 0 graphics.getsizg@p_fc_i_i
-:431
+:439
 ! procedure getwidgettext(var f: text; id: integer; var s: string); external;
 z 0 0 graphics.getsizg@p_i_i
-:432
+:440
 ! overload procedure getwidgettext(id: integer; var s: string); external;
 z 0 0 graphics.getwidgettext@p_fc_i_vc
-:433
+:441
 ! procedure group(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.getwidgettext@p_i_vc
-:434
+:442
 ! overload procedure group(x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.group@p_fc_i_i_i_i_vc_i
-:435
+:443
 ! procedure groupg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.group@p_i_i_i_i_vc_i
-:436
+:444
 ! overload procedure groupg(x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.groupg@p_fc_i_i_i_i_vc_i
-:437
+:445
 ! procedure groupsiz(var f: text; view s: string; cw: integer; ch: integer; var w: integer; var h: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.groupg@p_i_i_i_i_vc_i
-:438
+:446
 ! overload procedure groupsiz(view s: string; cw: integer; ch: integer; var w: integer; var h: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.groupsiz@p_fc_vc_i_i_i_i_i_i
-:439
+:447
 ! procedure groupsizg(var f: text; view s: string; cw: integer; ch: integer; var w: integer; var h: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.groupsiz@p_vc_i_i_i_i_i_i
-:440
+:448
 ! overload procedure groupsizg(view s: string; cw: integer; ch: integer; var w: integer; var h: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.groupsizg@p_fc_vc_i_i_i_i_i_i
-:441
+:449
 ! procedure hollow(var f: text; e: integer); external;
 z 0 0 graphics.groupsizg@p_vc_i_i_i_i_i_i
-:442
+:450
 ! overload procedure hollow(e: integer); external;
 z 0 0 graphics.hollow@p_fc_i
-:443
+:451
 ! procedure home(var f: text); external;
 z 0 0 graphics.hollow@p_i
-:444
+:452
 ! overload procedure home; external;
 z 0 0 graphics.home@p_fc
-:445
+:453
 ! procedure italic(var f: text; e: boolean); external;
 z 0 0 graphics.home@p
-:446
+:454
 ! overload procedure italic(e: boolean); external;
 z 0 0 graphics.italic@p_fc_b
-:447
+:455
 ! procedure killtimer(var f: text; i: integer); external;
 z 0 0 graphics.italic@p_b
-:448
+:456
 ! overload procedure killtimer(i: integer); external;
 z 0 0 graphics.killtimer@p_fc_i
-:449
+:457
 ! procedure killwidget(var f: text; id: integer); external;
 z 0 0 graphics.killtimer@p_i
-:450
+:458
 ! overload procedure killwidget(id: integer); external;
 z 0 0 graphics.killwidget@p_fc_i
-:451
+:459
 ! procedure left(var f: text); external;
 z 0 0 graphics.killwidget@p_i
-:452
+:460
 ! overload procedure left; external;
 z 0 0 graphics.left@p_fc
-:453
+:461
 ! procedure light(var f: text; e: integer); external;
 z 0 0 graphics.left@p
-:454
+:462
 ! overload procedure light(e: integer); external;
 z 0 0 graphics.light@p_fc_i
-:455
+:463
 ! procedure line(var f: text; x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.light@p_i
-:456
+:464
 ! overload procedure line(x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.line@p_fc_i_i_i_i
-:457
+:465
 ! procedure linestyle(var f: text; style: lstyle); external;
 z 0 0 graphics.line@p_i_i_i_i
-:458
+:466
 ! overload procedure linestyle(style: lstyle); external;
 z 0 0 graphics.linestyle@p_fc_x(lssolid,lsdash,lsdot)
-:459
+:467
 ! procedure linewidth(var f: text; w: integer); external;
 z 0 0 graphics.linestyle@p_x(lssolid,lsdash,lsdot)
-:460
+:468
 ! overload procedure linewidth(w: integer); external;
 z 0 0 graphics.linewidth@p_fc_i
-:461
+:469
 ! procedure listbox(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.linewidth@p_i
-:462
+:470
 ! overload procedure listbox(x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.listbox@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:463
+:471
 ! procedure listboxg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.listbox@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:464
+:472
 ! overload procedure listboxg(x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; id: integer); external;
 z 0 0 graphics.listboxg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:465
+:473
 ! procedure listboxsiz(var f: text; sp: strptr; var w: integer; var h: integer); external;
 z 0 0 graphics.listboxg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_i
-:466
+:474
 ! overload procedure listboxsiz(sp: strptr; var w: integer; var h: integer); external;
 z 0 0 graphics.listboxsiz@p_fc_pr(next:0:p2,str:8:pvc)_i_i
-:467
+:475
 ! procedure listboxsizg(var f: text; sp: strptr; var w: integer; var h: integer); external;
 z 0 0 graphics.listboxsiz@p_pr(next:0:p2,str:8:pvc)_i_i
-:468
+:476
 ! overload procedure listboxsizg(sp: strptr; var w: integer; var h: integer); external;
 z 0 0 graphics.listboxsizg@p_fc_pr(next:0:p2,str:8:pvc)_i_i
-:469
+:477
 ! procedure loadpict(var f: text; p: integer; view fn: string); external;
 z 0 0 graphics.listboxsizg@p_pr(next:0:p2,str:8:pvc)_i_i
-:470
+:478
 ! overload procedure loadpict(p: integer; view fn: string); external;
 z 0 0 graphics.loadpict@p_fc_i_vc
-:471
+:479
 ! procedure menuena(var f: text; id: integer; onoff: integer); external;
 z 0 0 graphics.loadpict@p_i_vc
-:472
+:480
 ! overload procedure menuena(id: integer; onoff: integer); external;
 z 0 0 graphics.menuena@p_fc_i_i
-:473
+:481
 ! procedure menu(var f: text; m: menuptr); external;
 z 0 0 graphics.menuena@p_i_i
-:474
+:482
 ! overload procedure menu(m: menuptr); external;
 z 0 0 graphics.menu@p_fc_pr(next:0:p2,branch:8:p2,onoff:16:b,oneof:17:b,bar:18:b,id:20:i,face:28:pvc)
-:475
+:483
 ! procedure menusel(var f: text; id: integer; select: integer); external;
 z 0 0 graphics.menu@p_pr(next:0:p2,branch:8:p2,onoff:16:b,oneof:17:b,bar:18:b,id:20:i,face:28:pvc)
-:476
+:484
 ! overload procedure menusel(id: integer; select: integer); external;
 z 0 0 graphics.menusel@p_fc_i_i
-:477
+:485
 ! procedure numselbox(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; l: integer; u: integer; id: integer); external;
 z 0 0 graphics.menusel@p_i_i
-:478
+:486
 ! overload procedure numselbox(x1: integer; y1: integer; x2: integer; y2: integer; l: integer; u: integer; id: integer); external;
 z 0 0 graphics.numselbox@p_fc_i_i_i_i_i_i_i
-:479
+:487
 ! procedure numselboxg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; l: integer; u: integer; id: integer); external;
 z 0 0 graphics.numselbox@p_i_i_i_i_i_i_i
-:480
+:488
 ! overload procedure numselboxg(x1: integer; y1: integer; x2: integer; y2: integer; l: integer; u: integer; id: integer); external;
 z 0 0 graphics.numselboxg@p_fc_i_i_i_i_i_i_i
-:481
+:489
 ! procedure numselboxsiz(var f: text; l: integer; u: integer; var w: integer; var h: integer); external;
 z 0 0 graphics.numselboxg@p_i_i_i_i_i_i_i
-:482
+:490
 ! overload procedure numselboxsiz(l: integer; u: integer; var w: integer; var h: integer); external;
 z 0 0 graphics.numselboxsiz@p_fc_i_i_i_i
-:483
+:491
 ! procedure numselboxsizg(var f: text; l: integer; u: integer; var w: integer; var h: integer); external;
 z 0 0 graphics.numselboxsiz@p_i_i_i_i
-:484
+:492
 ! overload procedure numselboxsizg(l: integer; u: integer; var w: integer; var h: integer); external;
 z 0 0 graphics.numselboxsizg@p_fc_i_i_i_i
-:485
+:493
 ! procedure openwin(var infile: text; var outfile: text; var parent: text; wid: integer); external;
 z 0 0 graphics.numselboxsizg@p_i_i_i_i
-:486
+:494
 ! procedure path(var f: text; a: integer); external;
 z 0 0 graphics.openwin@p_fc_fc_fc_i
-:487
+:495
 ! overload procedure path(a: integer); external;
 z 0 0 graphics.path@p_fc_i
-:488
+:496
 ! procedure picture(var f: text; p: integer; x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.path@p_i
-:489
+:497
 ! overload procedure picture(p: integer; x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.picture@p_fc_i_i_i_i_i
-:490
+:498
 ! procedure poswidget(var f: text; id: integer; x: integer; y: integer); external;
 z 0 0 graphics.picture@p_i_i_i_i_i
-:491
+:499
 ! overload procedure poswidget(id: integer; x: integer; y: integer); external;
 z 0 0 graphics.poswidget@p_fc_i_i_i
-:492
+:500
 ! procedure poswidgetg(var f: text; id: integer; x: integer; y: integer); external;
 z 0 0 graphics.poswidget@p_i_i_i
-:493
+:501
 ! overload procedure poswidgetg(id: integer; x: integer; y: integer); external;
 z 0 0 graphics.poswidgetg@p_fc_i_i_i
-:494
+:502
 ! procedure progbar(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.poswidgetg@p_i_i_i
-:495
+:503
 ! overload procedure progbar(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.progbar@p_fc_i_i_i_i_i
-:496
+:504
 ! procedure progbarg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.progbar@p_i_i_i_i_i
-:497
+:505
 ! overload procedure progbarg(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.progbarg@p_fc_i_i_i_i_i
-:498
+:506
 ! procedure progbarpos(var f: text; id: integer; pos: integer); external;
 z 0 0 graphics.progbarg@p_i_i_i_i_i
-:499
+:507
 ! overload procedure progbarpos(id: integer; pos: integer); external;
 z 0 0 graphics.progbarpos@p_fc_i_i
-:500
+:508
 ! procedure progbarsiz(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.progbarpos@p_i_i
-:501
+:509
 ! overload procedure progbarsiz(var w: integer; var h: integer); external;
 z 0 0 graphics.progbarsiz@p_fc_i_i
-:502
+:510
 ! procedure progbarsizg(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.progbarsiz@p_i_i
-:503
+:511
 ! overload procedure progbarsizg(var w: integer; var h: integer); external;
 z 0 0 graphics.progbarsizg@p_fc_i_i
-:504
+:512
 ! procedure putwidgettext(var f: text; id: integer; view s: string); external;
 z 0 0 graphics.progbarsizg@p_i_i
-:505
+:513
 ! overload procedure putwidgettext(id: integer; view s: string); external;
 z 0 0 graphics.putwidgettext@p_fc_i_vc
-:506
+:514
 ! procedure querycolor(var r: integer; var g: integer; var b: integer); external;
 z 0 0 graphics.putwidgettext@p_i_vc
-:507
+:515
 ! procedure queryfind(var s: string; var opt: qfnopts); external;
 z 0 0 graphics.querycolor@p_i_i_i
-:508
+:516
 ! procedure queryfindrep(var s: string; var r: string; var opt: qfropts); external;
 z 0 0 graphics.queryfind@p_vc_sx(qfncase,qfnup,qfnre)
-:509
+:517
 ! procedure queryfont(var f: text; var fc: integer; var s: integer; var fr: integer; var fg: integer; var fb: integer; var br: integer; var bg: integer; var bb: integer; var effect: qfteffects); external;
 z 0 0 graphics.queryfindrep@p_vc_vc_sx(qfrcase,qfrup,qfrre,qfrfind,qfrallfil,qfralllin)
-:510
+:518
 ! overload procedure queryfont(var fc: integer; var s: integer; var fr: integer; var fg: integer; var fb: integer; var br: integer; var bg: integer; var bb: integer; var effect: qfteffects); external;
 z 0 0 graphics.queryfont@p_fc_i_i_i_i_i_i_i_i_sx(qfteblink,qftereverse,qfteunderline,qftesuperscript,qftesubscript,qfteitalic,qftebold,qftestrikeout,qftestandout,qftecondensed,qfteextended,qftexlight,qftelight,qftexbold,qftehollow,qfteraised)
-:511
+:519
 ! procedure queryopen(var s: string); external;
 z 0 0 graphics.queryfont@p_i_i_i_i_i_i_i_i_sx(qfteblink,qftereverse,qfteunderline,qftesuperscript,qftesubscript,qfteitalic,qftebold,qftestrikeout,qftestandout,qftecondensed,qfteextended,qftexlight,qftelight,qftexbold,qftehollow,qfteraised)
-:512
+:520
 ! procedure querysave(var s: string); external;
 z 0 0 graphics.queryopen@p_vc
-:513
+:521
 ! procedure radiobutton(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.querysave@p_vc
-:514
+:522
 ! overload procedure radiobutton(x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.radiobutton@p_fc_i_i_i_i_vc_i
-:515
+:523
 ! procedure radiobuttong(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.radiobutton@p_i_i_i_i_vc_i
-:516
+:524
 ! overload procedure radiobuttong(x1: integer; y1: integer; x2: integer; y2: integer; view s: string; id: integer); external;
 z 0 0 graphics.radiobuttong@p_fc_i_i_i_i_vc_i
-:517
+:525
 ! procedure radiobuttonsiz(var f: text; view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.radiobuttong@p_i_i_i_i_vc_i
-:518
+:526
 ! overload procedure radiobuttonsiz(view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.radiobuttonsiz@p_fc_vc_i_i
-:519
+:527
 ! procedure radiobuttonsizg(var f: text; view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.radiobuttonsiz@p_vc_i_i
-:520
+:528
 ! overload procedure radiobuttonsizg(view s: string; var w: integer; var h: integer); external;
 z 0 0 graphics.radiobuttonsizg@p_fc_vc_i_i
-:521
+:529
 ! procedure raised(var f: text; e: integer); external;
 z 0 0 graphics.radiobuttonsizg@p_vc_i_i
-:522
+:530
 ! overload procedure raised(e: integer); external;
 z 0 0 graphics.raised@p_fc_i
-:523
+:531
 ! procedure rect(var f: text; x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.raised@p_i
-:524
+:532
 ! overload procedure rect(x1: integer; y1: integer; x2: integer; y2: integer); external;
 z 0 0 graphics.rect@p_fc_i_i_i_i
-:525
+:533
 ! procedure restab(var f: text; t: integer); external;
 z 0 0 graphics.rect@p_i_i_i_i
-:526
+:534
 ! overload procedure restab(t: integer); external;
 z 0 0 graphics.restab@p_fc_i
-:527
+:535
 ! procedure restabg(var f: text; t: integer); external;
 z 0 0 graphics.restab@p_i
-:528
+:536
 ! overload procedure restabg(t: integer); external;
 z 0 0 graphics.restabg@p_fc_i
-:529
+:537
 ! procedure reverse(var f: text; e: boolean); external;
 z 0 0 graphics.restabg@p_i
-:530
+:538
 ! overload procedure reverse(e: boolean); external;
 z 0 0 graphics.reverse@p_fc_b
-:531
+:539
 ! procedure right(var f: text); external;
 z 0 0 graphics.reverse@p_b
-:532
+:540
 ! overload procedure right; external;
 z 0 0 graphics.right@p_fc
-:533
+:541
 ! procedure rrect(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; xs: integer; ys: integer); external;
 z 0 0 graphics.right@p
-:534
+:542
 ! overload procedure rrect(x1: integer; y1: integer; x2: integer; y2: integer; xs: integer; ys: integer); external;
 z 0 0 graphics.rrect@p_fc_i_i_i_i_i_i
-:535
+:543
 ! procedure scncen(var f: text; var x: integer; var y: integer); external;
 z 0 0 graphics.rrect@p_i_i_i_i_i_i
-:536
+:544
 ! overload procedure scncen(var x: integer; var y: integer); external;
 z 0 0 graphics.scncen@p_fc_i_i
-:537
+:545
 ! procedure scnceng(var f: text; var x: integer; var y: integer); external;
 z 0 0 graphics.scncen@p_i_i
-:538
+:546
 ! overload procedure scnceng(var x: integer; var y: integer); external;
 z 0 0 graphics.scnceng@p_fc_i_i
-:539
+:547
 ! procedure scnsiz(var f: text; var x: integer; var y: integer); external;
 z 0 0 graphics.scnceng@p_i_i
-:540
+:548
 ! overload procedure scnsiz(var x: integer; var y: integer); external;
 z 0 0 graphics.scnsiz@p_fc_i_i
-:541
+:549
 ! procedure scnsizg(var f: text; var x: integer; var y: integer); external;
 z 0 0 graphics.scnsiz@p_i_i
-:542
+:550
 ! overload procedure scnsizg(var x: integer; var y: integer); external;
 z 0 0 graphics.scnsizg@p_fc_i_i
-:543
+:551
 ! procedure scroll(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.scnsizg@p_i_i
-:544
+:552
 ! overload procedure scroll(x: integer; y: integer); external;
 z 0 0 graphics.scroll@p_fc_i_i
-:545
+:553
 ! procedure scrollg(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.scroll@p_i_i
-:546
+:554
 ! overload procedure scrollg(x: integer; y: integer); external;
 z 0 0 graphics.scrollg@p_fc_i_i
-:547
+:555
 ! procedure scrollhoriz(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.scrollg@p_i_i
-:548
+:556
 ! overload procedure scrollhoriz(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.scrollhoriz@p_fc_i_i_i_i_i
-:549
+:557
 ! procedure scrollhorizg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.scrollhoriz@p_i_i_i_i_i
-:550
+:558
 ! overload procedure scrollhorizg(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.scrollhorizg@p_fc_i_i_i_i_i
-:551
+:559
 ! procedure scrollhorizsiz(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.scrollhorizg@p_i_i_i_i_i
-:552
+:560
 ! overload procedure scrollhorizsiz(var w: integer; var h: integer); external;
 z 0 0 graphics.scrollhorizsiz@p_fc_i_i
-:553
+:561
 ! procedure scrollhorizsizg(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.scrollhorizsiz@p_i_i
-:554
+:562
 ! overload procedure scrollhorizsizg(var w: integer; var h: integer); external;
 z 0 0 graphics.scrollhorizsizg@p_fc_i_i
-:555
+:563
 ! procedure scrollpos(var f: text; id: integer; r: integer); external;
 z 0 0 graphics.scrollhorizsizg@p_i_i
-:556
+:564
 ! overload procedure scrollpos(id: integer; r: integer); external;
 z 0 0 graphics.scrollpos@p_fc_i_i
-:557
+:565
 ! procedure scrollsiz(var f: text; id: integer; r: integer); external;
 z 0 0 graphics.scrollpos@p_i_i
-:558
+:566
 ! overload procedure scrollsiz(id: integer; r: integer); external;
 z 0 0 graphics.scrollsiz@p_fc_i_i
-:559
+:567
 ! procedure scrollvert(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.scrollsiz@p_i_i
-:560
+:568
 ! overload procedure scrollvert(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.scrollvert@p_fc_i_i_i_i_i
-:561
+:569
 ! procedure scrollvertg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.scrollvert@p_i_i_i_i_i
-:562
+:570
 ! overload procedure scrollvertg(x1: integer; y1: integer; x2: integer; y2: integer; id: integer); external;
 z 0 0 graphics.scrollvertg@p_fc_i_i_i_i_i
-:563
+:571
 ! procedure scrollvertsiz(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.scrollvertg@p_i_i_i_i_i
-:564
+:572
 ! overload procedure scrollvertsiz(var w: integer; var h: integer); external;
 z 0 0 graphics.scrollvertsiz@p_fc_i_i
-:565
+:573
 ! procedure scrollvertsizg(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.scrollvertsiz@p_i_i
-:566
+:574
 ! overload procedure scrollvertsizg(var w: integer; var h: integer); external;
 z 0 0 graphics.scrollvertsizg@p_fc_i_i
-:567
+:575
 ! procedure select(var f: text; u: integer; d: integer); external;
 z 0 0 graphics.scrollvertsizg@p_i_i
-:568
+:576
 ! overload procedure select(u: integer; d: integer); external;
 z 0 0 graphics.select@p_fc_i_i
-:569
+:577
 ! procedure selectwidget(var f: text; id: integer; e: integer); external;
 z 0 0 graphics.select@p_i_i
-:570
+:578
 ! overload procedure selectwidget(id: integer; e: integer); external;
 z 0 0 graphics.selectwidget@p_fc_i_i
-:571
+:579
 ! procedure sendevent(var f: text; var er: evtrec); external;
 z 0 0 graphics.selectwidget@p_i_i
-:572
+:580
 ! overload procedure sendevent(var er: evtrec); external;
-z 0 0 graphics.sendevent@p_fc_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etsys,etman,etwidget,etuser)(76()75()74()73()56()55()54()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()72(tabid:20:i,tabsel:12:i)71(sldpid:20:i,sldpos:12:i)70(drebid:12:i)69(drpbid:20:i,drpbsl:12:i)68(lstbid:20:i,lstbsl:12:i)67(numbid:20:i,numbsl:12:i)66(edtbid:12:i)65(sclpid:20:i,sclpos:12:i)64(scldpid:12:i)63(sclupid:12:i)62(scldrid:12:i)61(sclulid:12:i)60(radbid:12:i)59(ckbxid:12:i)58(butid:12:i)57(menuid:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
-:573
+z 0 0 graphics.sendevent@p_fc_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etredrawg,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etusize,etdsize,etsys,etman,etwidget,etuser)(79()78()77()76()75()74()57()56()55()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()73(tabid:20:i,tabsel:12:i)72(sldpid:20:i,sldpos:12:i)71(drebid:12:i)70(drpbid:20:i,drpbsl:12:i)69(lstbid:20:i,lstbsl:12:i)68(numbid:20:i,numbsl:12:i)67(edtbid:12:i)66(sclpid:20:i,sclpos:12:i)65(scldpid:12:i)64(sclupid:12:i)63(scldrid:12:i)62(sclulid:12:i)61(radbid:12:i)60(ckbxid:12:i)59(butid:12:i)58(menuid:12:i)54(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
+:581
 ! procedure setpixel(var f: text; x: integer; y: integer); external;
-z 0 0 graphics.sendevent@p_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etsys,etman,etwidget,etuser)(76()75()74()73()56()55()54()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()72(tabid:20:i,tabsel:12:i)71(sldpid:20:i,sldpos:12:i)70(drebid:12:i)69(drpbid:20:i,drpbsl:12:i)68(lstbid:20:i,lstbsl:12:i)67(numbid:20:i,numbsl:12:i)66(edtbid:12:i)65(sclpid:20:i,sclpos:12:i)64(scldpid:12:i)63(sclupid:12:i)62(scldrid:12:i)61(sclulid:12:i)60(radbid:12:i)59(ckbxid:12:i)58(butid:12:i)57(menuid:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
-:574
+z 0 0 graphics.sendevent@p_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etredrawg,etmin,etmax,etnorm,etmenus,etbutton,etchkbox,etradbut,etsclull,etscldrl,etsclulp,etscldrp,etsclpos,etedtbox,etnumbox,etlstbox,etdrpbox,etdrebox,etsldpos,ettabbar,etusize,etdsize,etsys,etman,etwidget,etuser)(79()78()77()76()75()74()57()56()55()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()73(tabid:20:i,tabsel:12:i)72(sldpid:20:i,sldpos:12:i)71(drebid:12:i)70(drpbid:20:i,drpbsl:12:i)69(lstbid:20:i,lstbsl:12:i)68(numbid:20:i,numbsl:12:i)67(edtbid:12:i)66(sclpid:20:i,sclpos:12:i)65(scldpid:12:i)64(sclupid:12:i)63(scldrid:12:i)62(sclulid:12:i)61(radbid:12:i)60(ckbxid:12:i)59(butid:12:i)58(menuid:12:i)54(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)53(rsx:36:i,rsy:28:i,rex:20:i,rey:12:i)52(mmoung:28:i,moupxg:20:i,moupyg:12:i)45(rszx:36:i,rszy:28:i,rszxg:20:i,rszyg:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
+:582
 ! overload procedure setpixel(x: integer; y: integer); external;
 z 0 0 graphics.setpixel@p_fc_i_i
-:575
+:583
 ! procedure setpoints(var f: text; ps: real); external;
 z 0 0 graphics.setpixel@p_i_i
-:576
+:584
 ! overload procedure setpoints(ps: real); external;
 z 0 0 graphics.setpoints@p_fc_n
-:577
+:585
 ! procedure setpos(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.setpoints@p_n
-:578
+:586
 ! overload procedure setpos(x: integer; y: integer); external;
 z 0 0 graphics.setpos@p_fc_i_i
-:579
+:587
 ! procedure setposg(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.setpos@p_i_i
-:580
+:588
 ! overload procedure setposg(x: integer; y: integer); external;
 z 0 0 graphics.setposg@p_fc_i_i
-:581
+:589
 ! procedure setsiz(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.setposg@p_i_i
-:582
+:590
 ! overload procedure setsiz(x: integer; y: integer); external;
 z 0 0 graphics.setsiz@p_fc_i_i
-:583
+:591
 ! procedure setsizg(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.setsiz@p_i_i
-:584
+:592
 ! overload procedure setsizg(x: integer; y: integer); external;
 z 0 0 graphics.setsizg@p_fc_i_i
-:585
+:593
 ! procedure settab(var f: text; t: integer); external;
 z 0 0 graphics.setsizg@p_i_i
-:586
+:594
 ! overload procedure settab(t: integer); external;
 z 0 0 graphics.settab@p_fc_i
-:587
+:595
 ! procedure settabg(var f: text; t: integer); external;
 z 0 0 graphics.settab@p_i
-:588
+:596
 ! overload procedure settabg(t: integer); external;
 z 0 0 graphics.settabg@p_fc_i
-:589
+:597
 ! procedure sizable(var f: text; e: integer); external;
 z 0 0 graphics.settabg@p_i
-:590
+:598
 ! overload procedure sizable(e: integer); external;
 z 0 0 graphics.sizable@p_fc_i
-:591
+:599
 ! procedure sizbuf(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.sizable@p_i
-:592
+:600
 ! overload procedure sizbuf(x: integer; y: integer); external;
 z 0 0 graphics.sizbuf@p_fc_i_i
-:593
+:601
 ! procedure sizbufg(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.sizbuf@p_i_i
-:594
+:602
 ! overload procedure sizbufg(x: integer; y: integer); external;
 z 0 0 graphics.sizbufg@p_fc_i_i
-:595
+:603
 ! procedure sizwidget(var f: text; id: integer; x: integer; y: integer); external;
 z 0 0 graphics.sizbufg@p_i_i
-:596
+:604
 ! overload procedure sizwidget(id: integer; x: integer; y: integer); external;
 z 0 0 graphics.sizwidget@p_fc_i_i_i
-:597
+:605
 ! procedure sizwidgetg(var f: text; id: integer; x: integer; y: integer); external;
 z 0 0 graphics.sizwidget@p_i_i_i
-:598
+:606
 ! overload procedure sizwidgetg(id: integer; x: integer; y: integer); external;
 z 0 0 graphics.sizwidgetg@p_fc_i_i_i
-:599
+:607
 ! procedure slidehoriz(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; mark: integer; id: integer); external;
 z 0 0 graphics.sizwidgetg@p_i_i_i
-:600
+:608
 ! overload procedure slidehoriz(x1: integer; y1: integer; x2: integer; y2: integer; mark: integer; id: integer); external;
 z 0 0 graphics.slidehoriz@p_fc_i_i_i_i_i_i
-:601
+:609
 ! procedure slidehorizg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; mark: integer; id: integer); external;
 z 0 0 graphics.slidehoriz@p_i_i_i_i_i_i
-:602
+:610
 ! overload procedure slidehorizg(x1: integer; y1: integer; x2: integer; y2: integer; mark: integer; id: integer); external;
 z 0 0 graphics.slidehorizg@p_fc_i_i_i_i_i_i
-:603
+:611
 ! procedure slidehorizsiz(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.slidehorizg@p_i_i_i_i_i_i
-:604
+:612
 ! overload procedure slidehorizsiz(var w: integer; var h: integer); external;
 z 0 0 graphics.slidehorizsiz@p_fc_i_i
-:605
+:613
 ! procedure slidehorizsizg(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.slidehorizsiz@p_i_i
-:606
+:614
 ! overload procedure slidehorizsizg(var w: integer; var h: integer); external;
 z 0 0 graphics.slidehorizsizg@p_fc_i_i
-:607
+:615
 ! procedure slidevert(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; mark: integer; id: integer); external;
 z 0 0 graphics.slidehorizsizg@p_i_i
-:608
+:616
 ! overload procedure slidevert(x1: integer; y1: integer; x2: integer; y2: integer; mark: integer; id: integer); external;
 z 0 0 graphics.slidevert@p_fc_i_i_i_i_i_i
-:609
+:617
 ! procedure slidevertg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; mark: integer; id: integer); external;
 z 0 0 graphics.slidevert@p_i_i_i_i_i_i
-:610
+:618
 ! overload procedure slidevertg(x1: integer; y1: integer; x2: integer; y2: integer; mark: integer; id: integer); external;
 z 0 0 graphics.slidevertg@p_fc_i_i_i_i_i_i
-:611
+:619
 ! procedure slidevertsiz(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.slidevertg@p_i_i_i_i_i_i
-:612
+:620
 ! overload procedure slidevertsiz(var w: integer; var h: integer); external;
 z 0 0 graphics.slidevertsiz@p_fc_i_i
-:613
+:621
 ! procedure slidevertsizg(var f: text; var w: integer; var h: integer); external;
 z 0 0 graphics.slidevertsiz@p_i_i
-:614
+:622
 ! overload procedure slidevertsizg(var w: integer; var h: integer); external;
 z 0 0 graphics.slidevertsizg@p_fc_i_i
-:615
+:623
 ! procedure standout(var f: text; e: boolean); external;
 z 0 0 graphics.slidevertsizg@p_i_i
-:616
+:624
 ! overload procedure standout(e: boolean); external;
 z 0 0 graphics.standout@p_fc_b
-:617
+:625
 ! procedure stdmenu(sms: stdmenusel; var sm: menuptr; pm: menuptr); external;
 z 0 0 graphics.standout@p_b
-:618
+:626
 ! procedure strikeout(var f: text; e: boolean); external;
 z 0 0 graphics.stdmenu@p_i_pr(next:0:p2,branch:8:p2,onoff:16:b,oneof:17:b,bar:18:b,id:20:i,face:28:pvc)_pr(next:0:p2,branch:8:p2,onoff:16:b,oneof:17:b,bar:18:b,id:20:i,face:28:pvc)
-:619
+:627
 ! overload procedure strikeout(e: boolean); external;
 z 0 0 graphics.strikeout@p_fc_b
-:620
+:628
 ! procedure subscript(var f: text; e: boolean); external;
 z 0 0 graphics.strikeout@p_b
-:621
+:629
 ! overload procedure subscript(e: boolean); external;
 z 0 0 graphics.subscript@p_fc_b
-:622
+:630
 ! procedure superscript(var f: text; e: boolean); external;
 z 0 0 graphics.subscript@p_b
-:623
+:631
 ! overload procedure superscript(e: boolean); external;
 z 0 0 graphics.superscript@p_fc_b
-:624
+:632
 ! procedure sysbar(var f: text; e: integer); external;
 z 0 0 graphics.superscript@p_b
-:625
+:633
 ! overload procedure sysbar(e: integer); external;
 z 0 0 graphics.sysbar@p_fc_i
-:626
+:634
 ! procedure tabbarclient(var f: text; tor: tabori; w: integer; h: integer; var cw: integer; var ch: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.sysbar@p_i
-:627
+:635
 ! overload procedure tabbarclient(tor: tabori; w: integer; h: integer; var cw: integer; var ch: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.tabbarclient@p_fc_x(totop,toright,tobottom,toleft)_i_i_i_i_i_i
-:628
+:636
 ! procedure tabbarclientg(var f: text; tor: tabori; w: integer; h: integer; var cw: integer; var ch: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.tabbarclient@p_x(totop,toright,tobottom,toleft)_i_i_i_i_i_i
-:629
+:637
 ! overload procedure tabbarclientg(tor: tabori; w: integer; h: integer; var cw: integer; var ch: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.tabbarclientg@p_fc_x(totop,toright,tobottom,toleft)_i_i_i_i_i_i
-:630
+:638
 ! procedure tabbar(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; tor: tabori; id: integer); external;
 z 0 0 graphics.tabbarclientg@p_x(totop,toright,tobottom,toleft)_i_i_i_i_i_i
-:631
+:639
 ! overload procedure tabbar(x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; tor: tabori; id: integer); external;
 z 0 0 graphics.tabbar@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(totop,toright,tobottom,toleft)_i
-:632
+:640
 ! procedure tabbarg(var f: text; x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; tor: tabori; id: integer); external;
 z 0 0 graphics.tabbar@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(totop,toright,tobottom,toleft)_i
-:633
+:641
 ! overload procedure tabbarg(x1: integer; y1: integer; x2: integer; y2: integer; sp: strptr; tor: tabori; id: integer); external;
 z 0 0 graphics.tabbarg@p_fc_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(totop,toright,tobottom,toleft)_i
-:634
+:642
 ! procedure tabbarsiz(var f: text; sp: strptr; tor: tabori; cw: integer; ch: integer; var w: integer; var h: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.tabbarg@p_i_i_i_i_pr(next:0:p2,str:8:pvc)_x(totop,toright,tobottom,toleft)_i
-:635
+:643
 ! overload procedure tabbarsiz(sp: strptr; tor: tabori; cw: integer; ch: integer; var w: integer; var h: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.tabbarsiz@p_fc_pr(next:0:p2,str:8:pvc)_x(totop,toright,tobottom,toleft)_i_i_i_i_i_i
-:636
+:644
 ! procedure tabbarsizg(var f: text; sp: strptr; tor: tabori; cw: integer; ch: integer; var w: integer; var h: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.tabbarsiz@p_pr(next:0:p2,str:8:pvc)_x(totop,toright,tobottom,toleft)_i_i_i_i_i_i
-:637
+:645
 ! overload procedure tabbarsizg(sp: strptr; tor: tabori; cw: integer; ch: integer; var w: integer; var h: integer; var ox: integer; var oy: integer); external;
 z 0 0 graphics.tabbarsizg@p_fc_pr(next:0:p2,str:8:pvc)_x(totop,toright,tobottom,toleft)_i_i_i_i_i_i
-:638
+:646
 ! procedure tabsel(var f: text; id: integer; tn: integer); external;
 z 0 0 graphics.tabbarsizg@p_pr(next:0:p2,str:8:pvc)_x(totop,toright,tobottom,toleft)_i_i_i_i_i_i
-:639
+:647
 ! overload procedure tabsel(id: integer; tn: integer); external;
 z 0 0 graphics.tabsel@p_fc_i_i
-:640
+:648
 ! procedure timer(var f: text; i: integer; t: integer; r: boolean); external;
 z 0 0 graphics.tabsel@p_i_i
-:641
+:649
 ! overload procedure timer(i: integer; t: integer; r: boolean); external;
 z 0 0 graphics.timer@p_fc_i_i_b
-:642
+:650
 ! procedure title(var f: text; view ts: string); external;
 z 0 0 graphics.timer@p_i_i_b
-:643
+:651
 ! overload procedure title(view ts: string); external;
 z 0 0 graphics.title@p_fc_vc
-:644
+:652
 ! procedure underline(var f: text; e: boolean); external;
 z 0 0 graphics.title@p_vc
-:645
+:653
 ! overload procedure underline(e: boolean); external;
 z 0 0 graphics.underline@p_fc_b
-:646
+:654
 ! procedure up(var f: text); external;
 z 0 0 graphics.underline@p_b
-:647
+:655
 ! overload procedure up; external;
 z 0 0 graphics.up@p_fc
-:648
+:656
 ! procedure viewoffg(var f: text; x: integer; y: integer); external;
 z 0 0 graphics.up@p
-:649
+:657
 ! overload procedure viewoffg(x: integer; y: integer); external;
 z 0 0 graphics.viewoffg@p_fc_i_i
-:650
+:658
 ! procedure viewscale(var f: text; x: real; y: real); external;
 z 0 0 graphics.viewoffg@p_i_i
-:651
+:659
 ! overload procedure viewscale(x: real; y: real); external;
 z 0 0 graphics.viewscale@p_fc_n_n
-:652
+:660
 ! procedure winclient(var f: text; cx: integer; cy: integer; var wx: integer; var wy: integer; ms: winmodset); external;
 z 0 0 graphics.viewscale@p_n_n
-:653
+:661
 ! overload procedure winclient(cx: integer; cy: integer; var wx: integer; var wy: integer; ms: winmodset); external;
-z 0 0 graphics.winclient@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar)
-:654
+z 0 0 graphics.winclient@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmmenu)
+:662
 ! procedure winclientg(var f: text; cx: integer; cy: integer; var wx: integer; var wy: integer; ms: winmodset); external;
-z 0 0 graphics.winclient@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar)
-:655
+z 0 0 graphics.winclient@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmmenu)
+:663
 ! overload procedure winclientg(cx: integer; cy: integer; var wx: integer; var wy: integer; ms: winmodset); external;
-z 0 0 graphics.winclientg@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar)
-:656
+z 0 0 graphics.winclientg@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmmenu)
+:664
 ! procedure writejust(var f: text; view s: string; n: integer); external;
-z 0 0 graphics.winclientg@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar)
-:657
+z 0 0 graphics.winclientg@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmmenu)
+:665
 ! overload procedure writejust(view s: string; n: integer); external;
 z 0 0 graphics.writejust@p_fc_vc_i
-:658
+:666
 ! procedure wrtstr(var f: text; view s: string); external;
 z 0 0 graphics.writejust@p_vc_i
-:659
+:667
 ! overload procedure wrtstr(view s: string); external;
 z 0 0 graphics.wrtstr@p_fc_vc
-:660
+:668
 ! procedure wrtstrn(var f: text; view s: string; n: integer); external;
 z 0 0 graphics.wrtstr@p_vc
-:661
+:669
 ! overload procedure wrtstrn(view s: string; n: integer); external;
 z 0 0 graphics.wrtstrn@p_fc_vc_i
-:662
+:670
 ! procedure xbold(var f: text; e: integer); external;
 z 0 0 graphics.wrtstrn@p_vc_i
-:663
+:671
 ! overload procedure xbold(e: integer); external;
 z 0 0 graphics.xbold@p_fc_i
-:664
+:672
 ! procedure xlight(var f: text; e: integer); external;
 z 0 0 graphics.xbold@p_i
-:665
+:673
 ! overload procedure xlight(e: integer); external;
 z 0 0 graphics.xlight@p_fc_i
-:666
+:674
 !
 ! begin
 z 0 0 graphics.xlight@p_i
 l graphics.3
-:667
-:668
-:668
-        mst     0 l graphics.460 l graphics.461 ! Mark(frame) stack
+:675
+:676
+:676
+        mst     0 l graphics.462 l graphics.463 ! Mark(frame) stack
 ! end.
-:669
+:677
         retp    0                       ! Return from procedure/function(t)
-l graphics.460=0
-l graphics.461=0
-l graphics.4
-        mst     0 l graphics.463 l graphics.464 ! Mark(frame) stack
-        retp    0                       ! Return from procedure/function(t)
+l graphics.462=0
 l graphics.463=0
-l graphics.464=0
+l graphics.4
+        mst     0 l graphics.465 l graphics.466 ! Mark(frame) stack
+        retp    0                       ! Return from procedure/function(t)
+l graphics.465=0
+l graphics.466=0
 l graphics.5
 g 89
 e m

@@ -1308,19 +1308,31 @@ end;
   type list for an alias }
 procedure oparlist(named: boolean);
 
-var k: integer;
+var k, ic: integer;
 
 begin
 
    { the static link leads: the frame base of the caller }
    if named then os('(ptr nest %sl') else os('(ptr');
+   ic := 0; { integer words so far }
    for k := 1 to fnparn do begin
 
       os(', ');
       case fnparc[k] of
-         pcint:  begin os('i64'); if named then begin os(' %p'); oi(k) end end;
+         pcint:  begin os('i64'); if named then begin os(' %p'); oi(k) end;
+                       ic := ic+1 end;
          pcreal: begin os('double'); if named then begin os(' %p'); oi(k) end end;
          pcpair: begin
+            { a fat pointer is never split between the last integer
+              register and the stack: with one register left the pair goes
+              to the stack whole and the register is left unused, as the
+              AMD64 generator and the library wrappers have it (their
+              r9pad). A dead word takes the register. }
+            if ic = 5 then begin
+               os('i64'); if named then begin os(' %pad'); oi(k) end;
+               os(', '); ic := ic+1
+            end;
+            ic := ic+2;
             os('i64');
             if named then begin os(' %p'); oi(k); os('a') end;
             os(', i64');
@@ -2433,11 +2445,34 @@ override procedure assemble;
       end
    end;
 
-   { write the argument list of a call from a parameter list, in declaration
-     order (the definitions assign slots in the same order) }
-   procedure oargs(pp: expptr; first: boolean);
+   { the integer words an argument takes: two for a fat pointer, one for a
+     word, none for a real passed as one }
+   function argwords(pp: expptr): integer;
    begin
-      while pp <> nil do begin oarg(pp, first); pp := pp^.next end
+      if instab[pp^.op].insr = 2 then argwords := 2
+      else if pp^.t1a <> 0 then argwords := 1
+      else if isfltres(pp) then argwords := 0
+      else argwords := 1
+   end;
+
+   { write the argument list of a call from a parameter list, in declaration
+     order (the definitions assign slots in the same order). With pad, a fat
+     pointer that would be split between the last integer register and the
+     stack is preceded by a dead word, which takes the register (see
+     oparlist): the calls of routines, as opposed to those of the runtime,
+     whose routines are C's own. }
+   procedure oargs(pp: expptr; first, pad: boolean);
+   var ic: integer;
+   begin
+      ic := 0;
+      while pp <> nil do begin
+         if pad and (argwords(pp) = 2) and (ic = 5) then begin
+            if not first then os(', ');
+            first := false; os('i64 0'); ic := ic+1
+         end;
+         ic := ic+argwords(pp);
+         oarg(pp, first); pp := pp^.next
+      end
    end;
 
    procedure otype(pp: expptr; var first: boolean);
@@ -2449,10 +2484,19 @@ override procedure assemble;
       else oty(pp)
    end;
 
-   { the type list of a parameter list, for a declaration }
-   procedure otypes(pp: expptr; first: boolean);
+   { the type list of a parameter list, for a declaration; pad as oargs }
+   procedure otypes(pp: expptr; first, pad: boolean);
+   var ic: integer;
    begin
-      while pp <> nil do begin otype(pp, first); pp := pp^.next end
+      ic := 0;
+      while pp <> nil do begin
+         if pad and (argwords(pp) = 2) and (ic = 5) then begin
+            if not first then os(', ');
+            first := false; os('i64'); ic := ic+1
+         end;
+         ic := ic+argwords(pp);
+         otype(pp, first); pp := pp^.next
+      end
    end;
 
    { generate the parameters of a call, left to right }
@@ -2554,7 +2598,7 @@ override procedure assemble;
          orettyp(ep^.rc, ep^.op = 12);
          rt := lbstr; ll := 0;
          os('(ptr nest');
-         otypes(ep^.pl, false);
+         otypes(ep^.pl, false, true);
          oc(')');
          tmps := lbstr; declfn(nm^, rt^, tmps^); ll := 0
       end;
@@ -2566,7 +2610,7 @@ override procedure assemble;
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 12);
       os(' @'); oq(nm^); os('(ptr nest '); ov(fr);
-      oargs(ep^.pl, false); oc(')'); ol;
+      oargs(ep^.pl, false, true); oc(')'); ol;
       if ep^.op = 246{cuf} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
          oins; ov(ep^.r1a); os(' = ptrtoint ptr '); ov(sfr); os(' to i64'); ol
@@ -2602,7 +2646,7 @@ override procedure assemble;
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 113);
       oc(' '); ov(f); os('(ptr nest '); ov(fr);
-      oargs(ep^.pl, false); oc(')'); ol;
+      oargs(ep^.pl, false, true); oc(')'); ol;
       if ep^.op = 247{cif} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
          oins; ov(ep^.r1a); os(' = ptrtoint ptr '); ov(sfr); os(' to i64'); ol
@@ -2633,7 +2677,7 @@ override procedure assemble;
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 27);
       oc(' '); ov(f); os('(ptr nest '); ov(fr);
-      oargs(ep^.pl, false); oc(')'); ol;
+      oargs(ep^.pl, false, true); oc(')'); ol;
       if ep^.op = 249{cvf} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
          oins; ov(ep^.r1a); os(' = ptrtoint ptr '); ov(sfr); os(' to i64'); ol
@@ -2659,7 +2703,7 @@ override procedure assemble;
       ll := 0;
       if not r then os('void') else if isr then os('double') else os('i64');
       rt := lbstr; ll := 0;
-      oc('('); otypes(ep^.pl, true); oc(')');
+      oc('('); otypes(ep^.pl, true, false); oc(')');
       tmps := lbstr; nms := extract(nm, 1, n); declfn(nms^, rt^, tmps^); ll := 0;
       if r then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
@@ -2668,7 +2712,7 @@ override procedure assemble;
          if isr then os('double') else os('i64')
       end else begin oins; os('call void') end;
       os(' @'); oq(nms^); oc('(');
-      oargs(ep^.pl, true); oc(')'); ol;
+      oargs(ep^.pl, true, false); oc(')'); ol;
       if ep^.t2a = 1 then setdone(ep^.r1a);
       4:
    end;
