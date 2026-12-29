@@ -440,9 +440,12 @@ $(LIBS)/win64/services.a: $(PASCALP6)/amitk/windows/services.c \
 		-o $(BUILD)/win64/services_wrapper.o -c $(LIBS)/source/services_wrapper.c
 	$(WINCC) $(WINCFLAGS) $(WINSERVCPP) \
 		-o $(BUILD)/win64/services.o -c $(PASCALP6)/amitk/windows/services.c
+	$(WINCC) $(WINCFLAGS) $(WINSERVCPP) \
+		-o $(BUILD)/win64/services_config.o -c $(PASCALP6)/amitk/utils/config.c
 	rm -f $(LIBS)/win64/services.a
 	$(WINAR) rc $(LIBS)/win64/services.a $(BUILD)/win64/services_wrapper_asm.o \
 		$(BUILD)/win64/services_wrapper.o $(BUILD)/win64/services.o \
+		$(BUILD)/win64/services_config.o \
 		$(BUILD)/win64/services_support.o $(BUILD)/win64/support.o
 	mkdir -p $(WINCELL)/libs
 	cp $(LIBS)/win64/services.a $(WINCELL)/libs
@@ -750,9 +753,12 @@ $(LIBS)/arm64/services.a: $(AMI)/services.c \
 		-o $(BUILD)/arm64/services_wrapper.o -c $(LIBS)/source/services_wrapper.c
 	$(ARMCC) $(ARMCFLAGS) $(ARMSERVCPP) \
 		-o $(BUILD)/arm64/services.o -c $(AMI)/services.c
+	$(ARMCC) $(ARMCFLAGS) $(ARMSERVCPP) \
+		-o $(BUILD)/arm64/services_config.o -c $(PASCALP6)/amitk/utils/config.c
 	rm -f $(LIBS)/arm64/services.a
 	$(ARMAR) rc $(LIBS)/arm64/services.a $(BUILD)/arm64/services_wrapper_asm.o \
 		$(BUILD)/arm64/services_wrapper.o $(BUILD)/arm64/services.o \
+		$(BUILD)/arm64/services_config.o \
 		$(BUILD)/arm64/services_support.o $(BUILD)/arm64/support.o
 	mkdir -p $(ARMCELL)/libs
 	cp $(LIBS)/arm64/services.a $(ARMCELL)/libs
@@ -790,7 +796,7 @@ $(BUILD)/libs/support.o: $(LIBS)/source/support.c \
 #
 SERVCPP=$(CPPFLAGS64LE) -DSTDIO_BYPASS -I$(AMILIBC) -I$(AMIINC) -I$(LIBS)/source
 ifneq ($(AMITK),)
-$(LIBS)/services.a: $(AMI)/services.c \
+$(LIBS)/services.a: $(AMI)/services.c $(PASCALP6)/amitk/utils/config.c \
 	$(LIBS)/source/services_wrapper.asm \
 	$(LIBS)/source/services_wrapper.c \
 	$(LIBS)/source/services_support.c \
@@ -809,9 +815,12 @@ $(LIBS)/services.a: $(AMI)/services.c \
 		-o $(BUILD)/libs/services_wrapper.o -c $(LIBS)/source/services_wrapper.c
 	$(CC) $(CFLAGS) $(SERVCPP) \
 		-o $(BUILD)/libs/services.o -c $(AMI)/services.c
+	$(CC) $(CFLAGS) $(SERVCPP) \
+		-o $(BUILD)/libs/services_config.o -c $(PASCALP6)/amitk/utils/config.c
 	rm -f $(LIBS)/services.a
 	ar rc $(LIBS)/services.a $(BUILD)/libs/services_wrapper_asm.o \
 		$(BUILD)/libs/services_wrapper.o $(BUILD)/libs/services.o \
+		$(BUILD)/libs/services_config.o \
 		$(BUILD)/libs/services_support.o $(BUILD)/libs/support.o
 endif
 
@@ -958,7 +967,11 @@ endif
 # and network's connection files are bridged into the Pascaline runtime at
 # the descriptor level (network_support.c). Both archives bundle support.o
 # for the string conversions, which are stdio-free and safe in either world.
-# Sound bundles both synthesizer plugins (dump and fluidsynth). The static
+# Sound bundles both synthesizer plugins (dump and fluidsynth). Sound reads
+# its settings from the configuration file, so its archive also bundles
+# config and the services config needs (as terminal and graphics do), built
+# for the Ami stdio like services.a: a program that uses sound alone links
+# no services.a. The static
 # libasound and libfluidsynth are locally built and installed in
 # /usr/local/lib by tools/staticdeps/build.sh (the distribution carries only
 # their shared libraries); network's libssl/libcrypto ship with the
@@ -968,6 +981,7 @@ SNDNETCPP=$(CPPFLAGS64LE) -I$(AMIINC) -I$(LIBS)/source
 
 ifneq ($(AMITK),)
 $(LIBS)/sound.a: $(AMI)/sound.c $(AMI)/dumpsynthplug.c $(AMI)/fluidsynthplug.c \
+	$(AMI)/services.c $(PASCALP6)/amitk/utils/config.c \
 	$(LIBS)/source/sound_wrapper.asm \
 	$(LIBS)/source/sound_wrapper.c \
 	$(BUILD)/libs/support.o
@@ -985,10 +999,15 @@ $(LIBS)/sound.a: $(AMI)/sound.c $(AMI)/dumpsynthplug.c $(AMI)/fluidsynthplug.c \
 		-o $(BUILD)/libs/dumpsynthplug.o -c $(AMI)/dumpsynthplug.c
 	$(CC) $(CFLAGS) $(SNDNETCPP) \
 		-o $(BUILD)/libs/fluidsynthplug.o -c $(AMI)/fluidsynthplug.c
+	$(CC) $(CFLAGS) $(SERVCPP) \
+		-o $(BUILD)/libs/sound_services.o -c $(AMI)/services.c
+	$(CC) $(CFLAGS) $(SERVCPP) \
+		-o $(BUILD)/libs/sound_config.o -c $(PASCALP6)/amitk/utils/config.c
 	rm -f $(LIBS)/sound.a
 	ar rc $(LIBS)/sound.a $(BUILD)/libs/sound_wrapper_asm.o \
 		$(BUILD)/libs/sound_wrapper.o $(BUILD)/libs/sound.o \
 		$(BUILD)/libs/dumpsynthplug.o $(BUILD)/libs/fluidsynthplug.o \
+		$(BUILD)/libs/sound_services.o $(BUILD)/libs/sound_config.o \
 		$(BUILD)/libs/support.o
 
 $(LIBS)/network.a: $(AMI)/network.c \
