@@ -958,7 +958,7 @@ endif
 # Test support, for the library tests
 #
 # What the screen tests of the libraries link beside the library under test
-# (see bin/libregress), each an Ami test module with a Pascaline interface.
+# (see bin/testscreenprog), each an Ami test module with a Pascaline interface.
 # They are linked with the test programs only, and so live with them: the
 # sources are in libs/tests/support, and the archives and the copies of the
 # interfaces pc finds beside a test are in libs/tests.

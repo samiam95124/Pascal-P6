@@ -7,7 +7,7 @@
 * as the display shows it, frame and all, and appends it as a PNG to a file.  *
 * The file of an automatic run of a test is its listing, a stream of          *
 * pictures, one a frame, which the regression compares against a standard     *
-* (see bin/libregress) and bin/testviewer shows.                              *
+* (see bin/testscreenprog) and bin/testviewer shows.                          *
 *                                                                             *
 ******************************************************************************}
 

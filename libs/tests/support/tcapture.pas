@@ -7,7 +7,7 @@
 * the screens of an automatic run. The screen of a terminal program belongs   *
 * to the terminal, so the capture is characters: at each capture the          *
 * terminal is asked to print its screen, and the pages it prints are the      *
-* listing the test is judged on. See bin/libregress.                          *
+* listing the test is judged on. See bin/testscreenprog.                      *
 *                                                                             *
 * This is not part of the libraries: it is linked with the test programs      *
 * only.                                                                       *
