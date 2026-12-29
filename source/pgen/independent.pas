@@ -1994,7 +1994,6 @@ procedure generate; (*generate segment of code*)
        vt: vartabty;
        vi, vl: integer;
        ts: alfa;
-       fl: integer;
        os: optstr;
        oi: 1..maxopt;
        ti: 1..maxtmp;

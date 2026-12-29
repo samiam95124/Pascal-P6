@@ -646,14 +646,21 @@ end;
         for i, sym in enumerate(self.syms, start=1):
             body += self.gencase(i, sym)
         ints = ', '.join('a%d' % i for i in range(1, self.maxint+1))
-        rels = ', '.join('r%d' % i for i in range(1, self.maxrel+1))
+        # The scratch locals below serve whichever cases need them, and a
+        # module's cases may need none of a kind (sound takes no files or
+        # sets, for instance). Only the ones the generated cases use are
+        # declared, so the executor compiles without unreferenced warnings.
+        used = set(re.findall(r'[A-Za-z_][A-Za-z0-9_]*', '\n'.join(body)))
+        def decl(names, fmt):
+            names = [n for n in names if n in used]
+            return [fmt % ', '.join(names)] if names else []
         head = ['procedure %s(routine: integer; var params: integer);' % procname,
-                '', 'var %s, rv: integer;' % ints,
-                '    %s: real;' % rels,
-                '    %s: str;' % ', '.join(['s'] + ['s%d' % i for i in range(2, self.maxstr+1)]),
-                '    ad, ad2:  address;',
-                '    fn:       fileno;',
-                '    st:       settype;']
+                '', 'var %s, rv: integer;' % ints]
+        head += decl(['r%d' % i for i in range(1, self.maxrel+1)], '    %s: real;')
+        head += ['    %s: str;' % ', '.join(['s'] + ['s%d' % i for i in range(2, self.maxstr+1)])]
+        head += decl(['ad', 'ad2'], '    %s:  address;')
+        head += decl(['fn'], '    %s:       fileno;')
+        head += decl(['st'], '    %s:       settype;')
         if self.evcodes:
             head.append('    er:       %s.evtrec;' % self.module)
         if self.usesbyte:

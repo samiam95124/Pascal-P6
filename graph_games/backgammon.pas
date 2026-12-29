@@ -899,7 +899,7 @@ end;
 { record positions and start animation for a move about to happen.
   Call BEFORE the board update, then do the board update after this. }
 
-procedure animatemove(src, dest, player: integer; frombar, bearoff: boolean);
+procedure animatemove(src, dest, player: integer; bearoff: boolean);
 
 var sx, sy, dx, dy: integer;
 
@@ -1002,7 +1002,7 @@ begin
    end;
 
    { start animation BEFORE changing board state }
-   animatemove(srcpt, dest, player, frombar, bearoff);
+   animatemove(srcpt, dest, player, bearoff);
 
    { now execute the actual move }
    domove := domoveinternal(src, dv, player, frombar)
@@ -1011,7 +1011,7 @@ end;
 
 { undo a move (for AI search) }
 
-procedure undomove(src, dest, dv, player: integer; frombar, washit: boolean;
+procedure undomove(src, dest, player: integer; frombar, washit: boolean;
                    dieidx: integer);
 
 begin

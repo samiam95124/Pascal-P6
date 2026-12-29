@@ -38,16 +38,19 @@ end;
 
 function regl(r: reg): integer;
 begin
+   refer(r); { the LLVM target has one virtual register }
    regl := 4
 end;
 
 function bregl(r: reg): integer;
 begin
+   refer(r); { the LLVM target has one virtual register }
    bregl := 4
 end;
 
 procedure wrtregs(var f: text; rs: regset; sep: boolean);
 begin
+   refer(sep); { one register: nothing to separate }
    if rgvirt in rs then write(f, 'virt')
 end;
 

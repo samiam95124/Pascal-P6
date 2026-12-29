@@ -1747,6 +1747,7 @@ override procedure emitline(x: integer; pend: boolean);
 
 begin
 
+   refer(pend); { a line is a comment here, with nothing to hold pending }
    if fnopen or instrip then begin os('  ; line '); oi(x); ol end
 
 end;
@@ -1755,6 +1756,7 @@ override procedure emitfile(view srcfil, n, e: string);
 
 begin
 
+   refer(n, e); { the IR names the whole source file }
    writeln(prr, 'source_filename = "', srcfil:*, '"');
    writeln(prr)
 
@@ -1858,7 +1860,7 @@ end;
 
 override procedure emitcst;
 
-var cp: cstptr; i: integer; sb: pstring;
+var cp: cstptr; i: integer;
     r: record case boolean of
          true:  (s: settype);
          false: (b: packed array [1..setsize] of byte)
@@ -1905,7 +1907,7 @@ end;
 { serialize a constant table into bytes }
 procedure wrttab(cp: cstptr);
 
-var ad, i, v, k: integer;
+var ad, i, k: integer;
 
 procedure align(a: integer);
 begin
@@ -2153,9 +2155,6 @@ override procedure assemble;
    procedure getadr(var a: address);
    var i: integer;
    begin getint(i); a := i end;
-
-   procedure parp;
-   begin getlvl(p) end;
 
    procedure parq;
    begin getadr(q) end;
@@ -2436,7 +2435,7 @@ override procedure assemble;
 
    { write the argument list of a call from a parameter list, in declaration
      order (the definitions assign slots in the same order) }
-   procedure oargs(pp: expptr; first: boolean; pascal: boolean);
+   procedure oargs(pp: expptr; first: boolean);
    begin
       while pp <> nil do begin oarg(pp, first); pp := pp^.next end
    end;
@@ -2451,7 +2450,7 @@ override procedure assemble;
    end;
 
    { the type list of a parameter list, for a declaration }
-   procedure otypes(pp: expptr; first: boolean; pascal: boolean);
+   procedure otypes(pp: expptr; first: boolean);
    begin
       while pp <> nil do begin otype(pp, first); pp := pp^.next end
    end;
@@ -2555,7 +2554,7 @@ override procedure assemble;
          orettyp(ep^.rc, ep^.op = 12);
          rt := lbstr; ll := 0;
          os('(ptr nest');
-         otypes(ep^.pl, false, not cfn);
+         otypes(ep^.pl, false);
          oc(')');
          tmps := lbstr; declfn(nm^, rt^, tmps^); ll := 0
       end;
@@ -2567,7 +2566,7 @@ override procedure assemble;
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 12);
       os(' @'); oq(nm^); os('(ptr nest '); ov(fr);
-      oargs(ep^.pl, false, not cfn); oc(')'); ol;
+      oargs(ep^.pl, false); oc(')'); ol;
       if ep^.op = 246{cuf} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
          oins; ov(ep^.r1a); os(' = ptrtoint ptr '); ov(sfr); os(' to i64'); ol
@@ -2603,7 +2602,7 @@ override procedure assemble;
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 113);
       oc(' '); ov(f); os('(ptr nest '); ov(fr);
-      oargs(ep^.pl, false, true); oc(')'); ol;
+      oargs(ep^.pl, false); oc(')'); ol;
       if ep^.op = 247{cif} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
          oins; ov(ep^.r1a); os(' = ptrtoint ptr '); ov(sfr); os(' to i64'); ol
@@ -2634,7 +2633,7 @@ override procedure assemble;
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 27);
       oc(' '); ov(f); os('(ptr nest '); ov(fr);
-      oargs(ep^.pl, false, true); oc(')'); ol;
+      oargs(ep^.pl, false); oc(')'); ol;
       if ep^.op = 249{cvf} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
          oins; ov(ep^.r1a); os(' = ptrtoint ptr '); ov(sfr); os(' to i64'); ol
@@ -2660,7 +2659,7 @@ override procedure assemble;
       ll := 0;
       if not r then os('void') else if isr then os('double') else os('i64');
       rt := lbstr; ll := 0;
-      oc('('); otypes(ep^.pl, true, false); oc(')');
+      oc('('); otypes(ep^.pl, true); oc(')');
       tmps := lbstr; nms := extract(nm, 1, n); declfn(nms^, rt^, tmps^); ll := 0;
       if r then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
@@ -2669,7 +2668,7 @@ override procedure assemble;
          if isr then os('double') else os('i64')
       end else begin oins; os('call void') end;
       os(' @'); oq(nms^); oc('(');
-      oargs(ep^.pl, true, false); oc(')'); ol;
+      oargs(ep^.pl, true); oc(')'); ol;
       if ep^.t2a = 1 then setdone(ep^.r1a);
       4:
    end;
@@ -2708,7 +2707,7 @@ override procedure assemble;
    end;
 
    procedure genexp(ep: expptr);
-   var ep2: expptr; v, t, a, b, c, d, n: integer; lf, lc: pstring;
+   var ep2: expptr; v, t, a, b, c, d, n: integer;
    begin
       if ep <> nil then begin
          genexp(ep^.al);

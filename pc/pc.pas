@@ -2204,15 +2204,12 @@ procedure dolink;
 var p, n, e: filnam;  { path components }
     fns:     filnam;  { save for name }
     fnc:     filnam;  { name of cmach.c }
-    fpc:     filnam;  { path of cmach.c }
     fni:     filnam;  { name of intermediate }
     cmdbuf:  linbuf;  { command buffer }
     i:       lininx;  { index for that }
     main:    filnam;  { name for main module }
     psystem: filnam;  { name for psystem module }
     widgets: filnam;  { name for the widgets module }
-    amilibc: filnam;  { path of the Ami libc includes }
-    amiinc:  filnam;  { path of the Ami includes }
     servarch: filnam; { services archive (package externals) }
     sndarch: filnam;  { sound archive (package externals) }
     netarch: filnam;  { network archive (package externals) }

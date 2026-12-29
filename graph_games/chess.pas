@@ -20,8 +20,6 @@ uses graphics,
      services,
      strings;
 
-label 99; { terminate }
-
 const
 
 
@@ -1560,8 +1558,6 @@ begin
       end else if er.etype = etmenus then do_menu(er)
 
    until er.etype = etterm;
-
-   99: { terminate }
 
    closesynthout(synth_out)
 
