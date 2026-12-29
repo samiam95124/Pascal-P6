@@ -26,6 +26,18 @@
 # manually generated and not to be erased, and .s files are assembly files that
 # were generated and can be erased.
 #
+# The C compiler for the running host's products (psystem, main, the Ami
+# libraries and the interpreters) is clang, the compiler the LLVM target
+# already needs. COMPILER selects gcc instead:
+#
+#     make COMPILER=gcc
+#
+# It can also be set in the environment, which is how to select it for a
+# whole bin/build, since that runs make more than once: COMPILER=gcc build.
+# A host with no clang on its path (configure treats clang as optional)
+# builds with gcc without being told. The cross toolchains (win64, arm64)
+# are not affected.
+#
 ################################################################################
 
 #
@@ -102,8 +114,22 @@ else
     HOSTTARGET=all
 endif
 
+#
+# The host C compiler: clang, or gcc with COMPILER=gcc or where there is no
+# clang. The two take the same flags; -static-libgcc and -static-libstdc++
+# only mean anything to a link, and clang (unlike gcc) warns of them on each
+# compile, which -Qunused-arguments silences.
+#
+COMPILER?=$(if $(shell command -v clang 2>/dev/null),clang,gcc)
+ifeq ($(COMPILER),gcc)
 CC=gcc
 CFLAGS=-static-libgcc -static-libstdc++ -g3 -DWRDSIZ64
+else ifeq ($(COMPILER),clang)
+CC=clang
+CFLAGS=-static-libgcc -static-libstdc++ -g3 -DWRDSIZ64 -Qunused-arguments
+else
+$(error COMPILER must be gcc or clang, not "$(COMPILER)")
+endif
 
 #
 # Windows x64 toolchain. On a Windows host the native gcc is used; on any
@@ -1091,7 +1117,7 @@ CMACHSYNTH=-Wl,-u,getparamfluid -Wl,-u,getparamdump
 # static archives with the dependency set this host's OpenSSL needs (or, with
 # a warning, the shared libraries if the static link cannot be made). It is
 # expanded where used, so only the linux links run it.
-SSLLIBS=$(shell $(PASCALP6)/tools/openssllink.sh)
+SSLLIBS=$(shell CC=$(CC) $(PASCALP6)/tools/openssllink.sh)
 CMACHEXTLIBS=$(CMACHSYNTH) $(LIBS)/services.a $(LIBS)/sound.a $(LIBS)/network.a $(PSYSTEM_STDIO) \
 	$(SSLLIBS) -Wl,--whole-archive -lasound -Wl,--no-whole-archive -L/usr/local/lib -lfluidsynth -lglib-2.0 -lpcre2-8 -lstdc++ -lpthread -ldl -lm
 

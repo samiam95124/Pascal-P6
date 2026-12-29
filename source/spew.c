@@ -614,7 +614,7 @@ the top error case in a compilable file.
 
 *******************************************************************************/
 
-void main(/* Input argument count */ int argc,
+int main(/* Input argument count */ int argc,
           /* Input argument array */ char *argv[])
 
 {
@@ -840,5 +840,7 @@ void main(/* Input argument count */ int argc,
     }
 
     printf("Function complete\n");
+
+    return 0;
 
 }
