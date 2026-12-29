@@ -2868,9 +2868,6 @@ end;
 
 procedure regfil(fp: filept); { file head }
 
-var p, n, e: filnam; { path components }
-    fn:      filnam; { product file name }
-
 begin
 
    { check both .obj and .sym files exist }
@@ -2891,22 +2888,21 @@ begin
       if fp^.obje <> nil then
          if not (fpint or fpmach or fcmach or fpack) then begin
 
-         { the object must match the target format and machine }
-         services.brknam(fp^.name, p, n, e);
-         services.maknam(fn, p, n, 'o');
-         if objtgt(fn) <> tgtcode then fp^.rebld := true;
+         { the object must match the target format and machine. The object is
+           the one this build links, which is in the build path when one is
+           set, not beside the source: an object left beside the source by
+           another build says nothing about the one in the build path. }
+         if objtgt(fp^.obje^.name) <> tgtcode then fp^.rebld := true;
          { an LLVM built object and a pgen built one do not interoperate
            (frame layout, call conventions), so the object must come from the
            selected code generator }
-         if llvmobj(fn) <> fllvm then fp^.rebld := true
+         if llvmobj(fp^.obje^.name) <> fllvm then fp^.rebld := true
 
       end;
       if fp^.inte <> nil then begin
 
          { the intermediate must match the target calling convention }
-         services.brknam(fp^.name, p, n, e);
-         services.maknam(fn, p, n, 'p6');
-         if p6conv(fn) <> cnvcode then fp^.rebld := true
+         if p6conv(fp^.inte^.name) <> cnvcode then fp^.rebld := true
 
       end
 
