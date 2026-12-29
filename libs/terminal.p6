@@ -73,188 +73,192 @@ l terminal.6=0
 :28
 :29
 !
-!    { events }
+!    { events. The order is that of ami_evtcod in terminal.h: the code passes
+!      between the two unconverted. }
 !    evtcod = (etchar,    { ANSI character returned }
 :30
 :31
 :32
-!              etup,      { cursor up one line }
 :33
-!              etdown,    { down one line }
+!              etup,      { cursor up one line }
 :34
-!              etleft,    { left one character }
+!              etdown,    { down one line }
 :35
-!              etright,   { right one character }
+!              etleft,    { left one character }
 :36
-!              etleftw,   { left one word }
+!              etright,   { right one character }
 :37
-!              etrightw,  { right one word }
+!              etleftw,   { left one word }
 :38
-!              ethome,    { home of document }
+!              etrightw,  { right one word }
 :39
-!              ethomes,   { home of screen }
+!              ethome,    { home of document }
 :40
-!              ethomel,   { home of line }
+!              ethomes,   { home of screen }
 :41
-!              etend,     { end of document }
+!              ethomel,   { home of line }
 :42
-!              etends,    { end of screen }
+!              etend,     { end of document }
 :43
-!              etendl,    { end of line }
+!              etends,    { end of screen }
 :44
-!              etscrl,    { scroll left one character }
+!              etendl,    { end of line }
 :45
-!              etscrr,    { scroll right one character }
+!              etscrl,    { scroll left one character }
 :46
-!              etscru,    { scroll up one line }
+!              etscrr,    { scroll right one character }
 :47
-!              etscrd,    { scroll down one line }
+!              etscru,    { scroll up one line }
 :48
-!              etpagd,    { page down }
+!              etscrd,    { scroll down one line }
 :49
-!              etpagu,    { page up }
+!              etpagd,    { page down }
 :50
-!              ettab,     { tab }
+!              etpagu,    { page up }
 :51
-!              etenter,   { enter line }
+!              ettab,     { tab }
 :52
-!              etinsert,  { insert block }
+!              etenter,   { enter line }
 :53
-!              etinsertl, { insert line }
+!              etinsert,  { insert block }
 :54
-!              etinsertt, { insert toggle }
+!              etinsertl, { insert line }
 :55
-!              etdel,     { delete block }
+!              etinsertt, { insert toggle }
 :56
-!              etdell,    { delete line }
+!              etdel,     { delete block }
 :57
-!              etdelcf,   { delete character forward }
+!              etdell,    { delete line }
 :58
-!              etdelcb,   { delete character backward }
+!              etdelcf,   { delete character forward }
 :59
-!              etcopy,    { copy block }
+!              etdelcb,   { delete character backward }
 :60
-!              etcopyl,   { copy line }
+!              etcopy,    { copy block }
 :61
-!              etcan,     { cancel current operation }
+!              etcopyl,   { copy line }
 :62
-!              etstop,    { stop current operation }
+!              etcan,     { cancel current operation }
 :63
-!              etcont,    { continue current operation }
+!              etstop,    { stop current operation }
 :64
-!              etprint,   { print document }
+!              etcont,    { continue current operation }
 :65
-!              etprintb,  { print block }
+!              etprint,   { print document }
 :66
-!              etprints,  { print screen }
+!              etprintb,  { print block }
 :67
-!              etfun,     { function key }
+!              etprints,  { print screen }
 :68
-!              etmenu,    { display menu }
+!              etfun,     { function key }
 :69
-!              etmouba,   { mouse button assertion }
+!              etmenu,    { display menu }
 :70
-!              etmoubd,   { mouse button deassertion }
+!              etmouba,   { mouse button assertion }
 :71
-!              etmoumov,  { mouse move }
+!              etmoubd,   { mouse button deassertion }
 :72
-!              ettim,     { timer matures }
+!              etmoumov,  { mouse move }
 :73
-!              etjoyba,   { joystick button assertion }
+!              ettim,     { timer matures }
 :74
-!              etjoybd,   { joystick button deassertion }
+!              etjoyba,   { joystick button assertion }
 :75
-!              etjoymov,  { joystick move }
+!              etjoybd,   { joystick button deassertion }
 :76
-!              etresize,  { window was resized }
+!              etjoymov,  { joystick move }
 :77
-!              etfocus,   { window has focus }
+!              etresize,  { window was resized }
 :78
-!              etnofocus, { window lost focus }
+!              etfocus,   { window has focus }
 :79
-!              ethover,   { window being hovered }
+!              etnofocus, { window lost focus }
 :80
-!              etnohover, { window stopped being hovered }
+!              ethover,   { window being hovered }
 :81
-!              etterm,    { terminate program }
+!              etnohover, { window stopped being hovered }
 :82
-!              etframe,   { frame sync }
+!              etterm,    { terminate program }
 :83
-!              etredraw,  { window redraw }
+!              etframe,   { frame sync }
 :84
-!              etmin,     { window minimized }
+!              etmoumovg, { mouse move, graphical coordinates (not sent) }
 :85
-!              etmax,     { window maximized }
+!              etredraw,  { window redraw }
 :86
-!              etnorm,    { window normalized }
+!              etmin,     { window minimized }
 :87
-!              etmenus);  { menu item selected }
+!              etmax,     { window maximized }
 :88
+!              etnorm,    { window normalized }
+:89
+!              etmenus);  { menu item selected }
+:90
 !
 !    { event record }
 !    evtptr = ^evtrec;
-:89
-:90
 :91
-!    evtrec = record
 :92
+:93
+!    evtrec = record
+:94
 !
 !       winid:   integer; { identifier of window for event }
-:93
-:94
-!       handled: boolean; { event was handled }
 :95
-!       case etype: evtcod of { event type }
 :96
+!       handled: boolean; { event was handled }
+:97
+!       case etype: evtcod of { event type }
+:98
 !
 !          { events that carry parameter data }
 !          etchar:   (echar: char);                  { ANSI character returned }
-:97
-:98
 :99
-!          ettim:    (timnum: integer);              { timer handle that matured }
 :100
-!          etmoumov: (mmoun, moupx, moupy: integer); { mouse number and movement }
 :101
-!          etmouba:  (amoun, amoubn: integer);       { mouse and button asserted }
+!          ettim:    (timnum: integer);              { timer handle that matured }
 :102
-!          etmoubd:  (dmoun, dmoubn: integer);       { mouse and button deasserted }
+!          etmoumov: (mmoun, moupx, moupy: integer); { mouse number and movement }
 :103
-!          etjoyba:  (ajoyn, ajoybn: integer);       { joystick and button asserted }
+!          etmouba:  (amoun, amoubn: integer);       { mouse and button asserted }
 :104
-!          etjoybd:  (djoyn, djoybn: integer);       { joystick and button deasserted }
+!          etmoubd:  (dmoun, dmoubn: integer);       { mouse and button deasserted }
 :105
-!          etjoymov: (mjoyn, joypx, joypy, joypz,    { joystick and coordinates }
+!          etjoyba:  (ajoyn, ajoybn: integer);       { joystick and button asserted }
 :106
-!                     joyp4, joyp5, joyp6: integer);
+!          etjoybd:  (djoyn, djoybn: integer);       { joystick and button deasserted }
 :107
-!          etfun:    (fkey: integer);                { function key number }
+!          etjoymov: (mjoyn, joypx, joypy, joypz,    { joystick and coordinates }
 :108
-!          etresize: (rszx, rszy: integer);          { new window size }
+!                     joyp4, joyp5, joyp6: integer);
 :109
-!          etmenus:  (menuid: integer);              { menu item selected }
+!          etfun:    (fkey: integer);                { function key number }
 :110
+!          etresize: (rszx, rszy: integer);          { new window size }
+:111
+!          etmenus:  (menuid: integer);              { menu item selected }
+:112
 !
 !          { events without parameter data carry no fields }
 !          etup, etdown, etleft, etright, etleftw, etrightw, ethome, ethomes,
-:111
-:112
 :113
-!          ethomel, etend, etends, etendl, etscrl, etscrr, etscru, etscrd, etpagd,
 :114
-!          etpagu, ettab, etenter, etinsert, etinsertl, etinsertt, etdel, etdell,
 :115
-!          etdelcf, etdelcb, etcopy, etcopyl, etcan, etstop, etcont, etprint,
+!          ethomel, etend, etends, etendl, etscrl, etscrr, etscru, etscrd, etpagd,
 :116
-!          etprintb, etprints, etmenu, etfocus, etnofocus, ethover, etnohover,
+!          etpagu, ettab, etenter, etinsert, etinsertl, etinsertt, etdel, etdell,
 :117
-!          etterm, etframe, etredraw, etmin, etmax, etnorm: ()
+!          etdelcf, etdelcb, etcopy, etcopyl, etcan, etstop, etcont, etprint,
 :118
+!          etprintb, etprints, etmenu, etfocus, etnofocus, ethover, etnohover,
+:119
+!          etterm, etframe, etmoumovg, etredraw, etmin, etmax, etnorm: ()
+:120
 !
 !    end;
-v       l terminal.7 57 1 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 9 12 4 5 3 2 6 7 8 10 12 12 12 12 12 12 12 12 12 12 11
-:119
-:120
+v       l terminal.7 58 1 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 9 12 4 5 3 2 6 7 8 10 12 12 12 12 12 12 12 12 12 12 12 11
+:121
+:122
 !
 ! {
 !  * Routines at this level. Each screen routine has an explicit file form
@@ -262,301 +266,301 @@ v       l terminal.7 57 1 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 12 
 !  * (or, for event, the standard input).
 ! }
 ! procedure cursor(var f: text; x, y: integer); external;
-:121
-:122
 :123
 :124
 :125
 :126
 :127
+:128
+:129
 ! overload procedure cursor(x, y: integer); external;
 z 0 0 terminal.cursor@p_fc_i_i
-:128
+:130
 ! function maxx(var f: text): integer; external;
 z 0 0 terminal.cursor@p_i_i
-:129
+:131
 ! overload function maxx: integer; external;
 z 0 0 terminal.maxx@f_fc
-:130
+:132
 ! function maxy(var f: text): integer; external;
 z 0 0 terminal.maxx@f
-:131
+:133
 ! overload function maxy: integer; external;
 z 0 0 terminal.maxy@f_fc
-:132
+:134
 ! procedure home(var f: text); external;
 z 0 0 terminal.maxy@f
-:133
+:135
 ! overload procedure home; external;
 z 0 0 terminal.home@p_fc
-:134
+:136
 ! procedure del(var f: text); external;
 z 0 0 terminal.home@p
-:135
+:137
 ! overload procedure del; external;
 z 0 0 terminal.del@p_fc
-:136
+:138
 ! procedure up(var f: text); external;
 z 0 0 terminal.del@p
-:137
+:139
 ! overload procedure up; external;
 z 0 0 terminal.up@p_fc
-:138
+:140
 ! procedure down(var f: text); external;
 z 0 0 terminal.up@p
-:139
+:141
 ! overload procedure down; external;
 z 0 0 terminal.down@p_fc
-:140
+:142
 ! procedure left(var f: text); external;
 z 0 0 terminal.down@p
-:141
+:143
 ! overload procedure left; external;
 z 0 0 terminal.left@p_fc
-:142
+:144
 ! procedure right(var f: text); external;
 z 0 0 terminal.left@p
-:143
+:145
 ! overload procedure right; external;
 z 0 0 terminal.right@p_fc
-:144
+:146
 ! procedure blink(var f: text; e: boolean); external;
 z 0 0 terminal.right@p
-:145
+:147
 ! overload procedure blink(e: boolean); external;
 z 0 0 terminal.blink@p_fc_b
-:146
+:148
 ! procedure reverse(var f: text; e: boolean); external;
 z 0 0 terminal.blink@p_b
-:147
+:149
 ! overload procedure reverse(e: boolean); external;
 z 0 0 terminal.reverse@p_fc_b
-:148
+:150
 ! procedure underline(var f: text; e: boolean); external;
 z 0 0 terminal.reverse@p_b
-:149
+:151
 ! overload procedure underline(e: boolean); external;
 z 0 0 terminal.underline@p_fc_b
-:150
+:152
 ! procedure superscript(var f: text; e: boolean); external;
 z 0 0 terminal.underline@p_b
-:151
+:153
 ! overload procedure superscript(e: boolean); external;
 z 0 0 terminal.superscript@p_fc_b
-:152
+:154
 ! procedure subscript(var f: text; e: boolean); external;
 z 0 0 terminal.superscript@p_b
-:153
+:155
 ! overload procedure subscript(e: boolean); external;
 z 0 0 terminal.subscript@p_fc_b
-:154
+:156
 ! procedure italic(var f: text; e: boolean); external;
 z 0 0 terminal.subscript@p_b
-:155
+:157
 ! overload procedure italic(e: boolean); external;
 z 0 0 terminal.italic@p_fc_b
-:156
+:158
 ! procedure bold(var f: text; e: boolean); external;
 z 0 0 terminal.italic@p_b
-:157
+:159
 ! overload procedure bold(e: boolean); external;
 z 0 0 terminal.bold@p_fc_b
-:158
+:160
 ! procedure strikeout(var f: text; e: boolean); external;
 z 0 0 terminal.bold@p_b
-:159
+:161
 ! overload procedure strikeout(e: boolean); external;
 z 0 0 terminal.strikeout@p_fc_b
-:160
+:162
 ! procedure standout(var f: text; e: boolean); external;
 z 0 0 terminal.strikeout@p_b
-:161
+:163
 ! overload procedure standout(e: boolean); external;
 z 0 0 terminal.standout@p_fc_b
-:162
+:164
 ! procedure fcolor(var f: text; c: color); external;
 z 0 0 terminal.standout@p_b
-:163
+:165
 ! overload procedure fcolor(c: color); external;
 z 0 0 terminal.fcolor@p_fc_x(black,white,red,green,blue,cyan,yellow,magenta)
-:164
+:166
 ! procedure bcolor(var f: text; c: color); external;
 z 0 0 terminal.fcolor@p_x(black,white,red,green,blue,cyan,yellow,magenta)
-:165
+:167
 ! overload procedure bcolor(c: color); external;
 z 0 0 terminal.bcolor@p_fc_x(black,white,red,green,blue,cyan,yellow,magenta)
-:166
+:168
 ! procedure auto(var f: text; e: boolean); external;
 z 0 0 terminal.bcolor@p_x(black,white,red,green,blue,cyan,yellow,magenta)
-:167
+:169
 ! overload procedure auto(e: boolean); external;
 z 0 0 terminal.auto@p_fc_b
-:168
+:170
 ! procedure curvis(var f: text; e: boolean); external;
 z 0 0 terminal.auto@p_b
-:169
+:171
 ! overload procedure curvis(e: boolean); external;
 z 0 0 terminal.curvis@p_fc_b
-:170
+:172
 ! procedure scroll(var f: text; x, y: integer); external;
 z 0 0 terminal.curvis@p_b
-:171
+:173
 ! overload procedure scroll(x, y: integer); external;
 z 0 0 terminal.scroll@p_fc_i_i
-:172
+:174
 ! function curx(var f: text): integer; external;
 z 0 0 terminal.scroll@p_i_i
-:173
+:175
 ! overload function curx: integer; external;
 z 0 0 terminal.curx@f_fc
-:174
+:176
 ! function cury(var f: text): integer; external;
 z 0 0 terminal.curx@f
-:175
+:177
 ! overload function cury: integer; external;
 z 0 0 terminal.cury@f_fc
-:176
+:178
 ! function curbnd(var f: text): boolean; external;
 z 0 0 terminal.cury@f
-:177
+:179
 ! overload function curbnd: boolean; external;
 z 0 0 terminal.curbnd@f_fc
-:178
+:180
 ! procedure select(var f: text; u, d: integer); external;
 z 0 0 terminal.curbnd@f
-:179
+:181
 ! overload procedure select(u, d: integer); external;
 z 0 0 terminal.select@p_fc_i_i
-:180
+:182
 ! procedure event(var f: text; var er: evtrec); external;
 z 0 0 terminal.select@p_i_i
-:181
-! overload procedure event(var er: evtrec); external;
-z 0 0 terminal.event@p_fc_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etredraw,etmin,etmax,etnorm,etmenus)(55()54()53()52()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()56(menuid:12:i)45(rszx:20:i,rszy:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
-:182
-! procedure timer(var f: text; i: integer; t: integer; r: boolean); external;
-z 0 0 terminal.event@p_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etredraw,etmin,etmax,etnorm,etmenus)(55()54()53()52()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()56(menuid:12:i)45(rszx:20:i,rszy:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
 :183
+! overload procedure event(var er: evtrec); external;
+z 0 0 terminal.event@p_fc_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus)(56()55()54()53()52()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()57(menuid:12:i)45(rszx:20:i,rszy:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
+:184
+! procedure timer(var f: text; i: integer; t: integer; r: boolean); external;
+z 0 0 terminal.event@p_r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus)(56()55()54()53()52()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()57(menuid:12:i)45(rszx:20:i,rszy:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c)))
+:185
 ! overload procedure timer(i: integer; t: integer; r: boolean); external;
 z 0 0 terminal.timer@p_fc_i_i_b
-:184
+:186
 ! procedure killtimer(var f: text; i: integer); external;
 z 0 0 terminal.timer@p_i_i_b
-:185
+:187
 ! overload procedure killtimer(i: integer); external;
 z 0 0 terminal.killtimer@p_fc_i
-:186
+:188
 ! function mouse(var f: text): integer; external;
 z 0 0 terminal.killtimer@p_i
-:187
+:189
 ! overload function mouse: integer; external;
 z 0 0 terminal.mouse@f_fc
-:188
+:190
 ! function mousebutton(var f: text; m: integer): integer; external;
 z 0 0 terminal.mouse@f
-:189
+:191
 ! overload function mousebutton(m: integer): integer; external;
 z 0 0 terminal.mousebutton@f_fc_i
-:190
+:192
 ! function joystick(var f: text): integer; external;
 z 0 0 terminal.mousebutton@f_i
-:191
+:193
 ! overload function joystick: integer; external;
 z 0 0 terminal.joystick@f_fc
-:192
+:194
 ! function joybutton(var f: text; j: integer): integer; external;
 z 0 0 terminal.joystick@f
-:193
+:195
 ! overload function joybutton(j: integer): integer; external;
 z 0 0 terminal.joybutton@f_fc_i
-:194
+:196
 ! function joyaxis(var f: text; j: integer): integer; external;
 z 0 0 terminal.joybutton@f_i
-:195
+:197
 ! overload function joyaxis(j: integer): integer; external;
 z 0 0 terminal.joyaxis@f_fc_i
-:196
+:198
 ! procedure settab(var f: text; t: integer); external;
 z 0 0 terminal.joyaxis@f_i
-:197
+:199
 ! overload procedure settab(t: integer); external;
 z 0 0 terminal.settab@p_fc_i
-:198
+:200
 ! procedure restab(var f: text; t: integer); external;
 z 0 0 terminal.settab@p_i
-:199
+:201
 ! overload procedure restab(t: integer); external;
 z 0 0 terminal.restab@p_fc_i
-:200
+:202
 ! procedure clrtab(var f: text); external;
 z 0 0 terminal.restab@p_i
-:201
+:203
 ! overload procedure clrtab; external;
 z 0 0 terminal.clrtab@p_fc
-:202
+:204
 ! function funkey(var f: text): integer; external;
 z 0 0 terminal.clrtab@p
-:203
+:205
 ! overload function funkey: integer; external;
 z 0 0 terminal.funkey@f_fc
-:204
+:206
 ! procedure frametimer(var f: text; e: boolean); external;
 z 0 0 terminal.funkey@f
-:205
+:207
 ! overload procedure frametimer(e: boolean); external;
 z 0 0 terminal.frametimer@p_fc_b
-:206
+:208
 ! procedure autohold(e: boolean); external;
 z 0 0 terminal.frametimer@p_b
-:207
+:209
 ! procedure wrtstr(var f: text; view s: string); external;
 z 0 0 terminal.autohold@p_b
-:208
+:210
 ! overload procedure wrtstr(view s: string); external;
 z 0 0 terminal.wrtstr@p_fc_vc
-:209
+:211
 ! procedure sizbuf(var f: text; x, y: integer); external;
 z 0 0 terminal.wrtstr@p_vc
-:210
+:212
 ! overload procedure sizbuf(x, y: integer); external;
 z 0 0 terminal.sizbuf@p_fc_i_i
-:211
+:213
 ! procedure title(var f: text; view ts: string); external;
 z 0 0 terminal.sizbuf@p_i_i
-:212
+:214
 ! overload procedure title(view ts: string); external;
 z 0 0 terminal.title@p_fc_vc
-:213
+:215
 ! procedure fcolorc(var f: text; r, g, b: integer); external;
 z 0 0 terminal.title@p_vc
-:214
+:216
 ! overload procedure fcolorc(r, g, b: integer); external;
 z 0 0 terminal.fcolorc@p_fc_i_i_i
-:215
+:217
 ! procedure bcolorc(var f: text; r, g, b: integer); external;
 z 0 0 terminal.fcolorc@p_i_i_i
-:216
+:218
 ! overload procedure bcolorc(r, g, b: integer); external;
 z 0 0 terminal.bcolorc@p_fc_i_i_i
-:217
+:219
 ! procedure eventover(e: evtcod; procedure eh(var er: evtrec); out oeh: integer);
 z 0 0 terminal.bcolorc@p_i_i_i
-:218
-!    external;
-:219
-! procedure eventsover(procedure eh(var er: evtrec); out oeh: integer); external;
-z 0 0 terminal.eventover@p_x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etredraw,etmin,etmax,etnorm,etmenus)_q(r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etredraw,etmin,etmax,etnorm,etmenus)(55()54()53()52()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()56(menuid:12:i)45(rszx:20:i,rszy:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c))))_i
 :220
+!    external;
+:221
+! procedure eventsover(procedure eh(var er: evtrec); out oeh: integer); external;
+z 0 0 terminal.eventover@p_x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus)_q(r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus)(56()55()54()53()52()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()57(menuid:12:i)45(rszx:20:i,rszy:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c))))_i
+:222
 !
 ! begin
-z 0 0 terminal.eventsover@p_q(r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etredraw,etmin,etmax,etnorm,etmenus)(55()54()53()52()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()56(menuid:12:i)45(rszx:20:i,rszy:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c))))_i
+z 0 0 terminal.eventsover@p_q(r(winid:0:i,handled:8:b,etype:9:x(etchar,etup,etdown,etleft,etright,etleftw,etrightw,ethome,ethomes,ethomel,etend,etends,etendl,etscrl,etscrr,etscru,etscrd,etpagd,etpagu,ettab,etenter,etinsert,etinsertl,etinsertt,etdel,etdell,etdelcf,etdelcb,etcopy,etcopyl,etcan,etstop,etcont,etprint,etprintb,etprints,etfun,etmenu,etmouba,etmoubd,etmoumov,ettim,etjoyba,etjoybd,etjoymov,etresize,etfocus,etnofocus,ethover,etnohover,etterm,etframe,etmoumovg,etredraw,etmin,etmax,etnorm,etmenus)(56()55()54()53()52()51()50()49()48()47()46()37()35()34()33()32()31()30()29()28()27()26()25()24()23()22()21()20()19()18()17()16()15()14()13()12()11()10()9()8()7()6()5()4()3()2()1()57(menuid:12:i)45(rszx:20:i,rszy:12:i)36(fkey:12:i)44(mjoyn:60:i,joypx:52:i,joypy:44:i,joypz:36:i,joyp4:28:i,joyp5:20:i,joyp6:12:i)43(djoyn:20:i,djoybn:12:i)42(ajoyn:20:i,ajoybn:12:i)39(dmoun:20:i,dmoubn:12:i)38(amoun:20:i,amoubn:12:i)40(mmoun:28:i,moupx:20:i,moupy:12:i)41(timnum:12:i)0(echar:12:c))))_i
 l terminal.3
-:221
-:222
-:222
+:223
+:224
+:224
         mst     0 l terminal.101 l terminal.102 ! Mark(frame) stack
 ! end.
-:223
+:225
         retp    0                       ! Return from procedure/function(t)
 l terminal.101=0
 l terminal.102=0

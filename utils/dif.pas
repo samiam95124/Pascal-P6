@@ -27,7 +27,8 @@ uses strings;
 
 const
 
-    { maximum number of lines per file } maxlines = 50000;
+    { maximum number of lines per file: a terminal standard with every
+      animation step is 70,000 } maxlines = 500000;
     { maximum length of a single line } maxlinelen = 1000;
 
 type
@@ -318,32 +319,84 @@ end;
 Wild match
 
 Compares two lines treating a '?' in either line as a wildcard that matches any
-single character. The lines must be the same length. Used (via -q) for output
-with run-to-run variation, e.g. timestamps, where the gold .cmp masks the
-varying columns with '?'.
+single character, and a '*' in either line as a wildcard that matches any run
+of characters, including an empty one. Used (via -q) for output with run-to-run
+variation, where the gold .cmp masks varying columns with '?', or varying width
+fields, like timings, with '*'. With no '*' the lines must be the same length
+to match. This matches the C version of this utility, amitk/utils/dif.c.
 
 ******************************************************************************}
 
 function wildmatch(
     { first line } a: pstring;
     { second line } b: pstring):
-    { true if lines match with ? wildcards } boolean;
+    { true if lines match with wildcards } boolean;
 
-var { index } i: integer;
+var { length of first line } la: integer;
+    { length of second line } lb: integer;
+    { index } i: integer;
     { match flag } m: boolean;
+
+{ find if there is a star at s^[i] with another after it. Boolean operators
+  evaluate both sides, so the tests of the index are nested. }
+function dstar(s: pstring; i, l: integer): boolean;
+
+var { result } r: boolean;
 
 begin
 
-    if len(a) <> len(b) then wildmatch := false
-    else begin
+    r := false;
+    if i < l then if s^[i] = '*' then r := s^[i+1] = '*';
+    dstar := r
 
-        m := true;
-        for i := 1 to len(a) do
-            if (a^[i] <> b^[i]) and (a^[i] <> '?') and (b^[i] <> '?') then
-                m := false;
-        wildmatch := m
+end;
 
-    end
+{ match the rest of the lines, from a^[i] and b^[j] }
+function rest(i, j: integer): boolean;
+
+var { result } r: boolean;
+    { star at a, at b } sa, sb: boolean;
+
+begin
+
+    r := false;
+    { collapse runs of stars }
+    while dstar(a, i, la) do i := i+1;
+    while dstar(b, j, lb) do j := j+1;
+    sa := false; if i <= la then sa := a^[i] = '*';
+    sb := false; if j <= lb then sb := b^[j] = '*';
+    if sa or sb then begin
+
+        if sa then begin
+
+            { star matches empty, or eats one character of the other line }
+            r := rest(i+1, j);
+            if not r and (j <= lb) then r := rest(i, j+1)
+
+        end;
+        if not r and sb then begin
+
+            r := rest(i, j+1);
+            if not r and (i <= la) then r := rest(i+1, j)
+
+        end
+
+    end else if (i > la) or (j > lb) then r := (i > la) and (j > lb)
+    else if (a^[i] = b^[j]) or (a^[i] = '?') or (b^[j] = '?') then
+        r := rest(i+1, j+1);
+    rest := r
+
+end;
+
+begin
+
+    la := len(a); lb := len(b);
+    { identical lines always match, and this shortcut also keeps lines that
+      legitimately contain '*' characters from invoking the expansion }
+    m := la = lb;
+    if m then for i := 1 to la do if a^[i] <> b^[i] then m := false;
+    if not m then m := rest(1, 1);
+    wildmatch := m
 
 end;
 
@@ -414,13 +467,14 @@ begin
 
         end;
         readln(f);
-        nlines := nlines + 1;
-        if nlines > maxlines then begin
+        { the count is of a subrange type: check before the step }
+        if nlines >= maxlines then begin
 
             writeln('*** Error: File too large (>', maxlines:1, ' lines)');
             halt
 
         end;
+        nlines := nlines + 1;
         if i = 0 then begin
 
             new(lines1[nlines], 1);
@@ -472,13 +526,14 @@ begin
 
         end;
         readln(f);
-        nlines := nlines + 1;
-        if nlines > maxlines then begin
+        { the count is of a subrange type: check before the step }
+        if nlines >= maxlines then begin
 
             writeln('*** Error: File too large (>', maxlines:1, ' lines)');
             halt
 
         end;
+        nlines := nlines + 1;
         if i = 0 then begin
 
             new(lines2[nlines], 1);

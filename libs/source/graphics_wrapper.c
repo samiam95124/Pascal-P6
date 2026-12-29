@@ -480,6 +480,17 @@ void wrapper_blink(long e)
     ami_blink(stdout, e);
 }
 
+void wrapper_blockcopygf(pfile pfp, long s, long d, long sx1, long sy1, long sx2, long sy2, long dx1, long dy1, long dx2, long dy2)
+{
+    FILE* f = psystem_libcwrfil(pfp);
+    ami_blockcopyg(f, s, d, sx1, sy1, sx2, sy2, dx1, dy1, dx2, dy2);
+}
+
+void wrapper_blockcopyg(long s, long d, long sx1, long sy1, long sx2, long sy2, long dx1, long dy1, long dx2, long dy2)
+{
+    ami_blockcopyg(stdout, s, d, sx1, sy1, sx2, sy2, dx1, dy1, dx2, dy2);
+}
+
 void wrapper_boldf(pfile pfp, long e)
 {
     FILE* f = psystem_libcwrfil(pfp);
@@ -2202,26 +2213,29 @@ void wrapper_viewscale(double x, double y)
     ami_viewscale(stdout, (float)x, (float)y);
 }
 
-void wrapper_winclientf(pfile pfp, long cx, long cy, long* wx, long* wy, int ms)
+/* The mode set is a value set parameter, which Pascaline passes as the address
+   of the set: its first byte carries the modes, a bit for each, in the order
+   of ami_winmod. */
+void wrapper_winclientf(pfile pfp, long cx, long cy, long* wx, long* wy, unsigned char* ms)
 {
     FILE* f = psystem_libcwrfil(pfp);
-    ami_winclient(f, cx, cy, wx, wy, ms);
+    ami_winclient(f, cx, cy, wx, wy, *ms);
 }
 
-void wrapper_winclient(long cx, long cy, long* wx, long* wy, int ms)
+void wrapper_winclient(long cx, long cy, long* wx, long* wy, unsigned char* ms)
 {
-    ami_winclient(stdout, cx, cy, wx, wy, ms);
+    ami_winclient(stdout, cx, cy, wx, wy, *ms);
 }
 
-void wrapper_winclientgf(pfile pfp, long cx, long cy, long* wx, long* wy, int ms)
+void wrapper_winclientgf(pfile pfp, long cx, long cy, long* wx, long* wy, unsigned char* ms)
 {
     FILE* f = psystem_libcwrfil(pfp);
-    ami_winclientg(f, cx, cy, wx, wy, ms);
+    ami_winclientg(f, cx, cy, wx, wy, *ms);
 }
 
-void wrapper_winclientg(long cx, long cy, long* wx, long* wy, int ms)
+void wrapper_winclientg(long cx, long cy, long* wx, long* wy, unsigned char* ms)
 {
-    ami_winclientg(stdout, cx, cy, wx, wy, ms);
+    ami_winclientg(stdout, cx, cy, wx, wy, *ms);
 }
 
 void wrapper_writejustf(pfile pfp, string s, int sl, long n)

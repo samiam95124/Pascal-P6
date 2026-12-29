@@ -22,7 +22,7 @@ const
    symprefix = 80; { width of symbol prefix entries }
    nservices = 101; { number of services externals }
    nterminal = 93; { number of terminal externals }
-   ngraphics = 452; { number of graphics externals }
+   ngraphics = 454; { number of graphics externals }
    nsound = 78; { number of sound externals }
    nnetwork = 24; { number of network externals }
 
@@ -320,6 +320,8 @@ fixed
       'binvis@p                                                                        ',
       'blink@p_fc_b                                                                    ',
       'blink@p_b                                                                       ',
+      'blockcopyg@p_fc_i_i_i_i_i_i_i_i_i_i                                             ',
+      'blockcopyg@p_i_i_i_i_i_i_i_i_i_i                                                ',
       'bold@p_fc_b                                                                     ',
       'bold@p_b                                                                        ',
       'blor@p_fc                                                                       ',
@@ -671,10 +673,10 @@ fixed
       'viewoffg@p_i_i                                                                  ',
       'viewscale@p_fc_n_n                                                              ',
       'viewscale@p_n_n                                                                 ',
-      'winclient@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar)                              ',
-      'winclient@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar)                                 ',
-      'winclientg@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar)                             ',
-      'winclientg@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar)                                ',
+      'winclient@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmmenu)                       ',
+      'winclient@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmmenu)                          ',
+      'winclientg@p_fc_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmmenu)                      ',
+      'winclientg@p_i_i_i_i_sx(wmframe,wmsize,wmsysbar,wmmenu)                         ',
       'writejust@p_fc_vc_i                                                             ',
       'writejust@p_vc_i                                                                ',
       'wrtstr@p_fc_vc                                                                  ',
