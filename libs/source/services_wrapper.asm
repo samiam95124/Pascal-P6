@@ -564,12 +564,22 @@ services.filchr$p_sc:
 # function optchr: char; external;
 
 services.optchr$f:
-    jmp     ami_optchr
+    # C leaves the bits above a char result undefined: extend it
+    sub     $8,%rsp
+    call    ami_optchr
+    add     $8,%rsp
+    movzbl  %al,%eax
+    ret
 
 # function pthchr: char; external;
 
 services.pthchr$f:
-    jmp     ami_pthchr
+    # C leaves the bits above a char result undefined: extend it
+    sub     $8,%rsp
+    call    ami_pthchr
+    add     $8,%rsp
+    movzbl  %al,%eax
+    ret
 
 # function latitude: integer; external;
 
@@ -614,12 +624,22 @@ services.language$f:
 # function decimal: char; external;
 
 services.decimal$f:
-    jmp     ami_decimal
+    # C leaves the bits above a char result undefined: extend it
+    sub     $8,%rsp
+    call    ami_decimal
+    add     $8,%rsp
+    movzbl  %al,%eax
+    ret
 
 # function numbersep: char; external;
 
 services.numbersep$f:
-    jmp     ami_numbersep
+    # C leaves the bits above a char result undefined: extend it
+    sub     $8,%rsp
+    call    ami_numbersep
+    add     $8,%rsp
+    movzbl  %al,%eax
+    ret
 
 # function timeorder: integer; external;
 
@@ -634,17 +654,32 @@ services.dateorder$f:
 # function datesep: char; external;
 
 services.datesep$f:
-    jmp     ami_datesep
+    # C leaves the bits above a char result undefined: extend it
+    sub     $8,%rsp
+    call    ami_datesep
+    add     $8,%rsp
+    movzbl  %al,%eax
+    ret
 
 # function timesep: char; external;
 
 services.timesep$f:
-    jmp     ami_timesep
+    # C leaves the bits above a char result undefined: extend it
+    sub     $8,%rsp
+    call    ami_timesep
+    add     $8,%rsp
+    movzbl  %al,%eax
+    ret
 
 # function currchr: char; external;
 
 services.currchr$f:
-    jmp     ami_currchr
+    # C leaves the bits above a char result undefined: extend it
+    sub     $8,%rsp
+    call    ami_currchr
+    add     $8,%rsp
+    movzbl  %al,%eax
+    ret
 
 #
 # Next module in series

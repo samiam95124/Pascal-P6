@@ -130,6 +130,15 @@ else
    GRAPHMP="source/graph"
 fi
 
+#
+# A COMPILER=<clang|gcc> among the make options selects the C compiler (see
+# the Makefile; clang is the default). It is exported so that the later makes in this script, which
+# take no options, build with the same compiler.
+#
+for w in $1; do
+   case "$w" in COMPILER=*) export "$w" ;; esac
+done
+
 make clean
 make $1
 if [ $? -ne 0 ]; then

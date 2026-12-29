@@ -16,8 +16,15 @@
 # are printed instead, with a warning on stderr, so that builds still link.
 #
 # Used by configure and bin/build, which write the result to libs/openssl.link
-# for pc, and by the Makefile for the cmach links.
+# for pc, and by the Makefile for the cmach links. The probe links with the
+# compiler in CC (the Makefile passes its own), or else with clang, or gcc
+# where there is no clang, as the Makefile chooses.
 #
+
+cc=$CC
+if [ -z "$cc" ]; then
+    if command -v clang > /dev/null; then cc=clang; else cc=gcc; fi
+fi
 
 dynamic="-lssl -lcrypto"
 
@@ -40,7 +47,7 @@ cat > "$tmp/probe.c" << EOF
 int OPENSSL_init_ssl(unsigned long long opts, const void *settings);
 int main(void) { return OPENSSL_init_ssl(0, 0); }
 EOF
-if gcc -o "$tmp/probe" "$tmp/probe.c" $static > "$tmp/probe.log" 2>&1; then
+if $cc -o "$tmp/probe" "$tmp/probe.c" $static > "$tmp/probe.log" 2>&1; then
 
     echo "$static"
 
