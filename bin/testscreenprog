@@ -71,8 +71,9 @@
 # there, to the byte (amitk/tests/compare/linux/plasma/x11), which is how the
 # translations were proved, but a window of another size.
 #
-# Needs xterm and Xvfb, and openbox for the picture tests: a test whose needs
-# are not met is skipped, with an empty .dif.
+# Needs xterm and Xvfb, and openbox and python3 for the picture tests
+# (configure checks for them): a test whose needs are not met is skipped,
+# with an empty .dif.
 #
 
 model="llvm"
@@ -135,9 +136,10 @@ if [ ! -x "$prog" ]; then
 fi
 if ! command -v Xvfb > /dev/null 2>&1 || \
    { [ "$pict" = "0" ] && ! command -v xterm > /dev/null 2>&1; } || \
-   { [ "$pict" = "1" ] && ! command -v openbox > /dev/null 2>&1; }; then
+   { [ "$pict" = "1" ] && { ! command -v openbox > /dev/null 2>&1 || \
+                            ! command -v python3 > /dev/null 2>&1; }; }; then
 
-    echo "$name: skipped, no Xvfb, xterm or openbox"
+    echo "$name: skipped, no Xvfb, xterm, openbox or python3"
     exit 0
 
 fi
@@ -287,7 +289,20 @@ if [ "$pict" = "1" ]; then
 
     else
 
-        bin/piccmp "$lst" "$std" "$skip" > "$res/$name.dif"
+        bin/piccmp "$lst" "$std" "$skip" > "$res/$name.dif" 2> "$res/$name.cmperr"
+        rc=$?
+        # 0 is the same and 1 is different, with the differences listed:
+        # anything else, or a difference with nothing listed, is a compare
+        # that did not run, which must not pass for a clean one
+        if [ $rc -gt 1 ] || { [ $rc -eq 1 ] && [ ! -s "$res/$name.dif" ]; }; then
+
+            {
+                echo "bin/piccmp failed (status $rc):"
+                cat "$res/$name.cmperr"
+            } >> "$res/$name.dif"
+
+        fi
+        rm -f "$res/$name.cmperr"
         # a run that was cut says why
         if [ -s "$res/$name.dif" ]; then
 
