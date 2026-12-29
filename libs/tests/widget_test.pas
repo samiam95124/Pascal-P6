@@ -5,31 +5,59 @@
 *                    Copyright (C) 2005 Scott A. Franco                       *
 *                                                                             *
 * Tests the widgets and dialogs available. It is the Pascaline equivalent of  *
-* the Ami widget_test.c reference test.                                       *
+* the Ami widget_test.c reference test, and is a frame for frame translation  *
+* of it.                                                                      *
+*                                                                             *
+* widget_test [auto [<capture>]] [events] [<start> [<end>]]                   *
+*                                                                             *
+* "auto" runs every screen with no input, for the regression; it ends when    *
+* the screens do. A name after it is the file the screens are captured to,    *
+* so runs beside each other do not write over one another. "events" takes     *
+* the event file in an interactive run. Numbers select the frames to run,     *
+* from the first to the second or to the last.                                *
 *                                                                             *
 * The terminate event (etterm) is handled by polling in the wait routines and *
-* event loops, which perform a non-local goto to the terminate label (99).    *
+* event loops, which perform a non-local goto to the terminate label (99),    *
+* in place of the longjmp of the C original.                                  *
 *                                                                             *
 ******************************************************************************}
 
-program widget_test(input, output);
+program widget_test(input, output, command);
 
 uses graphics,
-     services,
-     version,
-     strings;
+     strings,
+     gcapture,
+     gevent;
 
 label 99; { terminate }
 
 const
 
-   second = 10000;      { one second in 100 microsecond ticks }
+   second   = 10000; { one second timer }
+   autosetl = 3000;  { settle time before a capture, 100us units }
+   autoskip = 100;   { the events a skipped frame's wait lets through }
+   autotim  = 9;     { timer the settle runs on }
+   argmax   = 250;   { maximum length of a command line argument }
    { font codes (from amitk/include/graphics.h: AMI_FONT_TERM..AMI_FONT_TECH) }
-   ftbook = 2;          { AMI_FONT_BOOK }
+   ftbook   = 2;     { AMI_FONT_BOOK }
+
+type
+
+   argstr = packed array [1..argmax] of char; { command line argument }
 
 var
 
    framenum:           integer; { current frame number }
+   { The frames selected: widget_test <start> [<end>] runs the frames from
+     start to end, or to the last. Before the range every wait answers itself
+     and nothing is captured, so the screens are drawn and cleared unseen and
+     the run arrives at the range as it would have by hand; past it the run
+     ends. 0 for no limit. }
+   tstlo:              integer; { first frame in the selected range }
+   tsthi:              integer; { last frame, 0 for no limit }
+   stepnum:            integer; { the step within the frame being drawn }
+   wholecap:           boolean; { the frame was captured whole }
+   autorun:            boolean; { walk every screen with no input }
    er:                 evtrec;  { ami_evtrec er, event record }
    chk, chk2, chk3:    integer; { checkbox/radio states (C int booleans) }
    s:                  packed array [1..100] of char; { widget text buffer }
@@ -51,6 +79,12 @@ var
    cox, coy:           integer;
    csx, csy:           integer;
    i:                  integer;
+   hp, vp:             strptr; { the tab lists along and up a window }
+   tp:                 strptr; { the list of the bar at hand }
+   { four overlaid tab bars }
+   tw, th, tox, toy:   array [0..3] of integer;
+   cw, ch:             integer; { the client they share }
+   ori:                array [0..3] of tabori; { their orientations, by id }
 
 { ************************************************************************
 
@@ -58,12 +92,140 @@ var
 
    ************************************************************************ }
 
-{ wait return to be pressed, or handle terminate }
+{ make a list of three tab strings }
+
+function lst3(view a, b, c: string): strptr;
+
+var p1, p2, p3: strptr;
+
+begin
+
+   new(p3); p3^.str := copy(c); p3^.next := nil;
+   new(p2); p2^.str := copy(b); p2^.next := p3;
+   new(p1); p1^.str := copy(a); p1^.next := p2;
+   lst3 := p1
+
+end;
+
+{ "widget_test auto" walks every screen with no input at all, capturing
+  each, and exits at the end: this is how the regression runs it. Widgets
+  are windows of their own and paint from events, so an automatic run
+  pumps events for a moment to let the screen settle before capturing it,
+  then answers the wait with a return. The widgets are worked by the events
+  of tests/event/widget_test.evt (see amitk/doc/auto_events.md), put in at
+  the display's seat as a person's clicks and keys, each line captured as a
+  step of the frame; "widget_test events" takes the file in an interactive
+  run too. }
+
+procedure settle(t: integer);
+
+var er:   evtrec;
+    done: boolean;
+
+begin
+
+   timer(output, autotim, t, false);
+   done := false;
+   repeat
+
+      event(input, er);
+      if er.etype = etterm then goto 99;
+      { nested: the timer number is there only in a timer event }
+      if er.etype = ettim then if er.timnum = autotim then done := true
+
+   until done
+
+end;
+
+{ label the next picture: "frame N", or "frame N.S" for a step }
+
+procedure caplabel(withstep: boolean);
+
+var ts: pstring;
+
+begin
+
+   openstring;
+   ts := cat('frame ', ints(framenum));
+   if withstep then ts := cat(cat(ts, '.'), ints(stepnum));
+   capturelabel(ts^);
+   closestring
+
+end;
+
+{ A step of a frame, in an automatic run: the screen after a line of the
+  event file has done its work, stamped in the title as the frame is, with
+  the step as a fraction, frame 2.1, 2.2 and so on, so the frame count
+  itself is untouched. }
+
+procedure frmstep;
+
+var ts: pstring; { title string }
+
+begin
+
+   if framenum >= tstlo then begin { before the range nothing is captured }
+
+      stepnum := stepnum+1;
+      openstring;
+      ts := cat('widget_test: frame ', ints(framenum));
+      ts := cat(cat(ts, '.'), ints(stepnum));
+      title(output, ts^);
+      closestring;
+      settle(autosetl);
+      caplabel(true);
+      capture(output);
+      autoeventframe(framenum, stepnum)
+
+   end
+
+end;
+
+{ Every wait for the user comes through here. An automatic run lets the
+  screen settle, captures it, and answers with the return the screen was
+  waiting for; every wait in this program ends on one. }
+
+procedure nextevt(var er: evtrec);
+
+begin
+
+   if framenum < tstlo then begin
+
+      { Before the range the wait answers itself, once the port has had
+        its events for a moment: a skipped frame makes and kills widgets
+        as the others do, and their messages queue for the event call;
+        a queue never read fills, and the display stops. }
+      settle(autoskip);
+      er.etype := etenter;
+      er.winid := 1
+
+   end else if autorun then begin
+
+      { a line of the event file has run its course: the screen shows
+        what it did, a step of the frame }
+      if autoeventstep <> 0 then frmstep;
+      { the event file's events, while it has them for this frame }
+      if autoeventready <> 0 then autoevent(input, er)
+      else begin
+
+         settle(autosetl);
+         caplabel(false);
+         capture(output);
+         wholecap := true;
+         { the return the screen waits for, from the main window: a wait
+           that takes only its own window's return must see one }
+         er.etype := etenter;
+         er.winid := 1
+
+      end
+
+   end else autoevent(input, er) { the user's, or the file's where it has them }
+
+end;
 
 { set the window title with the chapter frame number, as graphics_test does;
   called at the start of each chapter so every screen is numbered, including
-  the interactive chapters that wait on their own event loop instead of
-  waitnext }
+  the interactive ones that wait on their own event loop instead of waitnext }
 
 procedure setframe;
 
@@ -71,7 +233,23 @@ var ts: pstring; { title string }
 
 begin
 
+   { a chapter the event file drove to its end, its last wait answered
+     by the file's own return, has not been captured whole: it is, as it
+     stands, before the next chapter clears it }
+   if autorun and (stepnum <> 0) and not wholecap and
+      (framenum >= tstlo) then begin
+
+      if autoeventstep <> 0 then frmstep; { the last line's step }
+      settle(autosetl);
+      caplabel(false);
+      capture(output)
+
+   end;
    framenum := framenum+1;
+   if (tsthi <> 0) and (framenum > tsthi) then goto 99; { past the range }
+   stepnum := 0; { the frame's steps count from one }
+   wholecap := false;
+   autoeventframe(framenum, 0);
    openstring;
    ts := cat('widget_test: frame ', ints(framenum));
    title(output, ts^);
@@ -79,14 +257,123 @@ begin
 
 end;
 
+{ wait return to be pressed, or handle terminate }
+
 procedure waitnext;
 
-var er: evtrec;
+var er: evtrec; { event record }
 
 begin
 
-   repeat event(input, er) until (er.etype = etenter) or (er.etype = etterm);
+   repeat nextevt(er) until (er.etype = etenter) or (er.etype = etterm);
    if er.etype = etterm then goto 99
+
+end;
+
+{ process the command line:
+
+  widget_test [auto [<capture>]] [events] [<start> [<end>]] }
+
+procedure getargs;
+
+var w:    argstr;  { argument }
+    l:    integer; { length of argument }
+    i, v: integer;
+    p:    pstring;
+    done: boolean;
+
+{ get the next blank delimited argument from the command line }
+
+procedure getarg;
+
+var c: char;
+
+begin
+
+   l := 0;
+   done := false;
+   if not eof(command) then repeat
+
+      if eoln(command) then done := true
+      else begin
+
+         read(command, c);
+         if c = ' ' then begin
+
+            if l > 0 then done := true { space after the word ends it }
+
+         end else if l < argmax then begin l := l+1; w[l] := c end
+
+      end
+
+   until done
+
+end;
+
+{ the argument is the word given }
+
+function argis(view s: string): boolean;
+
+var i: integer;
+    r: boolean;
+
+begin
+
+   r := l = max(s);
+   if r then for i := 1 to l do if w[i] <> s[i] then r := false;
+   argis := r
+
+end;
+
+begin
+
+   repeat
+
+      getarg;
+      if l > 0 then begin
+
+         if argis('auto') then begin
+
+            autorun := true;
+            autohold(false);
+            autoeventname('tests/event/widget_test.evt')
+
+         end else if argis('events') then
+            { the file in an interactive run }
+            autoeventname('tests/event/widget_test.evt')
+         else if (w[1] >= '0') and (w[1] <= '9') then begin
+
+            { the frame range: the first number starts it, the second ends
+              it. C atoi: the leading digits }
+            v := 0;
+            i := 1;
+            done := false;
+            while (i <= l) and not done do begin
+
+               if (w[i] >= '0') and (w[i] <= '9') then begin
+
+                  v := v*10+ord(w[i])-ord('0');
+                  i := i+1
+
+               end else done := true
+
+            end;
+            if tstlo = 0 then tstlo := v else tsthi := v
+
+         end else if autorun then begin
+
+            { the capture file, and the event file beside it }
+            new(p, l);
+            for i := 1 to l do p^[i] := w[i];
+            capturename(p^);
+            autoeventbeside(p^, 'widget_test.evt');
+            dispose(p)
+
+         end
+
+      end
+
+   until l = 0
 
 end;
 
@@ -126,11 +413,19 @@ end;
 begin
 
    framenum := 0;
+   tstlo := 0;
+   tsthi := 0;
+   stepnum := 0;
+   wholecap := false;
+   autorun := false;
+   ori[0] := totop;
+   ori[1] := toright;
+   ori[2] := tobottom;
+   ori[3] := toleft;
+   getargs;
 
    curvis(output, false);
-   write('Widget test vs. ', majorver:1, '.', minorver:1);
-   if experiment then write('.x');
-   writeln;
+   writeln('Widget test vs. 0.1');
    writeln;
    writeln('Hit return in any window to continue for each test');
    waitnext;
@@ -166,7 +461,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etbutton then begin
 
          if er.butid = 1 then writeln('Hello to you, too')
@@ -185,7 +480,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etbutton then begin
 
          if er.butid = 1 then writeln('Hello to you, too')
@@ -222,7 +517,7 @@ begin
    buttong(output, lm, i, lm+x, i+y, 'Sniff', 3);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etbutton then begin
 
          if er.butid = 1 then writeln('Hello to you, too')
@@ -246,7 +541,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etbutton then begin
 
          if er.butid = 1 then writeln('Hello to you, too')
@@ -284,7 +579,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etchkbox then begin
 
          if er.ckbxid = 1 then begin
@@ -318,7 +613,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etchkbox then begin
 
          if er.ckbxid = 1 then begin
@@ -374,7 +669,7 @@ begin
 
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etchkbox then begin
 
          if er.ckbxid = 1 then begin
@@ -408,7 +703,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etchkbox then begin
 
          if er.ckbxid = 1 then begin
@@ -461,7 +756,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etradbut then begin
 
          if er.radbid = 1 then begin
@@ -495,7 +790,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etradbut then begin
 
          if er.radbid = 1 then begin
@@ -551,7 +846,7 @@ begin
 
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etradbut then begin
 
          if er.radbid = 1 then begin
@@ -585,7 +880,7 @@ begin
    writeln;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etradbut then begin
 
          if er.radbid = 1 then begin
@@ -744,7 +1039,7 @@ begin
    scrollhoriz(output, 15, 10, 35, 10+y-1, 2);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsclull then
          writeln('Scrollbar: ', er.sclulid:1, ' up/left line');
       if er.etype = etscldrl then
@@ -786,7 +1081,7 @@ begin
    writeln('All of the scrollbars can be manipulated.');
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsclull then
          writeln('Scrollbar: ', er.sclulid:1, ' up/left line');
       if er.etype = etscldrl then
@@ -824,7 +1119,7 @@ begin
    scrollhoriz(output, 15, 10, 15+x-1, 10+y-1, 2);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsclull then
          writeln('Scrollbar: ', er.sclulid:1, ' up/left line');
       if er.etype = etscldrl then
@@ -862,7 +1157,7 @@ begin
    scrollhoriz(output, 30, 12, 30+20, 20, 4);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsclull then
          writeln('Scrollbar: ', er.sclulid:1, ' up/left line');
       if er.etype = etscldrl then
@@ -903,7 +1198,7 @@ begin
                         lm+x+chrsizx(output)+xs, iy+y, 2);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsclull then
          writeln('Scrollbar: ', er.sclulid:1, ' up/left line');
       if er.etype = etscldrl then
@@ -949,7 +1244,7 @@ begin
    scrollsiz(output, 4, maxint div 8);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsclull then
          writeln('Scrollbar: ', er.sclulid:1, ' up/left line');
       if er.etype = etscldrl then
@@ -990,7 +1285,7 @@ begin
    scrollsiz(output, 2, maxint div 2);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsclull then
          writeln('Scrollbar: ', er.sclulid:1, ' up/left line');
       if er.etype = etscldrl then
@@ -1032,7 +1327,7 @@ begin
    scrollhorizg(output, lm, iy+ix, lm+xs, iy+y+ix+maxxg(output) div 10, 4);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsclull then
          writeln('Scrollbar: ', er.sclulid:1, ' up/left line');
       if er.etype = etscldrl then
@@ -1068,7 +1363,7 @@ begin
    numselbox(output, 10, 10, 10+x-1, 10+y-1, 1, 10, 1);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etnumbox then writeln('You selected: ', er.numbsl:1);
       if er.etype = etterm then goto 99
 
@@ -1086,7 +1381,7 @@ begin
    numselboxg(output, 100, 100, 100+x, 100+y, 1, 10, 1);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etnumbox then writeln('You selected: ', er.numbsl:1);
       if er.etype = etterm then goto 99
 
@@ -1107,7 +1402,7 @@ begin
    putwidgettext(output, 1, 'Hi there, george');
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etedtbox then begin
 
          getwidgettext(output, 1, s);
@@ -1131,7 +1426,7 @@ begin
    putwidgettext(output, 1, 'Hi there, george');
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etedtbox then begin
 
          getwidgettext(output, 1, s);
@@ -1158,7 +1453,7 @@ begin
    prog := 1;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = ettim then begin
 
          if prog < 20 then begin
@@ -1194,7 +1489,7 @@ begin
    prog := 1;
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = ettim then begin
 
          if prog < 20 then begin
@@ -1244,7 +1539,7 @@ begin
    listbox(output, 10, 10, 10+x-1, 10+y-1, lp, 1);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etlstbox then begin
 
          if er.lstbsl = 1 then writeln('You selected pa_green')
@@ -1280,7 +1575,7 @@ begin
    listboxg(output, 100, 100, 100+x-1, 100+y-1, lp, 1);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etlstbox then begin
 
          if er.lstbsl = 1 then writeln('You selected pa_green')
@@ -1321,7 +1616,7 @@ begin
    dropbox(output, 10, 10, 10+ox-1, 10+oy-1, lp, 1);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etdrpbox then begin
 
          if er.drpbsl = 1 then writeln('You selected Bird')
@@ -1357,7 +1652,7 @@ begin
    dropboxg(output, 100, 100, 100+ox-1, 100+oy-1, lp, 1);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etdrpbox then begin
 
          if er.drpbsl = 1 then writeln('You selected Bird')
@@ -1398,7 +1693,7 @@ begin
    dropeditbox(output, 10, 10, 10+ox-1, 10+oy-1, lp, 1);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etdrebox then begin
 
          getwidgettext(output, 1, s);
@@ -1432,7 +1727,7 @@ begin
    dropeditboxg(output, 100, 100, 100+ox-1, 100+oy-1, lp, 1);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etdrebox then begin
 
          getwidgettext(output, 1, s);
@@ -1463,7 +1758,7 @@ begin
    writeln('Bottom and right sliders should not have tick marks');
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsldpos then
          writeln('Slider id: ', er.sldpid:1, ' position: ', er.sldpos:1);
       if er.etype = etterm then goto 99
@@ -1502,7 +1797,7 @@ begin
    slidevertg(output, ox, oy, ox+xs-1, oy+ys-1, 0, 4);
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = etsldpos then
          writeln('Slider id: ', er.sldpid:1, ' position: ', er.sldpos:1);
       if er.etype = etterm then goto 99
@@ -1581,7 +1876,7 @@ begin
 
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = ettabbar then begin
 
          if er.tabid = 1 then begin
@@ -1710,7 +2005,7 @@ begin
 
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = ettabbar then begin
 
          if er.tabid = 1 then begin
@@ -1762,65 +2057,34 @@ begin
    writeln('Terminal overlaid tab bar test');
    writeln;
 
-   new(lp);
-   lp^.str := copy('Right');
-   lp^.next := nil;
-   new(sp);
-   sp^.str := copy('Center');
-   sp^.next := lp;
-   lp := sp;
-   new(sp);
-   sp^.str := copy('Left');
-   sp^.next := lp;
-   lp := sp;
-   tabbarsiz(output, lp, totop, 30, 12, x, y, ox, oy);
-   tabbar(output, 20-ox, 7-oy, 20+x-ox-1, 7+y-oy-1, lp, totop, 1);
+   { The four bars share one client. A bar is never smaller than its own
+     tabs need, so the four of them want different clients from the same
+     request. The largest of those is asked for again, and then all four
+     agree: one square, with a strip of tabs on each side. }
+   hp := lst3('Left', 'Center', 'Right');
+   vp := lst3('Top', 'Center', 'Bottom');
+   cw := 30;
+   ch := 12;
+   for i := 0 to 3 do begin
 
-   new(lp);
-   lp^.str := copy('Bottom');
-   lp^.next := nil;
-   new(sp);
-   sp^.str := copy('Center');
-   sp^.next := lp;
-   lp := sp;
-   new(sp);
-   sp^.str := copy('Top');
-   sp^.next := lp;
-   lp := sp;
-   tabbarsiz(output, lp, toright, 30, 12, x, y, ox, oy);
-   tabbar(output, 20-ox, 7-oy, 20+x-ox-1, 7+y-oy-1, lp, toright, 2);
+      if odd(i) then tp := vp else tp := hp;
+      tabbarsiz(output, tp, ori[i], cw, ch, tw[i], th[i], tox[i], toy[i]);
+      if odd(i) then begin if th[i] > ch then ch := th[i] end
+      else if tw[i] > cw then cw := tw[i]
 
-   new(lp);
-   lp^.str := copy('Right');
-   lp^.next := nil;
-   new(sp);
-   sp^.str := copy('Center');
-   sp^.next := lp;
-   lp := sp;
-   new(sp);
-   sp^.str := copy('Left');
-   sp^.next := lp;
-   lp := sp;
-   tabbarsiz(output, lp, tobottom, 30, 12, x, y, ox, oy);
-   tabbar(output, 20-ox, 7-oy, 20+x-ox-1, 7+y-oy-1, lp, tobottom, 3);
+   end;
+   for i := 0 to 3 do begin
 
-   new(lp);
-   lp^.str := copy('Bottom');
-   lp^.next := nil;
-   new(sp);
-   sp^.str := copy('Center');
-   sp^.next := lp;
-   lp := sp;
-   new(sp);
-   sp^.str := copy('Top');
-   sp^.next := lp;
-   lp := sp;
-   tabbarsiz(output, lp, toleft, 30, 12, x, y, ox, oy);
-   tabbar(output, 20-ox, 7-oy, 20+x-ox-1, 7+y-oy-1, lp, toleft, 4);
+      if odd(i) then tp := vp else tp := hp;
+      tabbarsiz(output, tp, ori[i], cw, ch, tw[i], th[i], tox[i], toy[i]);
+      tabbar(output, 20-tox[i], 7-toy[i], 20+tw[i]-tox[i]-1,
+             7+th[i]-toy[i]-1, tp, ori[i], i+1)
+
+   end;
 
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = ettabbar then begin
 
          if er.tabid = 1 then begin
@@ -1869,65 +2133,34 @@ begin
    page;
    writeln('Graphical overlaid tab bar test');
    writeln;
-   new(lp);
-   lp^.str := copy('Right');
-   lp^.next := nil;
-   new(sp);
-   sp^.str := copy('Center');
-   sp^.next := lp;
-   lp := sp;
-   new(sp);
-   sp^.str := copy('Left');
-   sp^.next := lp;
-   lp := sp;
-   tabbarsizg(output, lp, totop, 200, 200, x, y, ox, oy);
-   tabbarg(output, 200-ox, 100-oy, 200+x-ox, 100+y-oy, lp, totop, 1);
+   { The four bars share one client. A bar is never smaller than its own
+     tabs need, so the four of them want different clients from the same
+     request. The largest of those is asked for again, and then all four
+     agree: one square, with a strip of tabs on each side. }
+   hp := lst3('Left', 'Center', 'Right');
+   vp := lst3('Top', 'Center', 'Bottom');
+   cw := 200;
+   ch := 200;
+   for i := 0 to 3 do begin
 
-   new(lp);
-   lp^.str := copy('Bottom');
-   lp^.next := nil;
-   new(sp);
-   sp^.str := copy('Center');
-   sp^.next := lp;
-   lp := sp;
-   new(sp);
-   sp^.str := copy('Top');
-   sp^.next := lp;
-   lp := sp;
-   tabbarsizg(output, lp, toright, 200, 200, x, y, ox, oy);
-   tabbarg(output, 200-ox, 100-oy, 200+x-ox, 100+y-oy, lp, toright, 2);
+      if odd(i) then tp := vp else tp := hp;
+      tabbarsizg(output, tp, ori[i], cw, ch, tw[i], th[i], tox[i], toy[i]);
+      if odd(i) then begin if th[i] > ch then ch := th[i] end
+      else if tw[i] > cw then cw := tw[i]
 
-   new(lp);
-   lp^.str := copy('Right');
-   lp^.next := nil;
-   new(sp);
-   sp^.str := copy('Center');
-   sp^.next := lp;
-   lp := sp;
-   new(sp);
-   sp^.str := copy('Left');
-   sp^.next := lp;
-   lp := sp;
-   tabbarsizg(output, lp, tobottom, 200, 200, x, y, ox, oy);
-   tabbarg(output, 200-ox, 100-oy, 200+x-ox, 100+y-oy, lp, tobottom, 3);
+   end;
+   for i := 0 to 3 do begin
 
-   new(lp);
-   lp^.str := copy('Bottom');
-   lp^.next := nil;
-   new(sp);
-   sp^.str := copy('Center');
-   sp^.next := lp;
-   lp := sp;
-   new(sp);
-   sp^.str := copy('Top');
-   sp^.next := lp;
-   lp := sp;
-   tabbarsizg(output, lp, toleft, 200, 200, x, y, ox, oy);
-   tabbarg(output, 200-ox, 100-oy, 200+x-ox, 100+y-oy, lp, toleft, 4);
+      if odd(i) then tp := vp else tp := hp;
+      tabbarsizg(output, tp, ori[i], cw, ch, tw[i], th[i], tox[i], toy[i]);
+      tabbarg(output, 200-tox[i], 100-toy[i], 200+tw[i]-tox[i],
+              100+th[i]-toy[i], tp, ori[i], i+1)
+
+   end;
 
    repeat
 
-      event(input, er);
+      nextevt(er);
       if er.etype = ettabbar then begin
 
          if er.tabid = 1 then begin
@@ -1978,7 +2211,9 @@ begin
    writeln;
    writeln('There should be an pa_alert dialog');
    writeln('Both the dialog and this window should be fully reactive');
-   alert('This is an important message', 'There has been an event !');
+   { modal: it waits for a person to answer }
+   if not autorun then if framenum >= tstlo then
+      alert('This is an important message', 'There has been an event !');
    writeln;
    writeln('Alert dialog should have completed now');
    waitnext;
@@ -1996,7 +2231,9 @@ begin
    r := maxint;
    g := maxint;
    b := maxint;
-   querycolor(r, g, b);
+   { modal: it waits for a person to answer }
+   if not autorun then if framenum >= tstlo then
+      querycolor(r, g, b);
    writeln;
    writeln('Dialog should have completed now');
    writeln('Colors are: red: ', r:1, ' green: ', g:1, ' blue: ', b:1);
@@ -2013,7 +2250,9 @@ begin
    writeln('Both the dialog and this window should be fully reactive');
    writeln('The dialog should have "myfile.txt" as the default filename');
    copy(s, 'myfile.txt');
-   queryopen(s);
+   { modal: it waits for a person to answer }
+   if not autorun then if framenum >= tstlo then
+      queryopen(s);
    writeln;
    writeln('Dialog should have completed now');
    writeln('Filename is: ', s:*);
@@ -2030,7 +2269,9 @@ begin
    writeln('Both the dialog and this window should be fully reactive');
    writeln('The dialog should have "myfile.txt" as the default filename');
    copy(s, 'myfile.txt');
-   querysave(s);
+   { modal: it waits for a person to answer }
+   if not autorun then if framenum >= tstlo then
+      querysave(s);
    writeln;
    writeln('Dialog should have completed now');
    writeln('Filename is: ', s:*);
@@ -2048,7 +2289,9 @@ begin
    writeln('The dialog should have "mystuff" as the default search string');
    copy(s, 'mystuff');
    optf := [];
-   queryfind(s, optf);
+   { modal: it waits for a person to answer }
+   if not autorun then if framenum >= tstlo then
+      queryfind(s, optf);
    writeln;
    writeln('Dialog should have completed now');
    writeln('Search string is: "', s:*, '"');
@@ -2074,7 +2317,9 @@ begin
    copy(ss, 'bark');
    copy(rs, 'sniff');
    optfr := [];
-   queryfindrep(ss, rs, optfr);
+   { modal: it waits for a person to answer }
+   if not autorun then if framenum >= tstlo then
+      queryfindrep(ss, rs, optfr);
    writeln;
    writeln('Dialog should have completed now');
    writeln('Search string is: "', ss:*, '"');
@@ -2111,7 +2356,9 @@ begin
    bg := maxint;
    bb := maxint;
    fe := [];
-   queryfont(output, fc, fs, fr, fg, fb, br, bg, bb, fe);
+   { modal: it waits for a person to answer }
+   if not autorun then if framenum >= tstlo then
+      queryfont(output, fc, fs, fr, fg, fb, br, bg, bb, fe);
    clears(s);
    fontnam(output, fc, s);
    writeln;

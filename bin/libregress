@@ -1,0 +1,104 @@
+#!/bin/bash
+#
+# Run the screen tests of the Pascaline Ami libraries
+#
+# Execution:
+#
+# libregress [--update] [--llvm|--pgen] [<test>...]
+#
+# Runs the library tests that are judged on the screens they draw, the
+# Pascaline counterparts of the screen tests of amitk/bin/regress, by
+# themselves: the same tests bin/regress runs for its native models, without
+# the rest of the regression. Each is run and compared by bin/testscreenprog,
+# which see for how; nothing is compiled, the tests being run from the
+# executables the build script made (bin/<test>.llvm, bin/<test>.gcc).
+#
+# The products of a test, its listing (<test>.lst or <test>.img), what it
+# printed (<test>.out) and its differences (<test>.dif), go to
+# libs/tests/test_results/<model>, where bin/regress puts them.
+#
+# Options:
+#
+# --update  Regenerate the standards from a fresh run. Use after an
+#           intentional change of output, then inspect the new standards
+#           (bin/testviewer shows either kind) before committing them.
+# --llvm    Run the LLVM target's executables (the default).
+# --pgen    Run the native code generator's.
+#
+# With no test arguments, all tests are run, side by side. Returns the number
+# of failing tests, so 0 means a pass.
+#
+
+# find the repository root from this script's location and work there
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root" || exit 1
+
+update=""
+model="llvm"
+tests=""
+for arg in "$@"; do
+
+    if [ "$arg" = "--update" ]; then update="--update"
+    elif [ "$arg" = "--llvm" ]; then model="llvm"
+    elif [ "$arg" = "--pgen" ]; then model="pgen"
+    elif [ "$arg" = "--help" ]; then
+
+        echo "libregress [--update] [--llvm|--pgen] [<test>...]"
+        echo
+        echo "Run the screen tests of the Pascaline Ami libraries."
+        echo
+        echo "--update  Regenerate the standards from a fresh run."
+        echo "--llvm    Run the LLVM target's executables (the default)."
+        echo "--pgen    Run the native code generator's."
+        exit 0
+
+    else tests="$tests $arg"
+    fi
+
+done
+if [ -z "$tests" ]; then
+
+    tests="terminal_test window_testc widget_testc graphics_test window_test \
+widget_test"
+
+fi
+
+res="libs/tests/test_results/$model"
+mkdir -p "$res" || exit 1
+export REGRESS_OUT="$res"
+
+# run them side by side: each has an X server of its own
+for t in $tests; do
+
+    bin/testscreenprog --$model $update "$t" > "$res/$t.run" 2>&1 &
+
+done
+wait
+
+fails=0
+for t in $tests; do
+
+    if [ -s "$res/$t.run" ]; then
+
+        # it said something: a standard regenerated, a skip, or why it did
+        # not run
+        cat "$res/$t.run"
+        if grep -q '^\*\*\*\|\*\*\* not regenerated' "$res/$t.run"; then
+            fails=$((fails+1))
+        fi
+
+    elif [ -s "$res/$t.dif" ]; then
+
+        echo "$t: *** fail *** (see $res/$t.dif)"
+        fails=$((fails+1))
+
+    else
+
+        echo "$t: pass"
+
+    fi
+    rm -f "$res/$t.run"
+
+done
+
+exit $fails

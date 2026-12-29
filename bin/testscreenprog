@@ -1,0 +1,335 @@
+#!/bin/bash
+#
+# Run one screen test of the Pascaline Ami libraries
+#
+# Execution:
+#
+# testscreenprog [--pgen|--llvm] [--update] <name>
+#
+# Runs the library test <name> with no input ("auto"), captures the screens it
+# draws, and compares them against a standard. These are the library tests
+# that are judged on what they draw, and so cannot be compared as the text
+# tests of testlibprog are. They are the Pascaline counterparts of the screen
+# tests of amitk/bin/regress, translated from the C tests frame for frame.
+#
+# Nothing is compiled here: the test is run from the executable the build
+# script made for the model, bin/<name>.llvm or bin/<name>.gcc. Must be run
+# from the project root.
+#
+# The flags select the execution model:
+#
+# --llvm    The LLVM target, pc's default (the default here): bin/<name>.llvm.
+# --pgen    The native code generator: bin/<name>.gcc.
+#
+# The interpreter models are not served: the interpreters bind each library
+# through generated tables, which do not carry the windowc library or the
+# test support modules yet.
+#
+# --update  Regenerate the standard from this run, instead of comparing.
+#           Use after an intentional change of output, then inspect the new
+#           standard (bin/testviewer shows either kind) before committing it.
+#
+# The products go to REGRESS_OUT when it is set (a per-model run of regress),
+# else to libs/tests/test_results/<model>: the listing <name>.lst (character
+# tests) or <name>.img (picture tests), what the program printed <name>.out,
+# and the differences <name>.dif. A test passes when its .dif is empty.
+# Returns nonzero if the test could not be run at all.
+#
+# Every test runs on an X server of its own (Xvfb), so nothing appears on the
+# desktop, the desktop's fonts settings, theme and size do not reach the
+# screens, and any number of tests run side by side. They run from the
+# sandbox amitk/tests/terminal (the character tests) or from amitk (the
+# picture tests, which load their pictures from there), and take the C tests'
+# own event files, amitk/tests/event/<name>.evt, for the patterns a person
+# would drive (libs/tests/tevent and gevent, see amitk/doc/auto_events.md).
+#
+# The character tests, terminal_test, window_testc and widget_testc, are
+# judged on characters. Each runs in an xterm, 132 by 50 for window_testc,
+# whose desktop the xterm is, and 80 by 24 for the others. At each frame the
+# test asks the terminal to print its screen (libs/tests/tcapture, over
+# amitk/linux/terminal_capture.c), and the pages the xterm prints, a form
+# feed after each, are the listing. It is compared with dif -q against
+# libs/tests/compare/<name>.cmp, in which '?' stands for any one character
+# and '*' for any run of them: the fields that vary from run to run, the
+# timings, are masked that way. The standards began as the C tests' own:
+# terminal_test's is the C standard less the 151 pages of frame 37, the
+# threading test, which the Pascaline test leaves out.
+#
+# The picture tests, graphics_test, window_test and widget_test, are judged
+# on pictures. Each draws its window on the X server, under a window manager
+# of its own (openbox: without one the windows cannot be sized, placed and
+# stacked as window_test has them), and at each frame takes a picture of the
+# window (libs/tests/gcapture, over amitk/linux/screen_capture.c). The
+# pictures, a stream of PNGs, are the listing, compared picture by picture
+# (bin/piccmp) against libs/tests/compare/linux/xvfb/<name>.cmp. A picture
+# has no fields to mask, so a frame that is not the same from run to run is
+# named in <name>.skip beside the standard and is not compared.
+#
+# The standards of the picture tests are of this arrangement, an X server of
+# 96 dots to the inch with openbox and the system's fonts, and not of a
+# desktop: the same tests run on a Plasma desktop draw what the C tests draw
+# there, to the byte (amitk/tests/compare/linux/plasma/x11), which is how the
+# translations were proved, but a window of another size.
+#
+# Needs xterm and Xvfb, and openbox for the picture tests: a test whose needs
+# are not met is skipped, with an empty .dif.
+#
+
+model="llvm"
+update="0"
+name=""
+for arg in "$@"; do
+
+    if [ "$arg" = "--llvm" ]; then model="llvm"
+    elif [ "$arg" = "--pgen" ]; then model="pgen"
+    elif [ "$arg" = "--update" ]; then update="1"
+    elif [ "$arg" = "--help" ]; then
+
+        echo "testscreenprog [--pgen|--llvm] [--update] <name>"
+        echo
+        echo "Run a screen test of the Pascaline Ami libraries and compare"
+        echo "the screens it draws against its standard."
+        echo
+        echo "--llvm    Run bin/<name>.llvm (the default)."
+        echo "--pgen    Run bin/<name>.gcc."
+        echo "--update  Regenerate the standard from this run."
+        exit 0
+
+    else name="$arg"
+    fi
+
+done
+if [ -z "$name" ]; then
+
+    echo "*** testscreenprog: no test name given"
+    exit 1
+
+fi
+
+root=$(pwd)
+sfx="llvm"
+if [ "$model" = "pgen" ]; then sfx="gcc"; fi
+prog="$root/bin/$name.$sfx"
+res="${REGRESS_OUT:-libs/tests/test_results/$model}"
+mkdir -p "$res" || exit 1
+case "$res" in
+/*) ;;
+*)  res="$root/$res" ;;
+esac
+cmpdir="libs/tests/compare"
+
+case "$name" in
+graphics_test|window_test|widget_test) pict=1; lst="$res/$name.img" ;;
+terminal_test|window_testc|widget_testc) pict=0; lst="$res/$name.lst" ;;
+*)  echo "*** testscreenprog: $name is not a screen test"
+    exit 1 ;;
+esac
+rm -f "$lst" "$res/$name.out"
+: > "$res/$name.dif"
+
+if [ ! -x "$prog" ]; then
+
+    echo "*** testscreenprog: $prog not found: the build script makes it"
+    exit 1
+
+fi
+if ! command -v Xvfb > /dev/null 2>&1 || \
+   { [ "$pict" = "0" ] && ! command -v xterm > /dev/null 2>&1; } || \
+   { [ "$pict" = "1" ] && ! command -v openbox > /dev/null 2>&1; }; then
+
+    echo "$name: skipped, no Xvfb, xterm or openbox"
+    exit 0
+
+fi
+
+#
+# Mask the fields of a character listing that vary from run to run. Applied
+# when regenerating a standard. A field whose width can change is masked
+# with '*', which dif -q matches against any run of characters.
+#
+# - the timing of window_testc's child window torture test, in seconds and
+#   per iteration, with the blanks that pad the line out to the window's
+#   border: a wider figure takes its room from them
+#
+mask()
+{
+
+    sed -E \
+        -e 's|(place and remove [0-9]+ iterations )[0-9]+\.[0-9]+( seconds) +|\1*\2 *|' \
+        -e 's|[0-9]+\.[0-9]+( per iteration) +|*\1 *|' \
+        -e 's|(place and remove [0-9]+ iterations )[0-9]+\.[0-9]+( seconds)$|\1*\2|' \
+        -e 's|^[0-9]+\.[0-9]+( per iteration)$|*\1|'
+
+}
+
+# the events of the patterns a person would drive, from the C test's file:
+# the most particular one that applies, as amitk finds it. A test with no
+# such patterns has no file.
+AUTO_EVENT_FILE=""
+for d in linux/plasma/x11 linux/plasma linux ""; do
+
+    if [ -f "amitk/tests/event/$d/$name.evt" ]; then
+
+        AUTO_EVENT_FILE="$root/amitk/tests/event/${d:+$d/}$name.evt"
+        break
+
+    fi
+
+done
+export AUTO_EVENT_FILE
+
+# The test is run under its own name, by a link: a program's name is the
+# title of its window until it sets one, and so is on the screens.
+run="$res/$name"
+rm -f "$run"
+ln -s "$prog" "$run"
+
+# an X server of the test's own
+dpyf="$res/$name.dpy"
+: > "$dpyf"
+Xvfb -displayfd 3 -screen 0 1920x1080x24 3> "$dpyf" > /dev/null 2>&1 &
+xvfbpid=$!
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+
+    [ -s "$dpyf" ] && break
+    sleep 0.5
+
+done
+dpy=$(cat "$dpyf")
+rm -f "$dpyf"
+if [ -z "$dpy" ]; then
+
+    kill "$xvfbpid" 2> /dev/null
+    echo "*** testscreenprog: Xvfb did not start"
+    exit 1
+
+fi
+
+if [ "$pict" = "0" ]; then
+
+    # In an xterm: the listing is what the xterm prints, and the printer
+    # command appends each page to it.
+    geom=80x24
+    if [ "$name" = "window_testc" ]; then geom=132x50; fi
+    (cd amitk/tests/terminal && \
+     env -u WAYLAND_DISPLAY DISPLAY=":$dpy" timeout -k 5 600 \
+         xterm -geometry "$geom" \
+         -xrm "*printerCommand: cat >> $lst" \
+         -xrm '*printAttributes: 0' \
+         -xrm '*printerAutoClose: true' \
+         -e "$run" auto "$lst") > "$res/$name.out" 2>&1
+    # the file test of terminal_test leaves its file in the sandbox
+    rm -f amitk/tests/terminal/testfile
+    # blanks at the end of a line are not on the screen: the terminal prints
+    # a line as far as it was written, so the same screen prints with or
+    # without them. Both are judged without them.
+    if [ -f "$lst" ]; then
+
+        sed 's/ *$//' "$lst" > "$lst.tmp" && mv "$lst.tmp" "$lst"
+
+    fi
+
+else
+
+    # Under a window manager of its own, which takes its settings from an
+    # empty home so that the user's do not reach the screens. The widgets
+    # are the Gnome package's whatever desktop the run is started from.
+    wmhome="$res/$name.home"
+    mkdir -p "$wmhome"
+    env -u WAYLAND_DISPLAY DISPLAY=":$dpy" HOME="$wmhome" \
+        XDG_CONFIG_HOME="$wmhome/.config" openbox > /dev/null 2>&1 &
+    wmpid=$!
+    sleep 1
+    (cd amitk && \
+     env -u WAYLAND_DISPLAY DISPLAY=":$dpy" XDG_CURRENT_DESKTOP=GNOME \
+         timeout -k 5 900 "$run" auto "$lst" < /dev/null) \
+         > "$res/$name.out" 2>&1
+    kill "$wmpid" 2> /dev/null
+    wait "$wmpid" 2> /dev/null
+    rm -rf "$wmhome"
+
+fi
+kill "$xvfbpid" 2> /dev/null
+wait "$xvfbpid" 2> /dev/null
+rm -f "$run"
+
+if [ ! -s "$lst" ]; then
+
+    echo "*** testscreenprog: $name produced no screens, see $res/$name.out"
+    exit 1
+
+fi
+
+if [ "$pict" = "1" ]; then
+
+    std="$cmpdir/linux/xvfb/$name.cmp"
+    skip="$cmpdir/linux/xvfb/$name.skip"
+    if [ "$update" = "1" ]; then
+
+        # a run the event file did not carry through is no standard
+        if grep -q 'were skipped\|left waiting\|seat: ' "$res/$name.out"; then
+
+            echo "$name: *** not regenerated *** the run was cut: $(grep \
+                'were skipped\|left waiting\|seat: ' "$res/$name.out" | head -1)"
+            exit 1
+
+        fi
+        mkdir -p "$(dirname "$std")"
+        cp "$lst" "$std"
+        echo "$name: $std regenerated, please review with bin/testviewer"
+
+    elif [ ! -f "$std" ]; then
+
+        {
+            echo "no $std: there is no standard for $name yet"
+            echo "make one with: testscreenprog --update $name, then review it"
+        } > "$res/$name.dif"
+
+    else
+
+        bin/piccmp "$lst" "$std" "$skip" > "$res/$name.dif"
+        # a run that was cut says why
+        if [ -s "$res/$name.dif" ]; then
+
+            grep 'were skipped\|left waiting\|seat: ' "$res/$name.out" \
+                >> "$res/$name.dif"
+
+        fi
+
+    fi
+
+else
+
+    std="$cmpdir/$name.cmp"
+    if [ "$update" = "1" ]; then
+
+        mask < "$lst" > "$std"
+        echo "$name: $std regenerated, please review"
+
+    elif [ ! -f "$std" ]; then
+
+        {
+            echo "no $std: there is no standard for $name yet"
+            echo "make one with: testscreenprog --update $name, then review it"
+        } > "$res/$name.dif"
+
+    else
+
+        bin/dif -q "$lst" "$std" > "$res/$name.dif"
+        if [ -s "$res/$name.dif" ]; then
+
+            # the pages: a count that differs says a frame went missing
+            {
+                echo "standard: $(tr -cd '\f' < "$std" | wc -c) pages,\
+ this run: $(tr -cd '\f' < "$lst" | wc -c) pages"
+                cat "$res/$name.dif"
+            } > "$res/$name.dif.tmp"
+            mv "$res/$name.dif.tmp" "$res/$name.dif"
+
+        fi
+
+    fi
+
+fi
+
+exit 0

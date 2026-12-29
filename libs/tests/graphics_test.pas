@@ -6,21 +6,53 @@
 *                                                                             *
 * This program performs a reasonably complete test of common features in the  *
 * graphics level standard. It is the Pascaline equivalent of the Ami          *
-* graphics_test.c reference test.                                            *
+* graphics_test.c reference test, frame for frame.                            *
+*                                                                             *
+* Usage:                                                                      *
+*                                                                             *
+*     graphics_test [auto [file]] [events] [first [last]]                     *
+*                                                                             *
+*     auto   Walks every pattern with no input and exits after them: the      *
+*            regression mode. A following non-numeric argument names the      *
+*            file the screens are captured to. The patterns driven by the     *
+*            user take their events from tests/event/graphics_test.evt (see   *
+*            amitk/doc/auto_events.md).                                       *
+*     events Takes the events of tests/event/graphics_test.evt in an          *
+*            interactive run as well, where the file has them for the frame   *
+*            at hand.                                                         *
+*     first  The first frame to stop on. The patterns before it pass          *
+*            without a stop or capture.                                       *
+*     last   The last frame; the run ends after it. Left off, the run         *
+*            goes from the first frame to the end of the test.                *
+*                                                                             *
+*     graphics_test bench                                                     *
+*                                                                             *
+*     Runs the benchmark section alone.                                       *
+*                                                                             *
+* Each pattern stamps "frame N" on its top line, so a frame can be called     *
+* out by number and revisited alone: graphics_test 146 stops on frame 146     *
+* and every one after, graphics_test 5 8 on frames 5 through 8 alone.         *
+*                                                                             *
+* Differences from the C original:                                            *
 *                                                                             *
 * The terminate event (etterm) is handled by polling in the wait routines,    *
-* which perform a non-local goto to the terminate label (99).                 *
+* which perform a non-local goto to the terminate label (99), where C takes   *
+* a long jump.                                                                *
+*                                                                             *
+* The benchmark table is written to the standard error file, as in C.         *
 *                                                                             *
 ******************************************************************************}
 
-program graphics_test(input, output);
+program graphics_test(input, output, error, command);
 
 uses graphics,
      services,
-     version,
-     strings;
+     strings,
+     gcapture,
+     gevent;
 
-label 99; { terminate }
+label 98, { benchmarks }
+      99; { terminate }
 
 const
 
@@ -31,12 +63,21 @@ const
    s5     = 'Invisible body text';  { S5 }
    s6     = 'Example text';         { S6 }
    coldiv = 6;          { number of color divisions }
+   autostep = 8;        { pixels the moving string steps per frame in automatic
+                          runs; 1 is the interactive pace, and about 1100
+                          captured steps }
    colsqr = 20;         { size of color square }
    second = 10000;      { one second in 100 microsecond ticks }
-   i32max = 2147483647; { 32 bit INT_MAX, modulus of the random number generator }
+   randmax = 2147483647; { the random number generator's largest value }
    degree = maxint div 360; { ticks per degree }
    maxsquare = 10;      { number of animation squares }
    reprate   = 2;       { number of moves per frame }
+   anisteps  = 100;     { steps of the animation in automatic runs }
+   argmax    = 250;     { maximum length of a command line argument }
+   stampmax  = 40;      { maximum length of a frame stamp }
+   eventname = 'graphics_test.evt'; { the events of the automatic run }
+   eventfile = 'tests/event/graphics_test.evt'; { where they are from the
+                                                  repository }
    { font codes (from amitk/include/graphics.h: AMI_FONT_TERM..AMI_FONT_TECH) }
    ftterm = 1;          { AMI_FONT_TERM }
    ftbook = 2;          { AMI_FONT_BOOK }
@@ -57,10 +98,33 @@ type
                  xd, yd: integer; { deltas }
                  c:      color     { color }
               end;
+   argstr   = packed array [1..argmax] of char;
+   stampstr = packed array [1..stampmax] of char;
 
 var
 
    framenum:               integer; { current frame number }
+   bginvis:                boolean; { the background mode the test has set:
+                                      the frame stamp changes it for itself
+                                      and puts it back, as the library has
+                                      no way to ask }
+   stampon:                boolean; { a frame stamp is on the screen }
+   stampcol:               integer; { where it is, and what it says }
+   stamptxt:               stampstr;
+   tstlo:                  integer; { first frame in the selected range }
+   tsthi:                  integer; { last frame, 0 for no limit }
+   stepnum:                integer; { animation step within the frame }
+   { "auto" on the command line: walk every pattern without waiting for a
+     keypress, so the run can be compared against a standard by the
+     regression harness. Every wait for the user answers at once, the
+     patterns that are driven by the user (scrolling, the mouse, the
+     viewport) take their events from the event file, and the benchmarks,
+     whose output is timings and never the same twice, are left out. }
+   autorun:                boolean;
+   benchrun:               boolean; { "bench": the benchmark section alone }
+   bright, bbot:           boolean; { the moving string has bounced right,
+                                      bottom }
+   stl:                    integer; { length of the viewport status line }
    x, y:                   integer;
    xs, ys:                 integer;
    xsize, ysize:           integer;
@@ -94,8 +158,9 @@ var
    vox, voy:               integer;
    vsx, vsy:               real;
    done:                   boolean;
-   { random number generator state }
-   randstate:              integer;
+   { random number generator state: 64 bits, in four 16 bit digits, least
+     significant first }
+   randstate:              array [0..3] of integer;
    { square animation globals (C: squaresize, halfsquare, baltbl) }
    squaresize:             integer;
    halfsquare:             integer;
@@ -136,22 +201,50 @@ begin
 
 end;
 
-{ find random number between 0 and N (linear congruential generator, since
-  the runtime exposes no rand primitive). The state is 31 bits: a limit below
-  that is reduced with mod, a full scale limit (the maxint scaled angles and
-  colors of the graphics API) is reached by scaling the state up to it, in
-  integer arithmetic so that nothing overflows (limit+1 would, at maxint). }
+{ Find random number between 0 and N.
 
-function randn(limit: integer): integer;
+  The test's own generator (Knuth's MMIX linear congruential generator, on
+  the high bits), so a run is the same every time on every platform, and the
+  same as the C test's. The state is an unsigned 64 bit number that wraps:
+
+  state = state*6364136223846793005+1442695040888963407 (mod 2^64)
+
+  and the value is its top 31 bits. Pascaline integers are signed 64 bit and
+  do not wrap, so the state is kept as four 16 bit digits and multiplied
+  out by hand. }
+
+function random1: integer;
+
+const m0 = $7f2d; m1 = $4c95; m2 = $f42d; m3 = $5851; { the multiplier }
+      c0 = $814f; c1 = $f767; c2 = $7b7e; c3 = $1405; { the increment }
+
+var r0, r1, r2, r3: integer;
 
 begin
 
-   { advance LCG: state := (state*1103515245+12345) mod 2^31, kept positive }
-   randstate := (randstate*1103515245+12345) mod i32max;
-   if randstate < 0 then randstate := randstate+i32max;
-   if limit <= 0 then randn := 0
-   else if limit < i32max then randn := randstate mod (limit+1)
-   else randn := randstate*(limit div i32max)
+   r0 := randstate[0]*m0+c0;
+   r1 := randstate[0]*m1+randstate[1]*m0+c1+r0 div 65536;
+   r2 := randstate[0]*m2+randstate[1]*m1+randstate[2]*m0+c2+r1 div 65536;
+   r3 := randstate[0]*m3+randstate[1]*m2+randstate[2]*m1+randstate[3]*m0+c3+
+         r2 div 65536;
+   randstate[0] := r0 mod 65536;
+   randstate[1] := r1 mod 65536;
+   randstate[2] := r2 mod 65536;
+   randstate[3] := r3 mod 65536;
+
+   { the state shifted right by 33 }
+   random1 := randstate[3]*32768+randstate[2] div 2
+
+end;
+
+function randn(limit: integer): integer;
+
+var rl: real;
+
+begin
+
+   rl := limit; { C: (double)limit*random1()/RANDMAX }
+   randn := trunc(rl*random1/randmax)
 
 end;
 
@@ -205,15 +298,241 @@ var er: evtrec;
 
 begin
 
-   st := false; { set no space terminate }
-   timer(output, 1, t, false);
-   repeat event(input, er)
-   until (er.etype = ettim) or (er.etype = etterm) or
-         (er.etype = etchar) or (er.etype = etenter);
-   { no short-circuit: nest the char test }
-   if er.etype = etchar then if er.echar = ' ' then st := true;
-   if er.etype = etenter then st := true;
-   if er.etype = etterm then goto 99
+   if autorun or (framenum < tstlo) then st := true { end the pattern at once }
+   else begin
+
+      st := false; { set no space terminate }
+      timer(output, 1, t, false);
+      repeat event(input, er)
+      until (er.etype = ettim) or (er.etype = etterm) or
+            (er.etype = etchar) or (er.etype = etenter);
+      { no short-circuit: nest the char test }
+      if er.etype = etchar then if er.echar = ' ' then st := true;
+      if er.etype = etenter then st := true;
+      if er.etype = etterm then goto 99
+
+   end
+
+end;
+
+{ Go on to the next frame. Each pattern is a frame, and the frame number
+  is advanced at the start of the pattern, so the title while it draws, the
+  steps of an animation within it, and the capture at its end all carry the
+  same number. Past the selected range the test is over. }
+
+procedure frmnext;
+
+var ts: pstring; { title string }
+
+begin
+
+   framenum := framenum+1;
+   stepnum := 0; { the steps count within the frame }
+   if tsthi <> 0 then if framenum > tsthi then goto 99;
+   autoeventframe(framenum, 0);
+   if framenum >= tstlo then begin { in range }
+
+      openstring;
+      ts := cat('graphics_test: frame ', ints(framenum));
+      title(output, ts^);
+      closestring
+
+   end
+
+end;
+
+{ The background mode, through the test's own record of it. The frame
+  stamp draws with the background invisible and must put back whatever
+  the pattern had set, which the library cannot be asked for. (The names
+  are the C test's bover and binvis with a t before them: those names are
+  the library's here.) }
+
+procedure tbover;
+
+begin
+
+   bginvis := false;
+   bover(output)
+
+end;
+
+procedure tbinvis;
+
+begin
+
+   bginvis := true;
+   binvis(output)
+
+end;
+
+procedure bgrestore;
+
+begin
+
+   if bginvis then binvis(output) else bover(output)
+
+end;
+
+{ The next width in a family of lines of growing width, drawn gap pixels
+  apart: the width stops at half the gap, so the lines stay apart. The
+  widths step in pixels while the gap is a fraction of the window, and in
+  a small window the later lines ran together into a solid field. The gap
+  of the 45 degree lines is given across them, 7/10 of their step along
+  the axis. }
+
+function widlim(w, gap: integer): integer;
+
+var lim: integer;
+
+begin
+
+   lim := gap div 2;
+   if lim < 1 then lim := 1;
+   if w > lim then widlim := lim else widlim := w
+
+end;
+
+{ clear the screen: the frame stamp goes with it }
+
+procedure clrscr;
+
+begin
+
+   stampon := false;
+   page
+
+end;
+
+{ find the length of a stamp, less its trailing blanks }
+
+function stamplen(view txt: stampstr): integer;
+
+var l: integer;
+
+begin
+
+   l := stampmax;
+   while (l > 1) and (txt[l] = ' ') do l := l-1;
+   stamplen := l
+
+end;
+
+{ set a stamp: "frame N", or "frame N.S" with a step that is not zero }
+
+procedure stampset(var txt: stampstr; frame, step: integer);
+
+var ts: pstring;
+    i:  integer;
+
+begin
+
+   openstring;
+   ts := cat('frame ', ints(frame));
+   if step <> 0 then begin
+
+      ts := cat(ts, '.');
+      ts := cat(ts, ints(step))
+
+   end;
+   for i := 1 to stampmax do txt[i] := ' ';
+   for i := 1 to max(ts^) do if i <= stampmax then txt[i] := ts^[i];
+   closestring
+
+end;
+
+{ The frame stamp, drawn in xor so it reads on any field: the same call
+  takes it off again. The stamp of the frame before is taken off first
+  if the screen was not cleared since, else the two xor into a mess, as
+  the polar lines frames did, nine stamps deep. }
+
+procedure stampxor(view txt: stampstr; col: integer);
+
+begin
+
+   binvis(output);
+   fxor(output);
+   fcolor(output, white);
+   cursor(output, col, 1);
+   write(txt:*);
+   cursor(output, 1, 1); { leave the cursor on a safe place }
+   fover(output);
+   fcolor(output, black);
+   bgrestore
+
+end;
+
+{ Mark and capture the pattern just drawn: the frame number on the title
+  and on the top line at the right, a tenth of the width in from the edge,
+  out of the way of what the patterns write there, and the capture. The
+  label draws in xor with no background, so it reads on any field and can
+  be taken off again, and the states touched (foreground mode and color,
+  background mode) are left at the test's steady defaults: overwrite,
+  black, invisible. Before the selected range nothing is captured. }
+
+procedure frmmark;
+
+var ts:  pstring;  { title string }
+    buf: stampstr; { label }
+
+begin
+
+   if framenum >= tstlo then begin { in range }
+
+      openstring;
+      ts := cat('graphics_test: frame ', ints(framenum));
+      title(output, ts^);
+      closestring;
+      { the label on the top line, in the current font as the rest of the
+        surface's writing, xor so it reads on any field }
+      stampset(buf, framenum, 0);
+      if stampon then stampxor(stamptxt, stampcol); { the last one off }
+      stampcol := maxx(output)-maxx(output) div 10-stamplen(buf)+1;
+      stamptxt := buf;
+      stampxor(stamptxt, stampcol);
+      stampon := true;
+
+      { capture test screens, the label as the picture's title }
+      capturelabel(buf);
+      capture
+
+   end
+
+end;
+
+{ Mark and capture one step of an animation within the frame being built.
+
+  The step is numbered "frame N.s" after the frame, so the whole frame
+  count, and the frame selection on the command line, are unchanged by the
+  animation length. The label goes in the title and on the displayed
+  surface where the frame mark goes, in xor, and is taken off again after
+  the capture so the animation's own drawing is left as it was. Used in
+  automatic runs only. }
+
+procedure frmstep;
+
+var ts:  pstring;  { title string }
+    buf: stampstr; { label }
+    i:   integer;
+
+begin
+
+   if framenum >= tstlo then begin { in range }
+
+      stepnum := stepnum+1;
+      stampset(buf, framenum, stepnum);
+      openstring;
+      ts := cat('graphics_test: ', buf);
+      title(output, ts^);
+      closestring;
+      for i := 0 to 1 do begin { the label on, capture, the label off }
+
+         stampxor(buf, maxx(output)-maxx(output) div 10-stamplen(buf)+1);
+         if i = 0 then begin capturelabel(buf); capture end
+
+      end;
+      autoeventframe(framenum, stepnum)
+
+   end
 
 end;
 
@@ -222,18 +541,18 @@ end;
 procedure waitnext;
 
 var er: evtrec;
-    ts: pstring; { title string }
 
 begin
 
-   { set title with frame number (recycled dynamic string) }
-   framenum := framenum+1;
-   openstring;
-   ts := cat('graphics_test: frame ', ints(framenum));
-   title(output, ts^);
-   closestring;
-   repeat event(input, er) until (er.etype = etenter) or (er.etype = etterm);
-   if er.etype = etterm then goto 99
+   frmmark; { label and capture the pattern }
+   { automatic runs and the frames before the range pass at once }
+   if not autorun then if framenum >= tstlo then begin
+
+      repeat event(input, er) until (er.etype = etenter) or (er.etype = etterm);
+      if er.etype = etterm then goto 99
+
+   end;
+   frmnext { on to the next pattern }
 
 end;
 
@@ -424,14 +743,20 @@ var er:   evtrec; { event record }
 
 begin
 
-   done := false;
-   repeat event(input, er)
-   until (er.etype = etframe) or (er.etype = etterm) or
-         (er.etype = etchar) or (er.etype = etenter);
-   if er.etype = etterm then goto 99;
-   { NO short-circuit: test the two terminating types separately }
-   if er.etype = etchar then done := true; { terminate }
-   if er.etype = etenter then done := true; { terminate }
+   if autorun or (framenum < tstlo) then done := true { one frame of it is
+                                                        enough }
+   else begin
+
+      done := false;
+      repeat event(input, er)
+      until (er.etype = etframe) or (er.etype = etterm) or
+            (er.etype = etchar) or (er.etype = etenter);
+      if er.etype = etterm then goto 99;
+      { NO short-circuit: test the two terminating types separately }
+      if er.etype = etchar then done := true; { terminate }
+      if er.etype = etenter then done := true { terminate }
+
+   end;
 
    chkbrk := done
 
@@ -476,10 +801,12 @@ var cd:   integer; { current display flip select (0/1) }
     i:    integer; { index for table }
     rc:   integer; { repetition counter }
     done: boolean; { done flag }
+    steps: integer; { steps run, automatic }
 
 begin
 
    squaresize := maxyg(output) div 5;
+   steps := 0;
    halfsquare := squaresize div 2;
    { initialize square data }
    for i := 1 to maxsquare do begin
@@ -503,7 +830,15 @@ begin
 
       { select display and update surfaces }
       select(output, (1-cd)+1, cd+1);
-      page;
+      if autorun then if framenum >= tstlo then begin
+
+         { automatic: capture the step, labeled in the displayed surface }
+         select(output, cd+1, cd+1);
+         frmstep;
+         select(output, (1-cd)+1, cd+1)
+
+      end;
+      clrscr;
       fover(output);
       fcolor(output, black);
       prtcen(maxy(output), 'Animation test');
@@ -522,11 +857,24 @@ begin
       for i := 1 to maxsquare do
          drawsquare(baltbl[i].c, baltbl[i].x, baltbl[i].y);
       cd := 1-cd; { flip display and update surfaces }
-      done := chkbrk { check complete }
+      { automatic: run for a while, at once if the frame is not selected }
+      if autorun then begin
+
+         if framenum < tstlo then done := true
+         else begin
+
+            steps := steps+1;
+            done := steps >= anisteps
+
+         end
+
+      end else done := chkbrk { check complete }
 
    end;
    select(output, 1, 1); { restore buffer surfaces }
-   fover(output) { restore foreground overwrite }
+   fover(output); { restore foreground overwrite }
+   frmmark; { capture where the squares got to }
+   frmnext
 
 end;
 
@@ -649,7 +997,7 @@ begin
 
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    linewidth(output, w);
    c := clock;
    for i := 1 to t do begin
@@ -681,7 +1029,7 @@ begin
 
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    linewidth(output, w);
    c := clock;
    for i := 1 to t do begin
@@ -713,7 +1061,7 @@ begin
 
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    linewidth(output, w);
    c := clock;
    for i := 1 to t do begin
@@ -747,7 +1095,7 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    c := clock;
    for i := 1 to t do begin
 
@@ -779,7 +1127,7 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    c := clock;
    for i := 1 to t do begin
 
@@ -811,7 +1159,7 @@ begin
 
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    linewidth(output, w);
    c := clock;
    for i := 1 to t do begin
@@ -844,7 +1192,7 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    c := clock;
    for i := 1 to t do begin
 
@@ -876,7 +1224,7 @@ begin
 
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    linewidth(output, w);
    c := clock;
    for i := 1 to t do begin
@@ -917,7 +1265,7 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    c := clock;
    for i := 1 to t do begin
 
@@ -957,7 +1305,7 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    c := clock;
    for i := 1 to t do begin
 
@@ -996,7 +1344,7 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    c := clock;
    for i := 1 to t do begin
 
@@ -1029,7 +1377,7 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
+   clrscr;
    c := clock;
    for i := 1 to t do begin
 
@@ -1067,8 +1415,8 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
-   loadpict(output, 1, 'mypic');
+   clrscr;
+   loadpict(output, 1, 'tests/mypic');
    c := clock;
    for i := 1 to t do begin
 
@@ -1101,8 +1449,8 @@ begin
    refer(w); { unused by filled shapes; required by the benchtest fp signature }
    auto(output, false);
    curvis(output, false);
-   page;
-   loadpict(output, 1, 'mypic');
+   clrscr;
+   loadpict(output, 1, 'tests/mypic');
    xs := pictsizx(output, 1);
    ys := pictsizy(output, 1);
    c := clock;
@@ -1115,6 +1463,226 @@ begin
    end;
    s := elapsed(c);
    fcolor(output, black)
+
+end;
+
+{ Block copy tests: blockcopyg moves a block of pixels from one buffer
+  to another, or elsewhere in the same buffer, stretched to the destination
+  box and placed with the write mode of the update buffer. Six patterns:
+  simple figures moved and resized within the display buffer; a picture,
+  parts of it moved and enlarged; a picture and figures drawn in a hidden
+  buffer and moved into the display; then the write modes, which make
+  stencils: an and copy shows the block only in the white parts of a black
+  and white stencil, an or copy only in the black parts, and an xor copy
+  reverses the colors, twice over giving them back. }
+
+procedure blockcopy;
+
+var fn:     packed array [1..100] of char;
+    p:      integer; { the panel: a square, a third of the height }
+    m:      integer; { the margin between panels }
+    cx, cy: integer; { the center of the right panel }
+    q, g:   integer; { a quarter enlarged, and the gap between quarters }
+    ox, oy: integer; { the top left of the quarters set out }
+    x, y, x2, y2: integer;
+    fsiz:   integer;
+
+begin
+
+   p := maxyg(output) div 3;
+   m := (maxxg(output)-3*p) div 4;
+   y := maxyg(output) div 2-p div 2;
+   y2 := y+p-1;
+   cx := m+2*(p+m)+p div 2;
+   cy := maxyg(output) div 2;
+
+   { ********************* Block copy within a buffer ******************** }
+
+   clrscr;
+   grid;
+   { three figures in the left panel }
+   x := m;
+   x2 := x+p-1;
+   fcolor(output, red);
+   fellipse(output, x+p div 8, y+p div 8, x+p div 2, y+p div 2);
+   fcolor(output, blue);
+   frect(output, x+p div 2, y+p div 2, x+p-p div 8, y+p-p div 8);
+   fcolor(output, green);
+   ftriangle(output, x+p div 2+p div 4, y+p div 8, x+p div 2,
+             y+p div 2-p div 8, x+p-p div 8, y+p div 2-p div 8);
+   fcolor(output, black);
+   rect(output, x, y, x2, y2);
+   { the same size in the middle, half again as large at the right, and
+     the top left quarter at half size below that }
+   blockcopyg(output, 1, 1, x, y, x2, y2, x+p+m, y, x2+p+m, y2);
+   blockcopyg(output, 1, 1, x, y, x2, y2,
+              cx-3*p div 4, y-p div 4, cx+3*p div 4-1, y2+p div 4);
+   blockcopyg(output, 1, 1, x, y, x+p div 2-1, y+p div 2-1,
+              cx-p div 8, y2+p div 4+m div 4, cx+p div 8-1,
+              y2+p div 4+m div 4+p div 4-1);
+   prtcen(2, 'The figures at the left are copied to the middle, half again');
+   prtcen(3, 'as large at the right, and their top left quarter halved below that');
+   prtcen(maxy(output), 'Block copy within a buffer test');
+   waitnext;
+
+   { ********************* Block copy of a picture ******************** }
+
+   clrscr;
+   grid;
+   maknam(fn, 'tests', 'mypic', '');
+   loadpict(output, 1, fn);
+   x := m;
+   x2 := x+p-1;
+   picture(output, 1, x, y, x2, y2);
+   delpict(output, 1);
+   { the whole in the middle, then its four quarters enlarged and set out
+     around the right panel's center }
+   blockcopyg(output, 1, 1, x, y, x2, y2, x+p+m, y, x2+p+m, y2);
+   q := 3*p div 4;
+   g := m div 2;
+   ox := cx-(2*q+g) div 2;
+   oy := cy-(2*q+g) div 2;
+   blockcopyg(output, 1, 1, x, y, x+p div 2-1, y+p div 2-1,
+              ox, oy, ox+q-1, oy+q-1);
+   blockcopyg(output, 1, 1, x+p div 2, y, x2, y+p div 2-1,
+              ox+q+g, oy, ox+2*q+g-1, oy+q-1);
+   blockcopyg(output, 1, 1, x, y+p div 2, x+p div 2-1, y2,
+              ox, oy+q+g, ox+q-1, oy+2*q+g-1);
+   blockcopyg(output, 1, 1, x+p div 2, y+p div 2, x2, y2,
+              ox+q+g, oy+q+g, ox+2*q+g-1, oy+2*q+g-1);
+   prtcen(2, 'The picture at the left is copied to the middle, and its');
+   prtcen(3, 'quarters are enlarged and set apart at the right');
+   prtcen(maxy(output), 'Block copy of a picture test');
+   waitnext;
+
+   { ******************** Block copy between buffers ******************* }
+
+   { the picture and the figures are drawn in buffer 2 and shown there
+     first, the source; then buffer 1 is shown again, empty but for the
+     grid, and they are moved into it, the destination }
+   clrscr;
+   grid;
+   select(output, 2, 2); { draw in 2, and show it }
+   clrscr;
+   maknam(fn, 'tests', 'mypic1', 'bmp');
+   loadpict(output, 1, fn);
+   x := m;
+   x2 := x+p-1;
+   picture(output, 1, x, y, x2, y2);
+   delpict(output, 1);
+   fcolor(output, magenta);
+   fellipse(output, x+p+m, y, x2+p+m, y2);
+   fcolor(output, cyan);
+   frect(output, x+p+m+p div 4, y+p div 4, x2+p+m-p div 4, y2-p div 4);
+   fcolor(output, black);
+   prtcen(2, 'A picture and figures drawn in buffer 2, on display: the source');
+   prtcen(3, 'of the copy on the next screen, which shows buffer 1');
+   prtcen(maxy(output), 'Block copy between buffers source test');
+   waitnext;
+   select(output, 1, 1); { back to the display buffer, with the grid }
+   blockcopyg(output, 2, 1, x, y, x2+p+m, y2, x, y, x2+p+m, y2);
+   blockcopyg(output, 2, 1, x, y, x2, y2,
+              x+2*(p+m), y+p div 4, x2+2*(p+m)-p div 2, y2-p div 4);
+   prtcen(2, 'Buffer 1, with the picture and figures moved into it from buffer 2,');
+   prtcen(3, 'whole at the left, and the picture narrowed at the right');
+   prtcen(maxy(output), 'Block copy between buffers destination test');
+   waitnext;
+
+   { ********************** Block copy and stencil ********************** }
+
+   { the display holds a stencil, white figures on black; the picture in
+     buffer 2 is copied over it with and, and shows in the white alone }
+   fsiz := chrsizy(output); { save character size to restore }
+   clrscr;
+   select(output, 2, 1); { the picture in 2, across the three panels }
+   clrscr;
+   maknam(fn, 'tests', 'mypic', '');
+   loadpict(output, 1, fn);
+   x := m;
+   x2 := m+3*p+2*m-1;
+   picture(output, 1, x, y, x2, y2);
+   delpict(output, 1);
+   select(output, 1, 1);
+   { the stencil }
+   fcolor(output, black);
+   frect(output, x, y, x2, y2);
+   fcolor(output, white);
+   fellipse(output, x+p div 8, y+p div 8, x+p-p div 8, y2-p div 8);
+   frect(output, x+p+m+p div 8, y+p div 8, x+2*p+m-p div 8, y2-p div 8);
+   font(output, ftsign);
+   fontsiz(output, p div 2);
+   cursorg(output, x+2*(p+m)+p div 2-strsiz(output, 'Ami') div 2,
+           y+p div 2-p div 4);
+   tbinvis;
+   write('Ami');
+   fontsiz(output, fsiz);
+   font(output, ftterm);
+   fcolor(output, black);
+   { the copy, with and }
+   fand(output);
+   blockcopyg(output, 2, 1, x, y, x2, y2, x, y, x2, y2);
+   fover(output);
+   prtcen(2, 'A picture copied with and over a stencil of white figures on');
+   prtcen(3, 'black: it shows in the white parts alone');
+   prtcen(maxy(output), 'Block copy and stencil test');
+   waitnext;
+
+   { *********************** Block copy or stencil ********************** }
+
+   { the stencil reversed, black figures on white, and the copy with or:
+     the picture shows in the black alone }
+   clrscr;
+   fcolor(output, black);
+   fellipse(output, x+p div 8, y+p div 8, x+p-p div 8, y2-p div 8);
+   frect(output, x+p+m+p div 8, y+p div 8, x+2*p+m-p div 8, y2-p div 8);
+   font(output, ftsign);
+   fontsiz(output, p div 2);
+   cursorg(output, x+2*(p+m)+p div 2-strsiz(output, 'Ami') div 2,
+           y+p div 2-p div 4);
+   write('Ami');
+   fontsiz(output, fsiz);
+   font(output, ftterm);
+   rect(output, x, y, x2, y2);
+   flor(output);
+   blockcopyg(output, 2, 1, x, y, x2, y2, x, y, x2, y2);
+   fover(output);
+   prtcen(2, 'The same picture copied with or over the stencil reversed,');
+   prtcen(3, 'black figures on white: it shows in the black parts alone');
+   prtcen(maxy(output), 'Block copy or stencil test');
+   waitnext;
+
+   { ************************** Block copy xor ************************** }
+
+   { the picture at the left; copied with xor onto white in the middle it
+     comes out reversed; the middle copied with xor onto white at the right
+     comes out reversed again, the picture itself }
+   clrscr;
+   grid;
+   select(output, 2, 1);
+   clrscr;
+   select(output, 1, 1);
+   maknam(fn, 'tests', 'mypic1', 'bmp');
+   loadpict(output, 1, fn);
+   x := m;
+   x2 := x+p-1;
+   picture(output, 1, x, y, x2, y2);
+   delpict(output, 1);
+   fcolor(output, white);
+   frect(output, x+p+m, y, x2+2*(p+m), y2); { white to copy onto }
+   fcolor(output, black);
+   fxor(output);
+   blockcopyg(output, 1, 1, x, y, x2, y2, x+p+m, y, x2+p+m, y2);
+   blockcopyg(output, 1, 1, x+p+m, y, x2+p+m, y2,
+              x+2*(p+m), y, x2+2*(p+m), y2);
+   fover(output);
+   rect(output, x, y, x2, y2);
+   rect(output, x+p+m, y, x2+p+m, y2);
+   rect(output, x+2*(p+m), y, x2+2*(p+m), y2);
+   prtcen(2, 'The picture at the left copied with xor onto white is reversed');
+   prtcen(3, 'in the middle, and the middle copied the same way is the picture again');
+   prtcen(maxy(output), 'Block copy xor test');
+   waitnext;
+   tbinvis
 
 end;
 
@@ -1151,10 +1719,191 @@ begin
    until not (et < second);  { set minimum time to measure for stability }
    i := i div 2;             { remove last scale }
    { find iterations for 5 second run }
-   i := round((second*5*0.0001)/(et*0.0001/i));
+   i := trunc((second*5*0.0001)/(et*0.0001/i));
    fp(w, i, s);              { run final test }
    benchtab[bn].iter := i;   { place iterations }
    benchtab[bn].time := s    { place time to run }
+
+end;
+
+{ the number of characters an integer prints in (C %d) }
+
+function intlen(v: integer): integer;
+
+var l: integer;
+
+begin
+
+   l := 1;
+   if v < 0 then begin l := 2; v := -v end;
+   while v >= 10 do begin v := v div 10; l := l+1 end;
+   intlen := l
+
+end;
+
+{ the number of characters a real prints in with two decimal places
+  (C %.2f) }
+
+function reallen(v: real): integer;
+
+begin
+
+   { the digits before the point as the print rounds them, the point and
+     the two after }
+   reallen := intlen(trunc((round(abs(v)*100.0))/100.0))+3+ord(v < 0.0)
+
+end;
+
+{ Get the command line.
+
+  "graphics_test bench" runs the benchmark section alone, without walking
+  the interactive patterns: for timing comparisons and the headless rig.
+
+  "graphics_test auto" walks every pattern with no input at all and exits at
+  the end of them, which is how the regression runs it. A following
+  argument that is not a number names the file the screens are captured to,
+  so runs beside each other do not write over one another.
+
+  "graphics_test events" plays the event file in an interactive run.
+
+  "graphics_test [auto [file]] first [last]" runs the numbered frames alone:
+  the patterns before the first pass without a stop, and the run ends after
+  the last. With no last it runs from the first frame to the end of the
+  test. }
+
+procedure getargs;
+
+var w: argstr;  { argument }
+    l: integer; { length of argument, 0 if there is none }
+    p: pstring;
+    i: integer;
+
+{ get the next blank delimited argument from the command line }
+
+procedure getarg;
+
+var c:    char;
+    done: boolean;
+
+begin
+
+   l := 0;
+   done := false;
+   if not eof(command) then repeat
+
+      if eoln(command) then done := true
+      else begin
+
+         read(command, c);
+         if c = ' ' then begin
+
+            if l > 0 then done := true { space after the word ends it }
+
+         end else if l < argmax then begin l := l+1; w[l] := c end
+
+      end
+
+   until done
+
+end;
+
+{ the argument is the word given }
+
+function argis(view s: string): boolean;
+
+var i: integer;
+    r: boolean;
+
+begin
+
+   r := l = max(s);
+   if r then for i := 1 to l do if w[i] <> s[i] then r := false;
+   argis := r
+
+end;
+
+{ the argument starts with a digit }
+
+function argnum: boolean;
+
+var r: boolean;
+
+begin
+
+   r := false;
+   if l > 0 then r := (w[1] >= '0') and (w[1] <= '9');
+   argnum := r
+
+end;
+
+{ C atoi: the leading digits of the argument }
+
+function argval: integer;
+
+var i, v: integer;
+    done: boolean;
+
+begin
+
+   v := 0;
+   i := 1;
+   done := false;
+   while (i <= l) and not done do begin
+
+      if (w[i] >= '0') and (w[i] <= '9') then begin
+
+         v := v*10+ord(w[i])-ord('0');
+         i := i+1
+
+      end else done := true
+
+   end;
+   argval := v
+
+end;
+
+begin
+
+   getarg;
+   if argis('bench') then benchrun := true
+   else begin
+
+      if argis('auto') then begin
+
+         autorun := true;
+         autohold(false); { end when the patterns end }
+         autoeventname(eventfile);
+         getarg;
+         { a non-numeric argument names the capture file }
+         if l > 0 then if not argnum then if not argis('events') then begin
+
+            new(p, l);
+            for i := 1 to l do p^[i] := w[i];
+            capturename(p^);
+            autoeventbeside(p^, eventname); { the events beside it }
+            dispose(p);
+            getarg
+
+         end
+
+      end;
+      { "graphics_test events" plays the event file in an interactive run }
+      if argis('events') then begin
+
+         autoeventname(eventfile);
+         getarg
+
+      end;
+      if l > 0 then begin
+
+         tstlo := argval;
+         if tstlo < 1 then tstlo := 1;
+         getarg
+
+      end;
+      if l > 0 then tsthi := argval
+
+   end
 
 end;
 
@@ -1166,17 +1915,37 @@ end;
 
 begin
 
-   { initialize the random generator state }
-   randstate := 1;
+   { initialize the random generator state: a fixed seed, 1 }
+   randstate[0] := 1;
+   randstate[1] := 0;
+   randstate[2] := 0;
+   randstate[3] := 0;
    framenum := 0;
+   bginvis := false;
+   stampon := false;
+   stampcol := 1;
+   tstlo := 1;
+   tsthi := 0;
+   stepnum := 0;
+   autorun := false;
+   benchrun := false;
+   { clear the benchmark table: a terminate can reach the end before any
+     benchmark has run }
+   for bi := bnline1 to bnpictns do begin
+
+      benchtab[bi].iter := 0;
+      benchtab[bi].time := 0
+
+   end;
 
    { start frame timer }
    frametimer(output, true);
    curvis(output, false);
-   binvis(output);
-   write('Graphics screen test vs. ', majorver:1, '.', minorver:1);
-   if experiment then write('.x');
-   writeln;
+   tbinvis;
+   getargs;
+   if benchrun then goto 98; { the benchmark section alone }
+   frmnext; { the first frame }
+   writeln('Graphics screen test vs. 0.1');
    writeln;
    writeln('Screen size in characters: x -> ', maxx(output):1,
            ' y -> ', maxy(output):1);
@@ -1192,38 +1961,38 @@ begin
 
    { ******************** Graphical figures test ******************** }
 
-   page;
+   clrscr;
 
    grid;
    writeln;
-   bover(output);
+   tbover;
    graphtest(1);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Graphical figures test, linewidth == 1');
    waitnext;
 
-   page;
+   clrscr;
    grid;
    writeln;
    graphtest(2);
    prtcen(maxy(output), 'Graphical figures test, linewidth == 2');
    waitnext;
 
-   page;
+   clrscr;
    grid;
    writeln;
    graphtest(3);
    prtcen(maxy(output), 'Graphical figures test, linewidth == 3');
    waitnext;
 
-   page;
+   clrscr;
    grid;
    writeln;
    graphtest(5);
    prtcen(maxy(output), 'Graphical figures test, linewidth == 5');
    waitnext;
 
-   page;
+   clrscr;
    grid;
    writeln;
    graphtest(11);
@@ -1232,12 +2001,12 @@ begin
 
    { ******************** Standard Fonts test ******************** }
 
-   page;
+   clrscr;
    chrgrid;
    prtcen(maxy(output), 'Standard fonts test');
    auto(output, false);
    home(output);
-   binvis(output);
+   tbinvis;
    fontnam(output, ftterm, fns);
    if not blank(fns) then begin
 
@@ -1304,7 +2073,7 @@ begin
 
    { ********************** Graphical cursor movement test ******************* }
 
-   page;
+   clrscr;
    auto(output, false);
    prtcen(maxy(output), 'Graphical cursor movement test');
    x := 1;
@@ -1312,8 +2081,12 @@ begin
    i := 10000;
    dx := +1;
    dy := +1;
+   if autorun then begin dx := autostep; dy := autostep end; { automatic: a
+                                                               fair pace }
    ln := strsiz(output, s1);
    term := false;
+   bright := false; { no bounces yet }
+   bbot := false;
    while term = false do begin
 
       cursorg(output, x, y);
@@ -1325,28 +2098,43 @@ begin
       if (x < 1) or (x+ln-1 > maxxg(output)) then begin
 
          x := xs;
-         dx := -dx
+         dx := -dx;
+         if dx < 0 then bright := true { bounced off the right side }
 
       end;
       if (y < 1) or (y+chrsizy(output)*2 > maxyg(output)) then begin
 
          y := ys;
-         dy := -dy
+         dy := -dy;
+         if dy < 0 then bbot := true { bounced off the bottom }
 
       end;
-      waitchar(100, term);
-      cursorg(output, xs, ys);
-      fcolor(output, white);
-      write(s1);
-      fcolor(output, black)
+      if autorun and (framenum >= tstlo) then begin
+
+         { automatic: capture each step, and run until the string has
+           bounced off both the bottom and the right side }
+         frmstep;
+         term := bright and bbot
+
+      end else waitchar(100, term);
+      if not term then begin { take the string off for the next step }
+
+         cursorg(output, xs, ys);
+         fcolor(output, white);
+         write(s1);
+         fcolor(output, black)
+
+      end
 
    end;
+   frmmark; { capture where the string stopped }
+   frmnext;
 
-   { *************************** Vertical lines test ************************* }
+   { ******************** Horizontal lines test ******************** }
 
-   page;
+   clrscr;
    grid;
-   prtcen(maxy(output), 'Vertical lines test');
+   prtcen(maxy(output), 'Horizontal lines test');
    yspace := maxyg(output) div 20;
    xspace := maxxg(output) div 50;
    y := yspace;
@@ -1356,17 +2144,17 @@ begin
       linewidth(output, w);
       line(output, xspace, y, maxxg(output)-xspace, y);
       y := y+yspace;
-      w := w+1
+      w := widlim(w+1, yspace)
 
    end;
    linewidth(output, 1);
    waitnext;
 
-   { ************************* Horizontal lines test ************************* }
+   { ******************** Vertical lines test ******************** }
 
-   page;
+   clrscr;
    grid;
-   prtcen(maxy(output), 'Horizontal lines test');
+   prtcen(maxy(output), 'Vertical lines test');
    yspace := maxyg(output) div 20;
    xspace := maxxg(output) div 20;
    x := xspace;
@@ -1376,15 +2164,15 @@ begin
       linewidth(output, w);
       line(output, x, yspace, x, maxyg(output)-chrsizy(output));
       x := x+xspace;
-      w := w+1
+      w := widlim(w+1, xspace)
 
    end;
    linewidth(output, 1);
    waitnext;
 
-   { ************************** 45 degree lines test ************************* }
+   { ******************** 45 degree lines test ******************** }
 
-   page;
+   clrscr;
    grid;
    yspace := maxyg(output) div 20;
    xspace := maxxg(output) div 20;
@@ -1400,16 +2188,18 @@ begin
       linewidth(output, w);
       line(output, 0, y, ysize, y+ysize);
       y := y+xspace;
-      w := w+1
+      w := widlim(w+1, xspace*7 div 10)
 
    end;
    linewidth(output, 1);
+   { caption last - the text blanks the background behind it, so it's
+     still readable after the diagonals have swept through the bottom }
    prtcen(maxy(output), '45 degree lines test');
    waitnext;
 
-   { ********************** Vertical lines test - dashed ******************** }
+   { ******************** Horizontal lines test - dashed ******************** }
 
-   page;
+   clrscr;
    grid;
    linestyle(output, lsdash);
    yspace := maxyg(output) div 20;
@@ -1421,51 +2211,7 @@ begin
       linewidth(output, w);
       line(output, xspace, y, maxxg(output)-xspace, y);
       y := y+yspace;
-      w := w+1
-
-   end;
-   linewidth(output, 1);
-   linestyle(output, lssolid);
-   prtcen(maxy(output), 'Vertical lines test (dashed)');
-   waitnext;
-
-   { ********************** Vertical lines test - dotted ******************** }
-
-   page;
-   grid;
-   linestyle(output, lsdot);
-   yspace := maxyg(output) div 20;
-   xspace := maxxg(output) div 50;
-   y := yspace;
-   w := 1;
-   while y+w div 2 < maxyg(output)-chrsizy(output) do begin
-
-      linewidth(output, w);
-      line(output, xspace, y, maxxg(output)-xspace, y);
-      y := y+yspace;
-      w := w+1
-
-   end;
-   linewidth(output, 1);
-   linestyle(output, lssolid);
-   prtcen(maxy(output), 'Vertical lines test (dotted)');
-   waitnext;
-
-   { ********************* Horizontal lines test - dashed ******************* }
-
-   page;
-   grid;
-   linestyle(output, lsdash);
-   yspace := maxyg(output) div 20;
-   xspace := maxxg(output) div 20;
-   x := xspace;
-   w := 1;
-   while x+w div 2 < maxxg(output)-20 do begin
-
-      linewidth(output, w);
-      line(output, x, yspace, x, maxyg(output)-chrsizy(output));
-      x := x+xspace;
-      w := w+1
+      w := widlim(w+1, yspace)
 
    end;
    linewidth(output, 1);
@@ -1473,9 +2219,53 @@ begin
    prtcen(maxy(output), 'Horizontal lines test (dashed)');
    waitnext;
 
-   { ********************* Horizontal lines test - dotted ******************* }
+   { ******************** Horizontal lines test - dotted ******************** }
 
-   page;
+   clrscr;
+   grid;
+   linestyle(output, lsdot);
+   yspace := maxyg(output) div 20;
+   xspace := maxxg(output) div 50;
+   y := yspace;
+   w := 1;
+   while y+w div 2 < maxyg(output)-chrsizy(output) do begin
+
+      linewidth(output, w);
+      line(output, xspace, y, maxxg(output)-xspace, y);
+      y := y+yspace;
+      w := widlim(w+1, yspace)
+
+   end;
+   linewidth(output, 1);
+   linestyle(output, lssolid);
+   prtcen(maxy(output), 'Horizontal lines test (dotted)');
+   waitnext;
+
+   { ******************** Vertical lines test - dashed ******************** }
+
+   clrscr;
+   grid;
+   linestyle(output, lsdash);
+   yspace := maxyg(output) div 20;
+   xspace := maxxg(output) div 20;
+   x := xspace;
+   w := 1;
+   while x+w div 2 < maxxg(output)-20 do begin
+
+      linewidth(output, w);
+      line(output, x, yspace, x, maxyg(output)-chrsizy(output));
+      x := x+xspace;
+      w := widlim(w+1, xspace)
+
+   end;
+   linewidth(output, 1);
+   linestyle(output, lssolid);
+   prtcen(maxy(output), 'Vertical lines test (dashed)');
+   waitnext;
+
+   { ******************** Vertical lines test - dotted ******************** }
+
+   clrscr;
    grid;
    linestyle(output, lsdot);
    yspace := maxyg(output) div 20;
@@ -1487,17 +2277,17 @@ begin
       linewidth(output, w);
       line(output, x, yspace, x, maxyg(output)-chrsizy(output));
       x := x+xspace;
-      w := w+1
+      w := widlim(w+1, xspace)
 
    end;
    linewidth(output, 1);
    linestyle(output, lssolid);
-   prtcen(maxy(output), 'Horizontal lines test (dotted)');
+   prtcen(maxy(output), 'Vertical lines test (dotted)');
    waitnext;
 
-   { ********************* 45 degree lines test - dashed ******************** }
+   { ******************** 45 degree lines test - dashed ******************** }
 
-   page;
+   clrscr;
    grid;
    linestyle(output, lsdash);
    yspace := maxyg(output) div 20;
@@ -1510,7 +2300,7 @@ begin
       linewidth(output, w);
       line(output, 0, y, ysize, y+ysize);
       y := y+xspace;
-      w := w+1
+      w := widlim(w+1, xspace*7 div 10)
 
    end;
    linewidth(output, 1);
@@ -1518,9 +2308,9 @@ begin
    prtcen(maxy(output), '45 degree lines test (dashed)');
    waitnext;
 
-   { ********************* 45 degree lines test - dotted ******************** }
+   { ******************** 45 degree lines test - dotted ******************** }
 
-   page;
+   clrscr;
    grid;
    linestyle(output, lsdot);
    yspace := maxyg(output) div 20;
@@ -1533,7 +2323,7 @@ begin
       linewidth(output, w);
       line(output, 0, y, ysize, y+ysize);
       y := y+xspace;
-      w := w+1
+      w := widlim(w+1, xspace*7 div 10)
 
    end;
    linewidth(output, 1);
@@ -1543,7 +2333,7 @@ begin
 
    { **************************** Polar lines test ************************** }
 
-   page;
+   clrscr;
    grid;
    prtcen(maxy(output), 'Polar lines test');
    x := maxxg(output) div 2;
@@ -1554,7 +2344,7 @@ begin
    fcolor(output, blue);
    ellipse(output, x-l, y-l, x+l, y+l);
    fcolor(output, black);
-   bover(output);
+   tbover;
    while w < 10 do begin
 
       a := 0; { set angle }
@@ -1570,12 +2360,12 @@ begin
       waitnext
 
    end;
-   binvis(output);
+   tbinvis;
    linewidth(output, 1);
 
    { ******************************* Color test 1 ****************************** }
 
-   page;
+   clrscr;
    y := 1; { set 1st row }
    r := 0; { set colors }
    g := 0;
@@ -1609,14 +2399,14 @@ begin
    end;
    fcolor(output, black);
    bcolor(output, white);
-   bover(output);
+   tbover;
    prtcen(maxy(output), 'Color test 1');
-   binvis(output);
+   tbinvis;
    waitnext;
 
    { ******************************* Color test 2 ****************************** }
 
-   page;
+   clrscr;
    x := 1; { set 2st collumn }
    while x < maxxg(output) do begin
 
@@ -1625,17 +2415,17 @@ begin
       x := x+1
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    bcolor(output, white);
-   bover(output);
+   tbover;
    prtcen(maxy(output), 'Color test 2');
-   binvis(output);
+   tbinvis;
    waitnext;
 
    { ******************************* Color test 3 ****************************** }
 
-   page;
+   clrscr;
    x := 1; { set 2st collumn }
    while x < maxxg(output) do begin
 
@@ -1644,17 +2434,17 @@ begin
       x := x+1
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    bcolor(output, white);
-   bover(output);
+   tbover;
    prtcen(maxy(output), 'Color test 3');
-   binvis(output);
+   tbinvis;
    waitnext;
 
    { ******************************* Color test 4 ****************************** }
 
-   page;
+   clrscr;
    x := 1; { set 2st collumn }
    while x < maxxg(output) do begin
 
@@ -1663,17 +2453,17 @@ begin
       x := x+1
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    bcolor(output, white);
-   bover(output);
+   tbover;
    prtcen(maxy(output), 'Color test 4');
-   binvis(output);
+   tbinvis;
    waitnext;
 
    { ***************************** Rectangle test **************************** }
 
-   page;
+   clrscr;
    grid;
    l := 10;
    x := maxxg(output) div 2; { find center }
@@ -1693,13 +2483,13 @@ begin
    end;
    linewidth(output, 1);
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Rectangle test');
    waitnext;
 
    { ************************ Filled rectangle test 1 ************************ }
 
-   page;
+   clrscr;
    grid;
    if maxxg(output) > maxyg(output) then l := maxyg(output) div 2-chrsizy(output)
    else l := maxxg(output) div 2-chrsizy(output);
@@ -1716,13 +2506,13 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled rectangle test 1');
    waitnext;
 
    { ************************ Filled rectangle test 2 ************************ }
 
-   page;
+   clrscr;
    grid;
    l := 10;
    x := 20;
@@ -1745,17 +2535,17 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled rectangle test 2');
    waitnext;
 
    { ************************* Rounded rectangle test ************************ }
 
-   binvis(output);
+   tbinvis;
    r := 1;
    while r < 100 do begin
 
-      page;
+      clrscr;
       grid;
       l := 10;
       x := maxxg(output) div 2; { find center }
@@ -1784,7 +2574,7 @@ begin
 
    { ******** Rounded rectangle minimums test ******** }
 
-   page;
+   clrscr;
    xs := maxxg(output) div 20;
    ys := maxyg(output) div 20;
 
@@ -1850,11 +2640,11 @@ begin
 
    { ******** Filled rounded rectangle test 1 ******** }
 
-   binvis(output);
+   tbinvis;
    r := 1;
    while r < 100 do begin
 
-      page;
+      clrscr;
       grid;
       if maxxg(output) > maxyg(output) then l := maxyg(output) div 2-chrsizy(output)
       else l := maxxg(output) div 2-chrsizy(output);
@@ -1880,11 +2670,11 @@ begin
 
    { ******** Filled rounded rectangle test 2 ******** }
 
-   binvis(output);
+   tbinvis;
    r := 1;
    while r < 100 do begin
 
-      page;
+      clrscr;
       grid;
       writeln('r: ', r:1);
       l := 10;
@@ -1908,7 +2698,7 @@ begin
 
       end;
       fcolor(output, black);
-      binvis(output);
+      tbinvis;
       prtcen(maxy(output), 'Filled rounded rectangle test 2');
       waitnext;
       r := r+10
@@ -1917,7 +2707,7 @@ begin
 
    { ******** Filled rounded rectangle minimums test ******** }
 
-   page;
+   clrscr;
    xs := maxxg(output) div 20;
    ys := maxyg(output) div 20;
 
@@ -1983,11 +2773,11 @@ begin
 
    { ******** Ellipse test ******** }
 
-   binvis(output);
+   tbinvis;
    w := 1;
    while w < 10 do begin
 
-      page;
+      clrscr;
       grid;
       lx := maxxg(output) div 2-10;
       lx := lx-lx mod 10;
@@ -2020,7 +2810,7 @@ begin
 
    { ******** Filled ellipse test 1 ******** }
 
-   page;
+   clrscr;
    grid;
    lx := maxxg(output) div 2-10;
    lx := lx-lx mod 10;
@@ -2047,7 +2837,7 @@ begin
 
    { ******** Filled ellipse test 2 ******** }
 
-   page;
+   clrscr;
    grid;
    l := 10;
    x := 20;
@@ -2070,17 +2860,17 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled ellipse test 2');
    waitnext;
 
    { ******************************* Arc test 1 ******************************** }
 
-   binvis(output);
+   tbinvis;
    w := 1;
    while w < 10 do begin
 
-      page;
+      clrscr;
       grid;
       a := 0;
       c := black;
@@ -2113,13 +2903,13 @@ begin
 
    { ************************ Arc test 2 ************************ }
 
-   binvis(output);
+   tbinvis;
    w := 1;
    xspace := maxxg(output) div 40;
    yspace := maxyg(output) div 40;
    while w < 10 do begin
 
-      page;
+      clrscr;
       grid;
       writeln('Linewidth: ', w:1);
       l := maxxg(output) div 40;
@@ -2146,7 +2936,7 @@ begin
          y := y+l*2+yspace
 
       end;
-      binvis(output);
+      tbinvis;
       prtcen(maxy(output), 'Arc test 2');
       waitnext;
       w := w+1
@@ -2155,13 +2945,13 @@ begin
 
    { ************************ Arc test 3 ************************ }
 
-   binvis(output);
+   tbinvis;
    w := 1;
    xspace := maxxg(output) div 25;
    yspace := xspace;
    while w < 10 do begin
 
-      page;
+      clrscr;
       grid;
       writeln('Linewidth: ', w:1);
       l := xspace;
@@ -2188,7 +2978,7 @@ begin
          y := y+l*2+yspace
 
       end;
-      binvis(output);
+      tbinvis;
       prtcen(maxy(output), 'Arc test 3');
       waitnext;
       w := w+1
@@ -2197,13 +2987,13 @@ begin
 
    { ************************ Arc test 4 ************************ }
 
-   binvis(output);
+   tbinvis;
    w := 1;
    xspace := maxxg(output) div 25;
    yspace := xspace;
    while w < 10 do begin
 
-      page;
+      clrscr;
       grid;
       writeln('Linewidth: ', w:1);
       l := xspace;
@@ -2230,7 +3020,7 @@ begin
          y := y+l*2+yspace
 
       end;
-      binvis(output);
+      tbinvis;
       prtcen(maxy(output), 'Arc test 4');
       waitnext;
       w := w+1
@@ -2239,7 +3029,7 @@ begin
 
    { **************************** Filled arc test 1 **************************** }
 
-   page;
+   clrscr;
    grid;
    a := 0;
    c := black;
@@ -2257,14 +3047,14 @@ begin
       if c = white then c := succ(c)
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    prtcen(maxy(output), 'Filled arc test 1');
    waitnext;
 
    { ************************ filled arc test 2 ************************ }
 
-   page;
+   clrscr;
    xspace := maxxg(output) div 40;
    yspace := maxyg(output) div 40;
    grid;
@@ -2293,14 +3083,14 @@ begin
       y := y+l*2+yspace
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    prtcen(maxy(output), 'Filled arc test 2');
    waitnext;
 
    { ************************ Filled arc test 3 ************************ }
 
-   page;
+   clrscr;
    xspace := maxxg(output) div 40;
    yspace := maxyg(output) div 40;
    grid;
@@ -2326,14 +3116,14 @@ begin
       y := y+l*2+yspace
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    prtcen(maxy(output), 'Arc test 3');
    waitnext;
 
    { ************************ Filled arc test 4 ************************ }
 
-   page;
+   clrscr;
    xspace := maxxg(output) div 40;
    yspace := maxyg(output) div 40;
    grid;
@@ -2359,14 +3149,14 @@ begin
       y := y+l*2+yspace
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    prtcen(maxy(output), 'Arc test 4');
    waitnext;
 
    { *************************** Filled chord test 1 *************************** }
 
-   page;
+   clrscr;
    grid;
    a := 0;
    c := black;
@@ -2391,7 +3181,7 @@ begin
 
    { ************************ Filled chord test 2 ************************ }
 
-   page;
+   clrscr;
    xspace := maxxg(output) div 50;
    yspace := xspace;
    grid;
@@ -2417,14 +3207,14 @@ begin
       y := y+l*2+yspace
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    prtcen(maxy(output), 'Filled chord test 2');
    waitnext;
 
    { ************************ Filled chord test 3 ************************ }
 
-   page;
+   clrscr;
    xspace := maxxg(output) div 50;
    yspace := xspace;
    grid;
@@ -2450,14 +3240,14 @@ begin
       y := y+l*2+yspace
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    prtcen(maxy(output), 'Filled chord test 3');
    waitnext;
 
    { ************************ Filled chord test 4 ************************ }
 
-   page;
+   clrscr;
    xspace := maxxg(output) div 50;
    yspace := xspace;
    grid;
@@ -2483,14 +3273,14 @@ begin
       y := y+l*2+yspace
 
    end;
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    prtcen(maxy(output), 'Filled chord test 4');
    waitnext;
 
    { ************************** Filled triangle test 1 ************************* }
 
-   page;
+   clrscr;
    grid;
    tx1 := 10;
    ty1 := maxyg(output)-chrsizy(output)-10;
@@ -2517,13 +3307,13 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled triangle test 1');
    waitnext;
 
    { ************************** Filled triangle test 2 ************************* }
 
-   page;
+   clrscr;
    grid;
    x := 20;
    y := 20;
@@ -2545,13 +3335,13 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled triangle test 2');
    waitnext;
 
    { ************************** Filled triangle test 3 ************************* }
 
-   page;
+   clrscr;
    grid;
    x := 20;
    y := 20;
@@ -2573,13 +3363,13 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled triangle test 3');
    waitnext;
 
    { ************************** Filled triangle test 4 ************************* }
 
-   page;
+   clrscr;
    grid;
    x := 20;
    y := 20;
@@ -2601,13 +3391,13 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled triangle test 4');
    waitnext;
 
    { ************************** Filled triangle test 5 ************************* }
 
-   page;
+   clrscr;
    grid;
    x := 20;
    y := 20;
@@ -2629,13 +3419,13 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled triangle test 5');
    waitnext;
 
    { ************************** Filled triangle test 6 ************************* }
 
-   page;
+   clrscr;
    grid;
    x := 20;
    y := 20;
@@ -2658,13 +3448,13 @@ begin
 
    end;
    fcolor(output, black);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled triangle test 6');
    waitnext;
 
    { ************************** Filled triangle test 7 ************************* }
 
-   page;
+   clrscr;
    grid;
    c := black;
    fcolor(output, c);
@@ -2683,27 +3473,27 @@ begin
    ftriangle(output, 350, 100, 400, 300, 300, 200);
    if c < magenta then c := succ(c) else c := black;
    if c = white then c := succ(c);
-   binvis(output);
+   tbinvis;
    fcolor(output, black);
    prtcen(maxy(output), 'Filled triangle test 7');
    waitnext;
 
    { ************************** Filled triangle test 8 ************************* }
 
-   page;
+   clrscr;
    grid;
    fcolor(output, black);
    ftriangle(output, 50, 50, 50, 100, 200, 50);
    ftriangle(output, 50, 100, 300, 200, 200, 50);
    ftriangle(output, 200, 50, 300, 200, 350, 100);
    ftriangle(output, 350, 100, 400, 300, 300, 200);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Filled triangle test 8');
    waitnext;
 
    { ******** Font sizing test ******** }
 
-   page;
+   clrscr;
    grid;
    fsiz := chrsizy(output); { save character size to restore }
    h := 10;
@@ -2711,7 +3501,7 @@ begin
    font(output, ftsign);
    c1 := black;
    c2 := blue;
-   bover(output);
+   tbover;
    while curyg(output)+chrsizy(output) <= maxyg(output)-20 do begin
 
       fcolor(output, c1);
@@ -2729,13 +3519,13 @@ begin
    fcolor(output, black);
    bcolor(output, white);
    font(output, ftterm);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Font sizing test');
    waitnext;
 
    { ******** Font point sizing test ******** }
 
-   page;
+   clrscr;
    grid;
    fsiz := chrsizy(output); { save character size to restore }
    ps := 6.0;
@@ -2743,7 +3533,7 @@ begin
    font(output, ftsign);
    c1 := black;
    c2 := blue;
-   bover(output);
+   tbover;
    while curyg(output)+chrsizy(output) <= maxyg(output)-20 do begin
 
       fcolor(output, c1);
@@ -2761,13 +3551,13 @@ begin
    fcolor(output, black);
    bcolor(output, white);
    font(output, ftterm);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Font point sizing test');
    waitnext;
 
    { ******** Font list test ******** }
 
-   page;
+   clrscr;
    grid;
    writeln('Number of fonts: ', fonts(output):1);
    writeln;
@@ -2786,7 +3576,7 @@ begin
 
             writeln('Press return to continue');
             waitnext;
-            page;
+            clrscr;
             grid
 
          end
@@ -2800,11 +3590,11 @@ begin
 
    { ******** Font examples test ******** }
 
-   page;
+   clrscr;
    grid;
    auto(output, false);
    bcolor(output, cyan);
-   bover(output);
+   tbover;
    cnt := fonts(output);
    for i := 1 to cnt do begin
 
@@ -2819,7 +3609,7 @@ begin
             writeln('Press return to continue');
             waitnext;
             bcolor(output, white);
-            page;
+            clrscr;
             grid;
             bcolor(output, cyan)
 
@@ -2830,14 +3620,14 @@ begin
    end;
    bcolor(output, white);
    font(output, ftterm);
-   binvis(output);
+   tbinvis;
    writeln;
    writeln('List complete');
    waitnext;
 
    { ******** Extended effects test ******** }
 
-   page;
+   clrscr;
    grid;
    auto(output, false);
    font(output, ftsign);
@@ -2868,7 +3658,7 @@ begin
 
    { ******** Character sizes and positions test ******** }
 
-   page;
+   clrscr;
    grid;
    auto(output, false);
    fsiz := chrsizy(output); { save character size to restore }
@@ -2879,7 +3669,7 @@ begin
    x := (maxxg(output) div 2)-(strsiz(output, s3) div 2);
    cursorg(output, x, curyg(output)); { go to centered }
    bcolor(output, cyan);
-   bover(output);
+   tbover;
    writeln(s3);
    fcolor(output, white);
    frect(output, x, curyg(output), x+strsiz(output, s3)-1,
@@ -2900,21 +3690,21 @@ begin
 
    fontsiz(output, fsiz); { restore font size }
    font(output, ftterm);
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Character sizes and positions');
    waitnext;
    bcolor(output, white);
 
    { ******** Polar text lines test ******** }
 
-   page;
+   clrscr;
    grid;
    auto(output, false); { rotated text is incompatible with the text grid }
    x := maxxg(output) div 2; { window center }
    y := maxyg(output) div 2;
    l := chrsizx(output)*5; { start radius - 5 char widths from center }
    fcolor(output, black);
-   bover(output);
+   tbover;
    a := 0;
    while a < 360 do begin
 
@@ -2936,14 +3726,14 @@ begin
 
    end;
    path(output, maxint div 4); { restore default (90 deg / east-reading) }
-   binvis(output);
+   tbinvis;
    prtcen(maxy(output), 'Polar text lines');
    waitnext;
    auto(output, true); { re-enable the text grid }
 
    { ******** Graphical tabbing test ******** }
 
-   page;
+   clrscr;
    grid;
    auto(output, false);
    font(output, ftterm);
@@ -2977,13 +3767,13 @@ begin
 
    { ************************** Picture draw test **************************** }
 
-   page;
+   clrscr;
    grid;
-   maknam(fn, '', 'mypic', '');
+   maknam(fn, 'tests', 'mypic', '');
    loadpict(output, 1, fn);
    writeln('Picture size for 1: x: ', pictsizx(output, 1):1, ' y: ',
            pictsizy(output, 1):1);
-   maknam(fn, '', 'mypic1', 'bmp');
+   maknam(fn, 'tests', 'mypic1', 'bmp');
    loadpict(output, 2, fn);
    writeln('Picture size for 2: x: ', pictsizx(output, 2):1, ' y: ',
            pictsizy(output, 2):1);
@@ -3009,13 +3799,13 @@ begin
 
    { ********************** Invisible foreground test ************************ }
 
-   page;
+   clrscr;
    grid;
    writeln;
-   bover(output);
+   tbover;
    finvis(output);
    graphtest(1);
-   binvis(output);
+   tbinvis;
    fover(output);
    prtcen(maxy(output), 'Invisible foreground test');
    waitnext;
@@ -3023,27 +3813,27 @@ begin
 
    { ********************** Invisible background test ************************ }
 
-   page;
+   clrscr;
    grid;
    writeln;
-   binvis(output);
+   tbinvis;
    fover(output);
    graphtest(1);
-   binvis(output);
+   tbinvis;
    fover(output);
    prtcen(maxy(output), 'Invisible background test');
    waitnext;
-   bover(output);
+   tbover;
 
    { ************************** Xor foreground test ************************** }
 
-   page;
+   clrscr;
    grid;
    writeln;
-   bover(output);
+   tbover;
    fxor(output);
    graphtest(1);
-   binvis(output);
+   tbinvis;
    fover(output);
    prtcen(maxy(output), 'Xor foreground test');
    waitnext;
@@ -3051,57 +3841,83 @@ begin
 
    { ************************* Xor background test *************************** }
 
-   page;
+   clrscr;
    grid;
    writeln;
    bxor(output);
    fover(output);
    graphtest(1);
-   binvis(output);
+   tbinvis;
    fover(output);
    prtcen(maxy(output), 'Xor background test');
    waitnext;
-   bover(output);
+   tbover;
 
    { ********************** Graphical scrolling test *********************** }
 
-   page;
+   clrscr;
    grid;
-   binvis(output);
-   prtcen(1, 'Use up, down, right and left keys to scroll by pixel');
-   prtcen(2, 'Hit enter to continue');
-   prtcen(3, 'Note that edges will clear to green as screen moves');
+   tbinvis;
+   prtcen(2, 'Use up, down, right && left keys to scroll by pixel');
+   prtcen(3, 'Hit enter to continue');
+   prtcen(4, 'Note that edges will clear to green as screen moves');
    prtcen(maxy(output), 'Graphical scrolling test');
    bcolor(output, green);
-   repeat
-      event(input, er);
+   { the user scrolls with the arrows, or the event file does: an automatic
+     run goes through the loop only while the file has events for it, and
+     captures a step for each }
+   done := framenum < tstlo;
+   if not done then if autorun then done := autoeventready = 0;
+   while not done do begin
+
+      autoevent(input, er);
       if er.etype = etup then scrollg(output, 0, -1);
       if er.etype = etdown then scrollg(output, 0, 1);
       if er.etype = etright then scrollg(output, 1, 0);
       if er.etype = etleft then scrollg(output, -1, 0);
-      if er.etype = etterm then goto 99
-   until er.etype = etenter;
-   bover(output);
+      if er.etype = etterm then goto 99;
+      if autorun then if autoeventstep <> 0 then frmstep;
+      done := er.etype = etenter;
+      if not done then if autorun then done := autoeventready = 0
+
+   end;
+   frmmark; { capture where the scrolling left it }
+   frmnext;
+   tbover;
    bcolor(output, white);
 
    { ********************** Graphical mouse movement test ***************** }
 
-   page;
-   prtcen(1, 'Move the mouse around');
+   clrscr;
+   prtcen(2, 'Move the mouse around');
    prtcen(3, 'Hit Enter to continue');
    prtcen(maxy(output), 'Graphical mouse movement test');
    x := -1;
    y := -1;
-   repeat
-      event(input, er);
+   { the user moves the mouse, or the event file does: an automatic run
+     goes through the loop only while the file has events for it, and
+     captures a step for each }
+   done := framenum < tstlo;
+   if not done then if autorun then done := autoeventready = 0;
+   while not done do begin
+
+      autoevent(input, er);
       if er.etype = etmoumovg then begin
+
          { NO short-circuit: nest the position test }
          if x > 0 then if y > 0 then line(output, x, y, er.moupxg, er.moupyg);
          x := er.moupxg;
          y := er.moupyg
+
       end;
-      if er.etype = etterm then goto 99
-   until er.etype = etenter;
+      if er.etype = etterm then goto 99;
+      if autorun then if autoeventstep <> 0 then frmstep;
+      done := er.etype = etenter;
+      if not done then if autorun then done := autoeventready = 0
+
+   end;
+   frmmark; { capture what the mouse drew }
+   frmnext;
 
    { ************************** Animation test ***************************** }
 
@@ -3109,7 +3925,7 @@ begin
 
    { ************************** View offset test ************************** }
 
-   page;
+   clrscr;
    auto(output, false); { turn off autoscroll }
    curvis(output, false); { turn off cursor }
    edge;
@@ -3123,14 +3939,17 @@ begin
    viewoffg(output, 0, 0);
    fcolor(output, black);
    prtcen(maxy(output), 'View offset test');
-   prtcen(1, 'The 1,1 origin is now at screen center');
+   { the C string ends in a newline: it counts in the centering, and is
+     written }
+   cursor(output, (maxx(output) div 2)-(39 div 2), 2);
+   writeln('The 1,1 origin is now at screen center');
    waitnext;
    auto(output, true); { back to normal character }
    curvis(output, true); { turn on cursor }
 
    { ************************** View scale test ************************** }
 
-   page;
+   clrscr;
    auto(output, false);
    curvis(output, false); { turn off cursor }
    edge;
@@ -3142,7 +3961,7 @@ begin
    { reset origin and scale }
    viewscale(output, 1.0, 1.0);
    viewoffg(output, 0, 0);
-   prtcen(1, 'Logical coordinates are now 1/2 size');
+   prtcen(2, 'Logical coordinates are now 1/2 size');
    prtcen(maxy(output), 'View scale test');
    waitnext;
    auto(output, true); { back to normal character }
@@ -3150,7 +3969,7 @@ begin
 
    { ************************ Viewport scaling test ************************** }
 
-   page;
+   clrscr;
    auto(output, false);
    curvis(output, false); { turn off cursor }
    fsiz := chrsizy(output); { save default font size }
@@ -3168,7 +3987,7 @@ begin
    voy := trunc(wh/2 - (cy-1) * vsy);
    viewoffg(output, vox, voy);
    while not done do begin
-      page;
+      clrscr;
       { draw boundary lines showing valid coordinate space }
       fcolor(output, cyan);
       line(output, 1, 1, maxxg(output), 1);
@@ -3213,16 +4032,30 @@ begin
       viewoffg(output, 0, 0);
       fontsiz(output, fsiz);
       font(output, ftterm);
-      { status line: build directly with write/cursor rather than sprintf }
-      cursorg(output, 1, 1);
+      { the status line, centered on line 2: C formats it to a buffer
+        and centers that, here its length is found from its parts }
+      stl := 3+reallen(vsx)+4+reallen(vsy)+5+intlen(vox)+1+intlen(voy)+50;
+      cursor(output, (maxx(output) div 2)-(stl div 2), 2);
       write('Sx:', vsx:1:2, ' Sy:', vsy:1:2, ' Off:', vox:1, ',', voy:1,
             ' PgUp/Dn=zoom Arrows=pan Home/End=Yzoom Enter=next');
       prtcen(maxy(output), 'View drawing scale test');
       { restore the current scale for next redraw }
       viewscale(output, vsx, vsy);
       viewoffg(output, vox, voy);
-      { wait for key }
-      repeat event(input, er) until (er.etype = etenter) or
+      { wait for key: the user's, or the event file's; an automatic run
+        goes on only while the file has one for it }
+      if framenum < tstlo then done := true
+      else if autorun then done := autoeventready = 0;
+      if not done then begin
+
+      repeat
+
+         autoevent(input, er);
+         { a line of the file has done its work: the view as redrawn
+           after the key is a step }
+         if autorun then if autoeventstep <> 0 then frmstep
+
+      until (er.etype = etenter) or
          (er.etype = etterm) or (er.etype = etpagu) or
          (er.etype = etpagd) or (er.etype = etup) or
          (er.etype = etdown) or (er.etype = etleft) or
@@ -3277,15 +4110,29 @@ begin
          vox := vox+20;
          viewoffg(output, vox, voy)
       end
+
+      end
    end;
-   { reset to identity }
+   { reset to identity: the label of the capture draws unscaled }
    viewscale(output, 1.0, 1.0);
    viewoffg(output, 0, 0);
+   frmmark; { capture the view as left }
+   frmnext;
    curvis(output, false); { turn off cursor }
+
+   { ************************* Block copy tests ************************ }
+
+   blockcopy;
 
    { ************************** Benchmarks **************************** }
 
-   bover(output);
+   { the benchmarks report times, which are never the same twice, so an
+     automatic run ends before them }
+   if autorun then goto 99;
+
+   98: { benchmarks }
+
+   tbover;
 
    benchtest(linespeed, bnline1, 1);
    i := benchtab[bnline1].iter;
@@ -3399,7 +4246,7 @@ begin
    writeln('Seconds per filled triangle ', s*0.0001/i:1:6);
    if chkbrk then; { check user break }
 
-   bover(output);
+   tbover;
    fover(output);
    benchtest(ftextspeed, bntext, 1);
    i := benchtab[bntext].iter;
@@ -3409,13 +4256,13 @@ begin
    writeln('Seconds per write ', s*0.0001/i:1:6);
    if chkbrk then; { check user break }
 
-   binvis(output);
+   tbinvis;
    fover(output);
    benchtest(ftextspeed, bntextbi, 1);
    i := benchtab[bntextbi].iter;
    s := benchtab[bntextbi].time;
    home(output);
-   bover(output);
+   tbover;
    writeln('Text speed, invisible background, ', i:1, ' iterations ', s*0.0001:1:6, ' seconds');
    writeln('Seconds per write ', s*0.0001/i:1:6);
    if chkbrk then; { check user break }
@@ -3436,45 +4283,45 @@ begin
 
    { output table }
 
-   writeln;
-   writeln('Benchmark table');
-   writeln;
-   writeln('Type                        Seconds   Per fig');
-   writeln('--------------------------------------------------');
+   writeln(error);
+   writeln(error, 'Benchmark table');
+   writeln(error);
+   writeln(error, 'Type                        Seconds   Per fig');
+   writeln(error, '--------------------------------------------------');
    for bi := bnline1 to bnpictns do begin
 
       case bi of { benchmark type }
 
-         bnline1:     write('line width 1                ');
-         bnline10:    write('line width 10               ');
-         bnrect1:     write('rectangle width 1           ');
-         bnrect10:    write('rectangle width 10          ');
-         bnrrect1:    write('rounded rectangle width 1   ');
-         bnrrect10:   write('rounded rectangle width 10  ');
-         bnfrect:     write('filled rectangle            ');
-         bnfrrect:    write('filled rounded rectangle    ');
-         bnellipse1:  write('ellipse width 1             ');
-         bnellipse10: write('ellipse width 10            ');
-         bnfellipse:  write('filled ellipse              ');
-         bnarc1:      write('arc width 1                 ');
-         bnarc10:     write('arc width 10                ');
-         bnfarc:      write('filled arc                  ');
-         bnfchord:    write('filled chord                ');
-         bnftriangle: write('filled triangle             ');
-         bntext:      write('text                        ');
-         bntextbi:    write('background invisible text   ');
-         bnpict:      write('Picture draw                ');
-         bnpictns:    write('No scaling picture draw     ')
+         bnline1:     write(error, 'line width 1                ');
+         bnline10:    write(error, 'line width 10               ');
+         bnrect1:     write(error, 'rectangle width 1           ');
+         bnrect10:    write(error, 'rectangle width 10          ');
+         bnrrect1:    write(error, 'rounded rectangle width 1   ');
+         bnrrect10:   write(error, 'rounded rectangle width 10  ');
+         bnfrect:     write(error, 'filled rectangle            ');
+         bnfrrect:    write(error, 'filled rounded rectangle    ');
+         bnellipse1:  write(error, 'ellipse width 1             ');
+         bnellipse10: write(error, 'ellipse width 10            ');
+         bnfellipse:  write(error, 'filled ellipse              ');
+         bnarc1:      write(error, 'arc width 1                 ');
+         bnarc10:     write(error, 'arc width 10                ');
+         bnfarc:      write(error, 'filled arc                  ');
+         bnfchord:    write(error, 'filled chord                ');
+         bnftriangle: write(error, 'filled triangle             ');
+         bntext:      write(error, 'text                        ');
+         bntextbi:    write(error, 'background invisible text   ');
+         bnpict:      write(error, 'Picture draw                ');
+         bnpictns:    write(error, 'No scaling picture draw     ')
 
       end;
-      write(benchtab[bi].time*0.0001:6:2, '    ');
-      writeln(benchtab[bi].time*0.0001/benchtab[bi].iter:1:6)
+      write(error, benchtab[bi].time*0.0001:6:2, '    ');
+      writeln(error, benchtab[bi].time*0.0001/benchtab[bi].iter:1:6)
 
    end;
 
    99: ; { terminate }
 
-   page;
+   clrscr;
    auto(output, false);
    font(output, ftsign);
    fontsiz(output, 50);

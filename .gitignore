@@ -16,6 +16,7 @@ bin/cmacht
 bin/conquest
 bin/defenders
 bin/dif
+bin/testviewer
 bin/find_getpgm
 bin/flip
 bin/genobj
@@ -51,6 +52,7 @@ bin/terminal_test
 bin/widget_test
 bin/*.exe
 libs/*.a
+libs/tests/*.a
 libs/*.o
 libs/win64/
 libs/arm64/
@@ -60,3 +62,11 @@ libs/llvm/
 libs/openssl.link
 build/qemu/
 build/llvm/
+libs/tests/tcapture.pas
+libs/tests/tevent.pas
+libs/tests/gcapture.pas
+libs/tests/gevent.pas
+bin/*.llvm
+bin/*.gcc
+build/tests/
+libs/tests/test_results/

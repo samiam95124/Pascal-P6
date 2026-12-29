@@ -203,6 +203,31 @@ function do_regress {
     dotestresult libs/tests libs/tests services_test
 
     #
+    # Run the library/Ami screen tests: the tests of the terminal, windowc and
+    # graphics libraries that are judged on the screens they draw, characters
+    # or pictures (see bin/testscreenprog). Each runs on an X server of its
+    # own, so the models run them side by side and nothing shows on the
+    # desktop. They run from executables the build script made, bin/<test>.llvm
+    # and bin/<test>.gcc, so only the native models have them: the
+    # interpreters do not host the windowc library or the test support
+    # modules yet.
+    #
+    if [ "$option" = "--pgen" ] || [ "$option" = "--llvm" ]; then
+
+        for st in terminal_test window_testc widget_testc graphics_test \
+                  window_test widget_test; do
+
+            echo "Testing $st..."
+            echo "$st run" >> "$report"
+            setout libs/tests
+            testscreenprog $option $st
+            dotestresult libs/tests libs/tests $st
+
+        done
+
+    fi
+
+    #
     # Run debug test
     #
     # Note debug test only runs in pint mode.

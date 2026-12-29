@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+#
+# Compare two streams of pictures
+#
+# Execution:
+#
+# piccmp <run> <standard> [<skip file>]
+#
+# Compares the listing of a picture test, a stream of PNGs one after another
+# as the Ami screen capture module writes them, against its standard, picture
+# by picture, and prints a line for each that differs. No output means the
+# streams are the same; the count of bytes that differ is the last line when
+# they are not. Used by testscreenprog.
+#
+# Each picture carries its label, "frame N" or "frame N.S", as its title. The
+# pictures are matched in order, and compared byte for byte: the same pixels
+# under the same capture module are the same bytes.
+#
+# The skip file, if it is given and exists, names the frames that are not
+# the same from run to run, one label a line, as "frame 134"; '#' starts a
+# comment. A picture so labeled, in both streams, is counted but not compared:
+# it is the picture test's mask. A frame named without a step covers its
+# steps too.
+#
+# Returns 0 if the streams are the same, 1 if they differ.
+#
+
+import sys
+
+SIG = b'\x89PNG\r\n\x1a\n'
+
+
+def frames(path):
+    """the PNGs of a stream"""
+    with open(path, 'rb') as f:
+        d = f.read()
+    out = []
+    i = d.find(SIG)
+    while i >= 0:
+        j = d.find(SIG, i+8)
+        out.append(d[i:j if j >= 0 else len(d)])
+        i = j
+    return out
+
+
+def label(png):
+    """the title of a PNG: its tEXt chunk of keyword Title"""
+    i = png.find(b'tEXtTitle\x00')
+    if i < 4:
+        return ''
+    n = int.from_bytes(png[i-4:i], 'big')  # the chunk's data length
+    return png[i+10:i+4+n].decode('latin-1')
+
+
+def skips(path):
+    """the labels of a skip file"""
+    s = set()
+    try:
+        with open(path) as f:
+            for ln in f:
+                ln = ln.split('#')[0].strip()
+                if ln:
+                    s.add(ln)
+    except OSError:
+        pass
+    return s
+
+
+def skipped(lab, s):
+    return lab in s or lab.split('.')[0] in s
+
+
+def main():
+    if len(sys.argv) < 3:
+        print('piccmp <run> <standard> [<skip file>]')
+        sys.exit(1)
+    run = frames(sys.argv[1])
+    std = frames(sys.argv[2])
+    skp = skips(sys.argv[3]) if len(sys.argv) > 3 else set()
+    out = []
+    nbytes = 0
+    if len(run) != len(std):
+        out.append('this run: %d screens, standard: %d screens'
+                   % (len(run), len(std)))
+    for k in range(max(len(run), len(std))):
+        if k >= len(run):
+            out.append('%d: [%s] only in the standard' % (k+1, label(std[k])))
+            nbytes += len(std[k])
+        elif k >= len(std):
+            out.append('%d: [%s] only in this run' % (k+1, label(run[k])))
+            nbytes += len(run[k])
+        elif run[k] != std[k]:
+            lr = label(run[k])
+            ls = label(std[k])
+            if lr == ls and skipped(lr, skp):
+                continue
+            n = sum(1 for a, b in zip(run[k], std[k]) if a != b) + \
+                abs(len(run[k])-len(std[k]))
+            nbytes += n
+            if lr != ls:
+                out.append('%d: [%s] is [%s] in the standard' % (k+1, lr, ls))
+            else:
+                out.append('%d: [%s] differs, %d bytes' % (k+1, lr, n))
+    if out:
+        print('\n'.join(out))
+        print('%d screens differ, %d bytes' % (len(out), nbytes))
+        print('view either stream with: testviewer <file>')
+        sys.exit(1)
+
+
+main()

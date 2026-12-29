@@ -1,0 +1,8 @@
+# Frames of graphics_test that are not the same from run to run on the
+# regression's X server (Xvfb), and are not compared: see bin/piccmp.
+#
+# The font samples. A few of the system's fonts, symbol fonts with no glyphs
+# for the sample text, are drawn by the X server with different pixels each
+# run. The same frames are the same every run on a desktop's X server.
+frame 134
+frame 135
