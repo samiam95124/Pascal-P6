@@ -242,6 +242,24 @@ end;
 
 { spawn this program in a server role }
 
+{ Quote a program path for exec if it contains a space. The exec command is
+  a program name followed by its parameters, so a path with a space would
+  otherwise end at that space. A path without one is passed as is. }
+
+function qtpath(p: pstring): pstring;
+
+var i:  integer;
+    sp: boolean;
+
+begin
+
+   sp := false;
+   for i := 1 to max(p^) do if p^[i] = ' ' then sp := true;
+   if sp then p := cat(cat('"', p), '"');
+   qtpath := p
+
+end;
+
 procedure spawn(view srvrole: string; port, secure: integer);
 
 var pgm, cmd: pstring;
@@ -250,7 +268,8 @@ begin
 
    openstring;
    pgm := getpgm; { the program path (directory), name appended below }
-   cmd := cat(pgm, 'network_test ');
+   cmd := qtpath(cat(pgm, 'network_test'));
+   cmd := cat(cmd, ' ');
    cmd := cat(cmd, srvrole);
    cmd := cat(cmd, ' ');
    cmd := cat(cmd, ints(port));

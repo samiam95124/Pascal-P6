@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0cpints %*
+bash "%~dp0cpints" %*

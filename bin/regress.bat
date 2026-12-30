@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0regress %*
+bash "%~dp0regress" %*

@@ -147,7 +147,8 @@ end;
 
 Get filename
 
-Extracts the next filename from the command line.
+Extracts the next filename from the command line. A filename with a space in
+it is given in quotes, which group it and are not part of it.
 
 ******************************************************************************}
 
@@ -157,16 +158,26 @@ procedure getfilename(
 var { character count } i: integer;
     { copy index } j: integer;
     { filename buffer } buf: linebuf;
+    { within quotes } q: boolean;
+    { name complete } done: boolean;
 
 begin
 
     skipspace;
     i := 0;
-    while (cmdpos <= cmdlen) and (cmdline[cmdpos] <> ' ') do begin
+    q := false;
+    done := false;
+    while (cmdpos <= cmdlen) and not done do begin
 
-        i := i + 1;
-        if i <= maxlinelen then buf[i] := cmdline[cmdpos];
-        cmdpos := cmdpos + 1
+        if cmdline[cmdpos] = '"' then begin q := not q; cmdpos := cmdpos + 1 end
+        else if (cmdline[cmdpos] = ' ') and not q then done := true
+        else begin
+
+            i := i + 1;
+            if i <= maxlinelen then buf[i] := cmdline[cmdpos];
+            cmdpos := cmdpos + 1
+
+        end
 
     end;
     if i = 0 then r := nil

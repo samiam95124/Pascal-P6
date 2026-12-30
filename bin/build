@@ -261,7 +261,8 @@ compprog libs/tests/window_testc
 # bin/testscreenprog). Each model is built in a directory of its own under
 # build/tests, so that one does not rebuild the other's products; pc looks
 # for a module's archive among the products there, so the test support
-# archives are placed with them.
+# archives are placed with them. On a windows host the executable is
+# bin/<test>.gcc.exe.
 #
 function compmodel {
 
@@ -280,13 +281,26 @@ function compmodel {
       exit 1
 
    fi
-   cp build/tests/$2/`basename $1` bin/`basename $1`.$2
+   if command -v cygpath >/dev/null 2>&1; then
+
+      cp build/tests/$2/`basename $1`.exe bin/`basename $1`.$2.exe
+
+   else
+
+      cp build/tests/$2/`basename $1` bin/`basename $1`.$2
+
+   fi
 
 }
 for t in terminal_test window_testc widget_testc graphics_test window_test \
          widget_test; do
 
-   compmodel libs/tests/$t llvm ""
+   # the LLVM target is not served on a windows host (see bin/pc.ins)
+   if ! command -v cygpath >/dev/null 2>&1; then
+
+      compmodel libs/tests/$t llvm ""
+
+   fi
    compmodel libs/tests/$t gcc "-pgen"
 
 done

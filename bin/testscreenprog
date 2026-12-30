@@ -35,6 +35,15 @@
 # and the differences <name>.dif. A test passes when its .dif is empty.
 # Returns nonzero if the test could not be run at all.
 #
+# On a Windows host there is no X server. The character tests run each in a
+# console of its own, sized as the xterm is, from bin/<name>.gcc.exe; the
+# capture is the Windows one (amitk/windows/terminal_capture.c), which reads
+# the console's screen buffer, and the standards are the same. The picture
+# tests draw on the desktop itself, in view, and are compared with the
+# standards of libs/tests/compare/windows: those carry the theme, fonts and
+# scale of the desktop they were made on, so they serve a like desktop only.
+# What follows describes the other hosts.
+#
 # Every test runs on an X server of its own (Xvfb), so nothing appears on the
 # desktop, the desktop's fonts settings, theme and size do not reach the
 # screens, and any number of tests run side by side. They run from the
@@ -111,6 +120,10 @@ root=$(pwd)
 sfx="llvm"
 if [ "$model" = "pgen" ]; then sfx="gcc"; fi
 prog="$root/bin/$name.$sfx"
+# A Windows host (cygpath exists only on one) names its executables with .exe,
+# and has no X server: the test runs in a console of its own (see below).
+win=0
+if command -v cygpath > /dev/null 2>&1; then win=1; prog="$prog.exe"; fi
 res="${REGRESS_OUT:-libs/tests/test_results/$model}"
 mkdir -p "$res" || exit 1
 case "$res" in
@@ -134,7 +147,16 @@ if [ ! -x "$prog" ]; then
     exit 1
 
 fi
-if ! command -v Xvfb > /dev/null 2>&1 || \
+if [ "$win" = "1" ]; then
+
+    if [ "$pict" = "1" ] && ! command -v python3 > /dev/null 2>&1; then
+
+        echo "$name: skipped, no python3"
+        exit 0
+
+    fi
+
+elif ! command -v Xvfb > /dev/null 2>&1 || \
    { [ "$pict" = "0" ] && ! command -v xterm > /dev/null 2>&1; } || \
    { [ "$pict" = "1" ] && { ! command -v openbox > /dev/null 2>&1 || \
                             ! command -v python3 > /dev/null 2>&1; }; }; then
@@ -168,7 +190,9 @@ mask()
 # the most particular one that applies, as amitk finds it. A test with no
 # such patterns has no file.
 AUTO_EVENT_FILE=""
-for d in linux/plasma/x11 linux/plasma linux ""; do
+evtdirs="linux/plasma/x11 linux/plasma linux"
+if [ "$win" = "1" ]; then evtdirs="windows"; fi
+for d in $evtdirs ""; do
 
     if [ -f "amitk/tests/event/$d/$name.evt" ]; then
 
@@ -180,80 +204,146 @@ for d in linux/plasma/x11 linux/plasma linux ""; do
 done
 export AUTO_EVENT_FILE
 
-# The test is run under its own name, by a link: a program's name is the
-# title of its window until it sets one, and so is on the screens.
-run="$res/$name"
-rm -f "$run"
-ln -s "$prog" "$run"
+if [ "$win" = "1" ]; then
 
-# an X server of the test's own
-dpyf="$res/$name.dpy"
-: > "$dpyf"
-Xvfb -displayfd 3 -screen 0 1920x1080x24 3> "$dpyf" > /dev/null 2>&1 &
-xvfbpid=$!
-for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    # Windows. The test is run under its own name, by a copy: a program's
+    # name is the title of its window until it sets one.
+    run="$res/$name.exe"
+    rm -f "$run"
+    cp "$prog" "$run"
+    if [ -n "$AUTO_EVENT_FILE" ]; then
 
-    [ -s "$dpyf" ] && break
-    sleep 0.5
-
-done
-dpy=$(cat "$dpyf")
-rm -f "$dpyf"
-if [ -z "$dpy" ]; then
-
-    kill "$xvfbpid" 2> /dev/null
-    echo "*** testscreenprog: Xvfb did not start"
-    exit 1
-
-fi
-
-if [ "$pict" = "0" ]; then
-
-    # In an xterm: the listing is what the xterm prints, and the printer
-    # command appends each page to it.
-    geom=80x24
-    if [ "$name" = "window_testc" ]; then geom=132x50; fi
-    (cd amitk/tests/terminal && \
-     env -u WAYLAND_DISPLAY DISPLAY=":$dpy" timeout -k 5 600 \
-         xterm -geometry "$geom" \
-         -xrm "*printerCommand: cat >> $lst" \
-         -xrm '*printAttributes: 0' \
-         -xrm '*printerAutoClose: true' \
-         -e "$run" auto "$lst") > "$res/$name.out" 2>&1
-    # the file test of terminal_test leaves its file in the sandbox
-    rm -f amitk/tests/terminal/testfile
-    # blanks at the end of a line are not on the screen: the terminal prints
-    # a line as far as it was written, so the same screen prints with or
-    # without them. Both are judged without them.
-    if [ -f "$lst" ]; then
-
-        sed 's/ *$//' "$lst" > "$lst.tmp" && mv "$lst.tmp" "$lst"
+        AUTO_EVENT_FILE="$(cygpath -w "$AUTO_EVENT_FILE")"
 
     fi
+    if [ "$pict" = "0" ]; then
+
+        # In a console of its own, sized as the xterm is, that the test draws in
+        # and the capture module reads the screen buffer of
+        # (amitk/windows/terminal_capture.c). amitk's bin/conrun.bat opens the
+        # console and waits for the test. The console is the program's standard
+        # output, so only its standard error is kept. windowc over the Windows
+        # terminal scrolls the console a character at a time, so its tests are
+        # slow: the limit allows for that.
+        geom=80x24
+        if [ "$name" = "window_testc" ]; then geom=132x50; fi
+        (cd amitk && \
+         timeout 1800 "$(cygpath -u "$SYSTEMROOT")/System32/cmd.exe" //c \
+             'bin\conrun.bat' "${geom%x*}" "${geom#*x}" \
+             "$(cygpath -w "$root/amitk/tests/terminal")" "$(cygpath -w "$run")" \
+             "$(cygpath -w "$lst")" "$(cygpath -w "$res/$name.out")")
+        if [ $? = 124 ]; then
+
+            # the limit ends the cmd that opened the console, not the test in it
+            "$(cygpath -u "$SYSTEMROOT")/System32/taskkill.exe" //F //IM \
+                "$name.exe" > /dev/null 2>&1
+            echo "*** the test was stopped at its time limit" >> "$res/$name.out"
+
+        fi
+        # the file test of terminal_test leaves its file in the sandbox
+        rm -f amitk/tests/terminal/testfile
+        # blanks at the end of a line are not on the screen (see below)
+        if [ -f "$lst" ]; then
+
+            sed 's/ *$//' "$lst" > "$lst.tmp" && mv "$lst.tmp" "$lst"
+
+        fi
+
+    else
+
+        # A picture test draws its windows on the desktop itself: Windows
+        # has the one screen, so the run is in view, and the desktop's
+        # theme, fonts and scale are in the pictures (see the standards).
+        (cd amitk && \
+         timeout 900 "$run" auto "$(cygpath -w "$lst")" < /dev/null) \
+             > "$res/$name.out" 2>&1
+        if [ $? = 124 ]; then
+
+            echo "*** the test was stopped at its time limit" >> "$res/$name.out"
+
+        fi
+
+    fi
+    rm -f "$run"
 
 else
 
-    # Under a window manager of its own, which takes its settings from an
-    # empty home so that the user's do not reach the screens. The widgets
-    # are the Gnome package's whatever desktop the run is started from.
-    wmhome="$res/$name.home"
-    mkdir -p "$wmhome"
-    env -u WAYLAND_DISPLAY DISPLAY=":$dpy" HOME="$wmhome" \
-        XDG_CONFIG_HOME="$wmhome/.config" openbox > /dev/null 2>&1 &
-    wmpid=$!
-    sleep 1
-    (cd amitk && \
-     env -u WAYLAND_DISPLAY DISPLAY=":$dpy" XDG_CURRENT_DESKTOP=GNOME \
-         timeout -k 5 900 "$run" auto "$lst" < /dev/null) \
-         > "$res/$name.out" 2>&1
-    kill "$wmpid" 2> /dev/null
-    wait "$wmpid" 2> /dev/null
-    rm -rf "$wmhome"
+    # The test is run under its own name, by a link: a program's name is the
+    # title of its window until it sets one, and so is on the screens.
+    run="$res/$name"
+    rm -f "$run"
+    ln -s "$prog" "$run"
+
+    # an X server of the test's own
+    dpyf="$res/$name.dpy"
+    : > "$dpyf"
+    Xvfb -displayfd 3 -screen 0 1920x1080x24 3> "$dpyf" > /dev/null 2>&1 &
+    xvfbpid=$!
+    for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+
+        [ -s "$dpyf" ] && break
+        sleep 0.5
+
+    done
+    dpy=$(cat "$dpyf")
+    rm -f "$dpyf"
+    if [ -z "$dpy" ]; then
+
+        kill "$xvfbpid" 2> /dev/null
+        echo "*** testscreenprog: Xvfb did not start"
+        exit 1
+
+    fi
+
+    if [ "$pict" = "0" ]; then
+
+        # In an xterm: the listing is what the xterm prints, and the printer
+        # command appends each page to it.
+        geom=80x24
+        if [ "$name" = "window_testc" ]; then geom=132x50; fi
+        (cd amitk/tests/terminal && \
+         env -u WAYLAND_DISPLAY DISPLAY=":$dpy" timeout -k 5 600 \
+             xterm -geometry "$geom" \
+             -xrm "*printerCommand: cat >> $lst" \
+             -xrm '*printAttributes: 0' \
+             -xrm '*printerAutoClose: true' \
+             -e "$run" auto "$lst") > "$res/$name.out" 2>&1
+        # the file test of terminal_test leaves its file in the sandbox
+        rm -f amitk/tests/terminal/testfile
+        # blanks at the end of a line are not on the screen: the terminal prints
+        # a line as far as it was written, so the same screen prints with or
+        # without them. Both are judged without them.
+        if [ -f "$lst" ]; then
+
+            sed 's/ *$//' "$lst" > "$lst.tmp" && mv "$lst.tmp" "$lst"
+
+        fi
+
+    else
+
+        # Under a window manager of its own, which takes its settings from an
+        # empty home so that the user's do not reach the screens. The widgets
+        # are the Gnome package's whatever desktop the run is started from.
+        wmhome="$res/$name.home"
+        mkdir -p "$wmhome"
+        env -u WAYLAND_DISPLAY DISPLAY=":$dpy" HOME="$wmhome" \
+            XDG_CONFIG_HOME="$wmhome/.config" openbox > /dev/null 2>&1 &
+        wmpid=$!
+        sleep 1
+        (cd amitk && \
+         env -u WAYLAND_DISPLAY DISPLAY=":$dpy" XDG_CURRENT_DESKTOP=GNOME \
+             timeout -k 5 900 "$run" auto "$lst" < /dev/null) \
+             > "$res/$name.out" 2>&1
+        kill "$wmpid" 2> /dev/null
+        wait "$wmpid" 2> /dev/null
+        rm -rf "$wmhome"
+
+    fi
+    kill "$xvfbpid" 2> /dev/null
+    wait "$xvfbpid" 2> /dev/null
+    rm -f "$run"
 
 fi
-kill "$xvfbpid" 2> /dev/null
-wait "$xvfbpid" 2> /dev/null
-rm -f "$run"
 
 if [ ! -s "$lst" ]; then
 
@@ -264,8 +354,11 @@ fi
 
 if [ "$pict" = "1" ]; then
 
-    std="$cmpdir/linux/xvfb/$name.cmp"
-    skip="$cmpdir/linux/xvfb/$name.skip"
+    # the pictures are a desktop's own: a standard for each
+    picdir="linux/xvfb"
+    if [ "$win" = "1" ]; then picdir="windows"; fi
+    std="$cmpdir/$picdir/$name.cmp"
+    skip="$cmpdir/$picdir/$name.skip"
     if [ "$update" = "1" ]; then
 
         # a run the event file did not carry through is no standard

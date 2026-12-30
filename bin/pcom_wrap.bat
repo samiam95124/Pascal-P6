@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0pcom_wrap %*
+bash "%~dp0pcom_wrap" %*

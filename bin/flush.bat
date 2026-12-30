@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0flush %*
+bash "%~dp0flush" %*

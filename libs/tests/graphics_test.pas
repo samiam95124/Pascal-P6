@@ -697,7 +697,7 @@ begin
 
    yrat := dpmy(output)/dpmx(output); { find aspect ratio }
    xspace := maxxg(output) div 60;
-   yspace := round(xspace*yrat);
+   yspace := trunc(xspace*yrat);
    linewidth(output, 1);
    fcolor(output, cyan);
    x := 10;
@@ -909,8 +909,8 @@ begin
    xsize := maxxg(output) div 5; { set spacing of figures }
    xspace := xsize div 5; { set x space between figures }
    xfigsiz := xsize-xspace; { net x size of figure }
-   yfigsiz := round(xfigsiz*yrat); { net y size of figure }
-   yspace := round(xspace*yrat); { set y space between figures }
+   yfigsiz := trunc(xfigsiz*yrat); { net y size of figure }
+   yspace := trunc(xspace*yrat); { set y space between figures }
 
    { first row of figures }
    fcolor(output, magenta);
@@ -1778,24 +1778,29 @@ var w: argstr;  { argument }
     p: pstring;
     i: integer;
 
-{ get the next blank delimited argument from the command line }
+{ get the next blank delimited argument from the command line. An argument
+  with a blank in it (a file name in a path with one) is given in quotes,
+  which group it and are not part of it. }
 
 procedure getarg;
 
 var c:    char;
     done: boolean;
+    q:    boolean; { within quotes }
 
 begin
 
    l := 0;
    done := false;
+   q := false;
    if not eof(command) then repeat
 
       if eoln(command) then done := true
       else begin
 
          read(command, c);
-         if c = ' ' then begin
+         if c = '"' then q := not q
+         else if (c = ' ') and not q then begin
 
             if l > 0 then done := true { space after the word ends it }
 

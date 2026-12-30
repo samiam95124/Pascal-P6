@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0gpciso %*
+bash "%~dp0gpciso" %*

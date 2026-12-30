@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0cpcoms %*
+bash "%~dp0cpcoms" %*

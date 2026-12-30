@@ -7,3 +7,23 @@
 #
 PATH="$PWD/bin:$PATH"
 export PASCALP6="$PWD"
+#
+# Make takes a space in a path as the end of a file name. On Windows a
+# project directory with a space in its path (as under a user name with one)
+# is given to the makefile in its short (8.3) form, which has none. Elsewhere
+# there is no such form, and the project has to be in a path without spaces.
+#
+case "$PASCALP6" in
+
+    *" "*) if command -v cygpath >/dev/null 2>&1 ; then
+
+               export PASCALP6="$(cygpath -u "$(cygpath -ds "$PWD")")"
+
+           fi
+           case "$PASCALP6" in
+
+               *" "*) echo "*** The project path has a space: make will fail" ;;
+
+           esac ;;
+
+esac

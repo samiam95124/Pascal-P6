@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0repo_ready %*
+bash "%~dp0repo_ready" %*

@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0pgen_wrap %*
+bash "%~dp0pgen_wrap" %*

@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0fixeol %*
+bash "%~dp0fixeol" %*

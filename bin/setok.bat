@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0setok %*
+bash "%~dp0setok" %*

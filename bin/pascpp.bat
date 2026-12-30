@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0pascpp %*
+bash "%~dp0pascpp" %*

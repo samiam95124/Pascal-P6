@@ -1558,6 +1558,32 @@ begin
 
 end;
 
+{ place filename in list. A name with a space in it is placed in quotes, as
+  putfil in doact and dolink does it, since the list goes onto the link
+  command as it is. }
+
+procedure plcnam(var l: string; var x: integer; view s: string);
+
+var i: integer; { index for name }
+    q: boolean; { name needs quotes }
+
+begin
+
+   q := false;
+   for i := 1 to len(s) do if s[i] = ' ' then q := true;
+   if q then putchr(l, x, '"');
+   for i := 1 to len(s) do putchr(l, x, s[i]);
+   if q then begin
+
+      i := len(s);
+      while i >= 1 do
+         if s[i] = '\\' then begin putchr(l, x, '\\'); i := i-1 end else i := 0;
+      putchr(l, x, '"')
+
+   end
+
+end;
+
 { place filename in list }
 
 procedure plcfil(view fn: string; ispgm, excl: boolean);
@@ -1574,7 +1600,7 @@ begin
       services.brknam(fn, p, n, e); { break down name }
       services.maknam(fns, p, n, 'p6'); { remake }
       { place name in link list }
-      for i := 1 to len(fns) do putchr(lnklsto, loi, fns[i]);
+      plcnam(lnklsto, loi, fns);
       putchr(lnklsto, loi, ' ') { place separator }
 
    end else begin
@@ -1587,7 +1613,7 @@ begin
       if exists(fns) then begin
 
          { place name in link list }
-         for i := 1 to len(fns) do putchr(lnklsta, lai, fns[i]);
+         plcnam(lnklsta, lai, fns);
          putchr(lnklsta, lai, ' ') { place separator }
          
       end else begin
@@ -1607,7 +1633,7 @@ begin
            local host's object and fail to link against the target's. }
          if not ispgm and excl then fndfilmod(fns);
          { place name in link list }
-         for i := 1 to len(fns) do putchr(lnklsto, loi, fns[i]);
+         plcnam(lnklsto, loi, fns);
          putchr(lnklsto, loi, ' ') { place separator }
 
       end
@@ -1927,6 +1953,34 @@ begin
 
 end;
 
+{ place filename in output. A name with a space in it is placed in quotes, so
+  that it reaches the tool as one parameter; the tools take a quoted name the
+  same way (see getcommandline and assignexternal in psystem). The C runtime
+  on windows takes a quote after a backslash as a literal quote, so the
+  backslashes ending a quoted name are doubled. }
+
+procedure putfil(view s: string);
+
+var x: integer; { index for name }
+    q: boolean; { name needs quotes }
+
+begin
+
+   q := false;
+   for x := 1 to len(s) do if s[x] = ' ' then q := true;
+   if q then putchr('"');
+   for x := 1 to len(s) do putchr(s[x]);
+   if q then begin
+
+      x := len(s);
+      while x >= 1 do
+         if s[x] = '\\' then begin putchr('\\'); x := x-1 end else x := 0;
+      putchr('"')
+
+   end
+
+end;
+
 procedure putflg(view s: string; e, f: boolean; prefix: boolean);
 
 begin
@@ -1980,12 +2034,12 @@ begin
       { error file: pcom only }
       if prefix and serrfil then begin
          putstr(' -errfile=');
-         putstr(errfil);
+         putfil(errfil);
          putchr(' ')
       end;
       if prefix and slistfil then begin
          putstr(' --list=');
-         putstr(listfil);
+         putfil(listfil);
          putchr(' ')
       end;
 
@@ -2013,17 +2067,17 @@ begin
       toolnam(w, cpname); { form compiler command }
       putstr(w);
       putchr(' ');
-      putstr(fns);
+      putfil(fns);
       putchr(' ');
       services.brknam(fns, p, n, e); { remove the extention and place .p6 }
       if bldpth[1] <> ' ' then copy(p, bldpth); { #169 item 4: .p6 to build path }
       services.maknam(fns, p, n, 'p6');
       services.fulnam(fns); { normalize it }
-      putstr(fns);
+      putfil(fns);
       putchr(' ');
       { place target path }
       putstr(' --modules=');
-      if len(tarpath) = 0 then putstr('.') else putstr(tarpath);
+      if len(tarpath) = 0 then putstr('.') else putfil(tarpath);
       putchr(' ');
       { place module path, if defined here }
       if len(modpth) > 0 then begin
@@ -2046,7 +2100,7 @@ begin
             end;
             { output this path }
             putstr(' --modules=');
-            putstr(w);
+            putfil(w);
             putchr(' ')
 
          until pt[1] = ' ' { until path is empty }         
@@ -2068,7 +2122,7 @@ begin
          if bldpth[1] <> ' ' then copy(p, bldpth); { #169 item 4 }
          services.maknam(fns, p, n, 'p6');
          services.fulnam(fns); { normalize it }
-         putstr(fns);
+         putfil(fns);
          putchr(' ');
          services.brknam(fns, p, n, e); { remove the extention and place .s }
          if bldpth[1] <> ' ' then copy(p, bldpth); { #169 item 4 }
@@ -2076,7 +2130,7 @@ begin
          if fllvm then services.maknam(fns, p, n, 'll')
          else services.maknam(fns, p, n, 's');
          services.fulnam(fns); { normalize it }
-         putstr(fns);
+         putfil(fns);
          plcpass(false); { place pass through options }
          excact(cmdbuf); { execute command buffer action }
 
@@ -2098,7 +2152,7 @@ begin
          if fllvm then services.maknam(fns, p, n, 'll')
          else services.maknam(fns, p, n, 's');
          services.fulnam(fns); { normalize it }
-         putstr(fns);
+         putfil(fns);
          putchr(' ');
          putstr('-o');
          putchr(' ');
@@ -2106,7 +2160,7 @@ begin
          if bldpth[1] <> ' ' then copy(p, bldpth); { #169 item 4 }
          services.maknam(fns, p, n, 'o');
          services.fulnam(fns); { normalize it }
-         putstr(fns);
+         putfil(fns);
          excact(cmdbuf); { execute command buffer action }
 
       end;
@@ -2123,11 +2177,11 @@ begin
          services.brknam(fns, p, n, e);
          services.maknam(fns, p, n, 'pas');
          services.fulnam(fns);
-         putstr(fns);
+         putfil(fns);
          putchr(' ');
          { place target path }
          putstr(' --modules=');
-         if len(tarpath) = 0 then putstr('.') else putstr(tarpath);
+         if len(tarpath) = 0 then putstr('.') else putfil(tarpath);
          putchr(' ');
          { place module paths, if defined here }
          if len(modpth) > 0 then begin
@@ -2150,7 +2204,7 @@ begin
                end;
                { output this path }
                putstr(' --modules=');
-               putstr(w);
+               putfil(w);
                putchr(' ')
 
             until pt[1] = ' ' { until path is empty }
@@ -2247,6 +2301,48 @@ begin
 
 end;
 
+{ place filename in output. A name with a space in it is placed in quotes, so
+  that it reaches the tool as one parameter; the tools take a quoted name the
+  same way (see getcommandline and assignexternal in psystem). The C runtime
+  on windows takes a quote after a backslash as a literal quote, so the
+  backslashes ending a quoted name are doubled. }
+
+procedure putfil(view s: string);
+
+var x: integer; { index for name }
+    q: boolean; { name needs quotes }
+
+begin
+
+   q := false;
+   for x := 1 to len(s) do if s[x] = ' ' then q := true;
+   if q then putchr('"');
+   for x := 1 to len(s) do putchr(s[x]);
+   if q then begin
+
+      x := len(s);
+      while x >= 1 do
+         if s[x] = '\\' then begin putchr('\\'); x := x-1 end else x := 0;
+      putchr('"')
+
+   end
+
+end;
+
+{ place filename with an addition (an extension) in output, as one name }
+
+procedure putfilx(view s, e: string);
+
+var t: filnam; { name holder }
+
+begin
+
+   copy(t, s);
+   cat(t, e);
+   putfil(t)
+
+end;
+
 { Place the OpenSSL libraries of a native linux link. OpenSSL is linked
   statically, so a program does not depend on the OpenSSL soname of the host
   it runs on (#661). The static archives need a dependency set that differs
@@ -2293,15 +2389,51 @@ var df, sf: text;
     p, n, e: filnam;  { path components }
     tn: filnam;
 
+{ get next filename from the list. The names are separated by spaces, and one
+  with spaces in it is in quotes (see plcnam). Returns false at the end of
+  the list. }
+
+function nxtfil(view l: string; var x: integer; var n: string): boolean;
+
+var y: integer; { index for name }
+
+begin
+
+   clears(n);
+   y := 1;
+   while (x <= len(l)) and (l[x] = ' ') do x := x+1; { skip spaces }
+   nxtfil := x <= len(l);
+   if x <= len(l) then begin
+
+      if l[x] = '"' then begin { quoted name }
+
+         x := x+1;
+         while (x <= len(l)) and (l[x] <> '"') do begin
+
+            n[y] := l[x]; y := y+1; x := x+1
+
+         end;
+         x := x+1 { skip end quote }
+
+      end else while (x <= len(l)) and (l[x] <> ' ') do begin
+
+         n[y] := l[x]; y := y+1; x := x+1
+
+      end
+
+   end
+
+end;
+
 begin
 
    services.brknam(dfn, p, n, e);
    services.maknam(tn, p, n, 'tmp');
    assign(df, tn);
    rewrite(df);
-   for i := 1 to words(sfl) do begin { for each file }
+   i := 1; { index the list }
+   while nxtfil(sfl, i, sn) do begin { for each file }
 
-      extwords(sn, sfl, i, i); { get the current word }
       if not exists(sn) then error('File not found %', sn);
       assign(sf, sn); { open input file }
       reset(sf);
@@ -2351,8 +2483,7 @@ begin { dolink }
          putchr(' ');
          putstr('>');
          putchr(' ');
-         putstr(fns);
-         putstr('.p6');
+         putfilx(fns, '.p6');
          writeln(cmdbuf:*)
 
       end;
@@ -2377,11 +2508,9 @@ begin { dolink }
          putstr(toolfn);
          putstr(' --machdeck');
          putchr(' ');
-         putstr(fns);
-         putstr('.p6');
+         putfilx(fns, '.p6');
          putchr(' ');
-         putstr(fns);
-         putstr('.p6o');
+         putfilx(fns, '.p6o');
          putchr(' ');
          excact(cmdbuf) { execute command buffer action }
 
@@ -2398,8 +2527,8 @@ begin { dolink }
          toolnam(toolfn, 'genobj'); { form deck-to-C command }
          putstr(toolfn);
          putchr(' ');
-         putstr(fns);
-         putstr('.p6o program_code.c');
+         putfilx(fns, '.p6o');
+         putstr(' program_code.c');
          excact(cmdbuf); { execute command buffer action }
          clears(cmdbuf); { clear command buffer }
          i := 1; { set 1st char }
@@ -2432,13 +2561,13 @@ begin { dolink }
                services.maknam(netarch, pgmpath, '../libs/win64/network', 'a');
                services.fulnam(netarch);
                putstr(ccname);
-               putstr(' -static -g3 -o '); putstr(fns); putchr(' ');
-               putstr(fnc); putchr(' ');
+               putstr(' -static -g3 -o '); putfil(fns); putchr(' ');
+               putfil(fnc); putchr(' ');
                putstr('program_code.c'); putchr(' ');
-               putstr(cmstdio); putchr(' ');
-               putstr(servarch); putchr(' ');
-               putstr(sndarch); putchr(' ');
-               putstr(netarch); putchr(' ');
+               putfil(cmstdio); putchr(' ');
+               putfil(servarch); putchr(' ');
+               putfil(sndarch); putchr(' ');
+               putfil(netarch); putchr(' ');
                putstr('-lssl -lcrypto -lwinmm -lwsock32 -lws2_32');
                putstr(' -lcrypt32 -lm -lpthread');
                excact(cmdbuf) { execute command buffer action }
@@ -2461,14 +2590,14 @@ begin { dolink }
               archives plus their dependency stack. }
             putstr(ccname);
             if fstatic then putstr(' -static -g3 -o ') else putstr(' -g3 -o ');
-            putstr(fns); putchr(' ');
-            putstr(fnc); putchr(' ');
+            putfil(fns); putchr(' ');
+            putfil(fnc); putchr(' ');
             putstr('program_code.c'); putchr(' ');
             putstr('-Wl,-u,getparamfluid -Wl,-u,getparamdump'); putchr(' ');
-            putstr(servarch); putchr(' ');
-            putstr(sndarch); putchr(' ');
-            putstr(netarch); putchr(' ');
-            putstr(psstdio); putchr(' ');
+            putfil(servarch); putchr(' ');
+            putfil(sndarch); putchr(' ');
+            putfil(netarch); putchr(' ');
+            putfil(psstdio); putchr(' ');
             putssl; { OpenSSL, static }
             putstr(' -Wl,--whole-archive -lasound');
             putstr(' -Wl,--no-whole-archive -L/usr/local/lib -lfluidsynth');
@@ -2493,10 +2622,10 @@ begin { dolink }
                services.maknam(cmstdio, pgmpath, '../build/win64/cmach_stdio', 'o');
                services.fulnam(cmstdio);
                putstr(ccname);
-               putstr(' -static -g3 -o '); putstr(fns); putchr(' ');
-               putstr(fnc); putchr(' ');
+               putstr(' -static -g3 -o '); putfil(fns); putchr(' ');
+               putfil(fnc); putchr(' ');
                putstr('program_code.c'); putchr(' ');
-               putstr(cmstdio); putchr(' ');
+               putfil(cmstdio); putchr(' ');
                putstr('-lm');
                excact(cmdbuf) { execute command buffer action }
 
@@ -2506,8 +2635,8 @@ begin { dolink }
             services.fulnam(fnc);
             if not exists(fnc) then error('cmach_package_min.o not found');
             putstr(ccname);
-            putstr(' -o '); putstr(fns); putchr(' ');
-            putstr(fnc); putchr(' ');
+            putstr(' -o '); putfil(fns); putchr(' ');
+            putfil(fnc); putchr(' ');
             putstr('program_code.c'); putchr(' ');
             putstr('-lm');
             excact(cmdbuf) { execute command buffer action }
@@ -2592,9 +2721,9 @@ begin { dolink }
          putstr('-Wl,-u,setparamfluid -Wl,-u,setparamdump'); putchr(' ') end;
       putstr('-o');
       putchr(' ');
-      putstr(fns);
+      putfil(fns);
       putchr(' ');
-      putstr(main);
+      putfil(main);
       putchr(' ');
       putstr(lnklst);
       putchr(' ');
@@ -2603,10 +2732,15 @@ begin { dolink }
         breaks the chain. Its graphics references resolve from the graphics.a
         members the -u anchor has already extracted, and its stdio from
         psystem, later on the line. Not linked on windows (native widgets). }
-      if windowed and not fwindows then begin putstr(widgets); putchr(' ') end;
-      putstr(psystem);
+      if windowed and not fwindows then begin putfil(widgets); putchr(' ') end;
+      putfil(psystem);
       putchr(' ');
       putstr('-lm -lpthread');
+      { The Windows services library finds the locale by an HTTP fetch, through
+        Winsock, and every program links services, so ws2_32 goes on every
+        Windows link and not only the networked ones. It is an import library:
+        nothing is pulled in unless referenced. }
+      if fwindows then putstr(' -lws2_32');
       { The graphics window library renders through X11/FreeType/FontConfig
         (Linux). A fully static link needs their entire transitive closure;
         the set below is 'pkg-config --static --libs x11 xext xtst freetype2
@@ -3589,6 +3723,34 @@ begin
 
 end;
 
+{ place filename in output. A name with a space in it is placed in quotes, so
+  that it reaches the tool as one parameter; the tools take a quoted name the
+  same way (see getcommandline and assignexternal in psystem). The C runtime
+  on windows takes a quote after a backslash as a literal quote, so the
+  backslashes ending a quoted name are doubled. }
+
+procedure putfil(view s: string);
+
+var x: integer; { index for name }
+    q: boolean; { name needs quotes }
+
+begin
+
+   q := false;
+   for x := 1 to len(s) do if s[x] = ' ' then q := true;
+   if q then putchr('"');
+   for x := 1 to len(s) do putchr(s[x]);
+   if q then begin
+
+      x := len(s);
+      while x >= 1 do
+         if s[x] = '\\' then begin putchr('\\'); x := x-1 end else x := 0;
+      putchr('"')
+
+   end
+
+end;
+
 begin
 
    p := copies; { index top of copy list }
@@ -3598,9 +3760,9 @@ begin
       clears(cmdbuf); { clear command buffer }
       putstr('cp');
       putchr(' ');
-      putstr(p^.src^);
+      putfil(p^.src^);
       putchr(' ');
-      putstr(p^.dst^);
+      putfil(p^.dst^);
       excact(cmdbuf); { execute command buffer action }
       p := p^.next
 

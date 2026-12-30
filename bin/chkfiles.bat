@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0chkfiles %*
+bash "%~dp0chkfiles" %*
