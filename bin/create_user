@@ -7,8 +7,8 @@
 #   - has NO test facilities (no regression/test scripts, goldens, or test progs)
 #   - CANNOT rebuild itself (no build scripts, no compiler sources, no host tree)
 #
-# Native (pgen), interpreted (pint/pmach/cmach) and package (-package)
-# compilation against the standard libraries are all supported. Package mode
+# Native (the LLVM target, and pgen), interpreted (pint/pmach/cmach) and package
+# (-package) compilation against the standard libraries are all supported. Package mode
 # links the prebuilt cmach objects under build/ (no cmach or amitk source is
 # shipped); like native compilation it needs a C compiler present.
 #
@@ -27,7 +27,7 @@ mkdir -p "$root/bin" "$root/libs"
 # Compiler + runtime tools: front end, code generator, the interpreters and
 # their terminal/graphics flavors, and the pc/compile/run drivers. No build,
 # regression, or self-rebuild tooling.
-for t in pcom pgen genobj \
+for t in pcom pgen pgen_llvm genobj \
          pint pintt pintg pmach pmacht pmachg cmach cmacht cmachg \
          pc pc.ins compile run p6 strip; do
     cp "bin/$t" "$root/bin/"
@@ -50,6 +50,12 @@ done
 # .pas module interfaces), plus the psystem runtime and its C support header.
 # libs/source (compiler-side wrappers) and libs/tests are excluded.
 cp libs/*.a libs/*.o libs/*.p6 libs/*.pas libs/pas2csup.h "$root/libs/"
+# The link line for OpenSSL as configure found it for the host, which pc reads.
+[ -f libs/openssl.link ] && cp libs/openssl.link "$root/libs/"
+# The LLVM target is pc's default mode: its code generator is pgen_llvm, above,
+# and its program entry and prebuilt library modules are in libs/llvm.
+mkdir -p "$root/libs/llvm"
+cp libs/llvm/*.o "$root/libs/llvm/"
 
 # Prebuilt package-mode objects: pc -package links these (plus the per-program
 # deck program_code.c that genobj emits) instead of compiling cmach source, so

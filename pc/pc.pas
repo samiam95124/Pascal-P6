@@ -860,9 +860,12 @@ procedure makpth(view pn, ext: string);
 begin
 
    services.maknam(fns, pn, n, ext); { construct a name }
-   services.fulnam(fns); { rationalize }
+   { A directory of the module path need not exist: a user distribution has
+     no source directory. The name is rationalized only when found, since
+     that fails on a directory that is not there. }
    if exists(fns) then begin
 
+      services.fulnam(fns); { rationalize }
       copy(fn, fns); { copy winning spec }
       m := true { set found }
 

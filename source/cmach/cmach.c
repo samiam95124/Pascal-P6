@@ -474,7 +474,7 @@ table is all you should need to adapt to any byte addressable machine.
 
 #define MAJORVER 0
 #define MINORVER 5
-#define EXPERIMENT 1
+#define EXPERIMENT 0
 
 /* typedefs */
 
