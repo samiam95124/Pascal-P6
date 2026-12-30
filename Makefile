@@ -1503,6 +1503,8 @@ HOSTBINS=cmach cmacht cmachg dif genobj hashtabr hashtabs parser passym pc \
 	backgammon breakout checkers chess conquest defenders pong
 HOSTLIBS=main.o parse.o psystem.a services.a strings.o terminal.a windowc.a graphics.a \
 	sound.a network.a gnome_widgets.o
+# psystem with undefined checking (psystem_chk.a) is carried where the host
+# builds it (see hostinstall)
 # the LLVM target's entry object and prebuilt library modules (libs/llvm)
 HOSTLLVMLIBS=main.o parse.o strings.o
 
@@ -1510,6 +1512,7 @@ hostinstall:
 	mkdir -p $(HOSTCELL)/bin $(HOSTCELL)/libs $(HOSTCELL)/libs/llvm
 	for f in $(HOSTBINS); do cp bin/$$f $(HOSTCELL)/bin; done
 	for f in $(HOSTLIBS); do cp libs/$$f $(HOSTCELL)/libs; done
+	if [ -f libs/psystem_chk.a ]; then cp libs/psystem_chk.a $(HOSTCELL)/libs; fi
 	for f in $(HOSTLLVMLIBS); do \
 		if [ -f libs/llvm/$$f ]; then cp libs/llvm/$$f $(HOSTCELL)/libs/llvm; fi; done
 

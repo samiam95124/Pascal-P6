@@ -1,97 +1,117 @@
-******************************* NEWS FOR 2026-07-01 ****************************
+******************************* NEWS FOR 2026-12-30 ****************************
 
-Welcome to the v0.4 release!
+Welcome to the v0.5 release!
 
-This is the fourth beta release of Pascal-P6.
+This is the fifth beta release of Pascal-P6.
 
-What has been done since the v0.3 release:
+What has been done since the v0.4 release:
 
-Native code generation (pgen):
+The LLVM target:
 
-* AMD64 SysV ABI parameter passing: register and overflow parameters with
-caller cleanup, making Pascal and C calls fully interoperable at the ABI
-level.
+* A new code generator translates the intermediate to LLVM IR, with clang as
+assembler and linker. It is now the default mode of pc. The AMD64 code
+generator remains, selected with -pgen.
 
-* DWARF debug information: types, subranges, file types, and CFI backtraces.
-Compiled Pascaline programs are now debuggable in GDB.
+* The IR is optimized: scalar variables are variables of their own, which LLVM
+keeps in registers. Runtime errors report the module and line.
 
-* Correctly rounded real to decimal conversion, using an exact big-integer
-converter in place of the power-of-ten approximation.
+* Other machines through the LLVM target: arm64 and riscv64, and the 32 bit
+model on x86, arm and riscv. These are built with clang cross targets and run
+under qemu (regress_qemu).
 
-The Petit-Ami I/O stack bound to Pascaline:
+Windows x64:
 
-* Full library bindings for services, terminal, graphics, widgets, sound and
-network, statically linked.
+* The Windows x64 calling convention in pcom and pgen, with COFF output.
 
-* Seven graphical games (chess, backgammon, conquest, checkers, breakout,
-defenders and pong) written as end to end validation of the graphics, sound
-and widget bindings, installed as ready to run binaries.
+* Cross compile from Linux to a Windows executable, run under Wine.
 
-Interpreter family expansion:
+* A native Windows host: the toolchain, the interpreters and their terminal and
+graphics flavors, package mode, and the Petit-Ami libraries all build and run
+on Windows, with a regression for that host.
 
-* Terminal and graphics hosted flavors of every interpreter: pint/pintt/pintg,
-pmach/pmacht/pmachg and cmach/cmacht/cmachg.
+ARM64:
 
-* Sound and network are standard in all interpreter flavors, and cmach hosts
-the complete external set with zero stubs.
+* The AAPCS64 calling convention in pcom, and an ARM64 code generator
+(pgen_arm64). This back end is a work in progress.
 
-New tools:
+Cross compilation:
 
-* pc, the Pascaline compile driver: module auto-detection, library linking,
-and package mode, which produces stand-alone executables with an embedded
-interpreter from prebuilt objects.
+* pc compiles to any target from its command line. The target is detected from
+the products themselves, and a change of target forces a rebuild.
 
-* p2c, a Pascal to C translator, capable of compiling the ISO 7185 PAT
-including nested procedures, variant records, with statements, goto/setjmp
-and typed file I/O.
+* The hosts tree is reorganized by host, machine and word size, and the Linux
+host is carried in leaves by minimum glibc version. Build products are
+committed only in the hosts tree; configure restores bin and libs from it.
 
-* pasdoc, an HTML documentation generator with source views, cross links and
-sidebar navigation.
+* pc instruction files gained conditional blocks ("begin <tag>") by host,
+calling convention, machine and word size.
 
-* pasfmt, a Pascaline source formatter.
+Native code generation:
 
-* passym, a symbol server powering the editor tooling.
+* The AMD64 and LLVM targets were brought toward one object convention: the
+static link travels in r10, modules chain through a linker section, non-local
+goto goes through a setjmp table, exceptions go through a shared shim with a
+thread-local chain, and structured results return through a pointer.
 
-IDE support:
+* Undefined checking in native binaries, the chkundef option: the use of an
+undefined variable, an unassigned function result, or a pointer after dispose
+is found at run time, as it is in the interpreters. See doc/undefined.md.
+Linux AMD64 only.
 
-* VSCode extension: syntax highlighting, language server (completion, hover,
-go to definition, find references), and a debug adapter driving pint with
-breakpoints and a debug REPL.
+* Fixes: stack alignment at system calls, container index scaling, container
+template order, and var-block handling.
 
-Conformance and testing:
+Petit-Ami:
 
-* ISO 7185 conformance fixes (negative mod, file-of-record writes) plus
-expanded PAT context test batteries and the iso7185prt rejectance suite.
+* Updated to Petit-Ami version 1.0.
 
-* Parallel regression: all five backend models run concurrently.
+* A new binding, windowc, for the character mode window manager, and repairs
+to the terminal and graphics bindings.
 
-* The spew fuzzer hardens pcom against crash classes; the outbound test
-verifies a fresh repository clone runs the full regression with no build
-step.
-
-Distribution:
-
-* create_user builds a runtime-only user distribution (binaries, libraries
-and games; no sources, no self-rebuild), including source-free package mode.
-
-* configure/update host tree system for per-configuration restore and
-refresh.
-
-BASIC:
-
-* The BASIC interpreter gained new statements, command line parsing, nested
-procedures, a test suite, and a playable chess demo.
+* A network socket is presented as a bonded file pair.
 
 Compiler front end (pcom):
 
-* Steady fixes: string ABI for filename arguments, variant record safety,
-error handling refactor and option handling, plus internal "theops"
-documentation chapters for the tools.
+* Warns on circular module references in uses/joins.
 
-Pascaline features not implemented in Pascal-P6 v0.4:
+* refer() accepts a list of identifiers; fbyte, pbyte and pabyte are
+predeclared.
 
-* 64 bit Linux is the only supported version. At this time, only 64 bit Linux is
-tested and supported.
+* Fixes: stores to imported record globals, mixed set constructors, max() on a
+non-variable, exception variables in try on-clauses, and large type digests.
+
+Conformance and testing:
+
+* The rejection test is now compared for the native models, which it was not
+before, and runs with undefined checking.
+
+* The Petit-Ami screen tests (terminal, window, widget and graphics) are ported
+to Pascaline and run in the regression under a virtual display, with their
+frames compared against standards. testviewer shows the frames.
+
+* The regression exits with an error status when it fails, a crashed compare
+no longer counts as a pass, and the library tests have standards per platform.
+regress --linear runs the models in sequence.
+
+Build and installation:
+
+* configure checks the external dependencies and offers to install them, with
+apt or dnf, including the clang version the LLVM target needs.
+
+* The C side builds with clang by default; COMPILER=gcc selects gcc.
+
+* OpenSSL is linked statically into Linux programs, and glibc dynamically.
+
+IDE support:
+
+* The VSCode extension builds, reports diagnostics and resolves modules on
+Windows as well as Linux, and finds the tools from any folder.
+
+Pascaline features not implemented in Pascal-P6 v0.5:
+
+* 64 bit Linux on AMD64 is the fully tested and supported host. The Windows
+x64 host and the cross compiled machines are new in this release and are less
+tested.
 
 That's it! Enjoy playing around with the system.
 
@@ -107,6 +127,20 @@ online for a full accounting.
 Outstanding bugs with this release *********************************************
 
 Functions with side effects can be reexecuted #161
+
+Case statement with unmatched selector executes an arbitrary arm instead of
+raising an error #601
+
+Unmatched exceptions in a try report as "Master exception" at the try site #607
+
+pcom corrupts on cross-module duplicate overload groups #608
+
+pgen amd64: out of registers on calls with 14 or more parameters #612
+
+cmach: "Value out of range" running a pgen deck #545
+
+Exec command lines are unquoted: paths with spaces break child argument
+parsing #555
 
 Outstanding issues at this release *********************************************
 
@@ -147,3 +181,15 @@ Packed files #91
 Connect up all Petit-Ami APIs #92
 
 Implement container function results #93
+
+pgen llvm: emit DWARF debug metadata #643
+
+pgen llvm: implement ctb #644
+
+Exception state is not thread safe in the native targets #651
+
+Objects from pgen_amd64 and from the LLVM target cannot be linked together #673
+
+pgen DWARF -g3: 32 bit relocations overflow at static link on win64 #547
+
+Ratioed graphics parameters truncate maxint scaled values #609

@@ -1,5 +1,5 @@
 ************ Regression Summary *************
-Wed Sep 30 03:00:59 PM UTC 2026
+Wed Dec 30 05:11:58 AM UTC 2026
 Line counts should be 0 for pass
 pint run ***************************************
 0 sample_programs/test_results/pint/hello.dif
@@ -138,6 +138,18 @@ network_test run
 0 libs/tests/test_results/pgen/network_test.dif
 services_test run
 0 libs/tests/test_results/pgen/services_test.dif
+terminal_test run
+0 libs/tests/test_results/pgen/terminal_test.dif
+window_testc run
+0 libs/tests/test_results/pgen/window_testc.dif
+widget_testc run
+0 libs/tests/test_results/pgen/widget_testc.dif
+graphics_test run
+0 libs/tests/test_results/pgen/graphics_test.dif
+window_test run
+0 libs/tests/test_results/pgen/window_test.dif
+widget_test run
+0 libs/tests/test_results/pgen/widget_test.dif
 llvm run ***************************************
 0 sample_programs/test_results/llvm/hello.dif
 0 sample_programs/test_results/llvm/roman.dif
@@ -165,22 +177,34 @@ network_test run
 0 libs/tests/test_results/llvm/network_test.dif
 services_test run
 0 libs/tests/test_results/llvm/services_test.dif
+terminal_test run
+0 libs/tests/test_results/llvm/terminal_test.dif
+window_testc run
+0 libs/tests/test_results/llvm/window_testc.dif
+widget_testc run
+0 libs/tests/test_results/llvm/widget_testc.dif
+graphics_test run
+0 libs/tests/test_results/llvm/graphics_test.dif
+window_test run
+0 libs/tests/test_results/llvm/window_test.dif
+widget_test run
+0 libs/tests/test_results/llvm/widget_test.dif
 
 Total differences: 0
 Fails: 0
-Wed Sep 30 03:04:11 PM UTC 2026
+Wed Dec 30 05:18:10 AM UTC 2026
 Files sha256sum ***************************************
 Source files
-8538e0adb22a97c85814d851322dea2f28f019158f4bf57002e6480b7b9549c2  -
+63e09df070b46be78bf55b09fa65ed2418c117f9066de39addc4b6e2dca57692  -
 batch files
-28b5527267b60bf15972ee2ce3962590f51ad89428a44a2e5f8bd4e6e9794499  -
+bb8472ea3c05ecb47de9e1c21eff899a9126ad6dfd56ae391f8ab14ffbeafdf3  -
 P2 files
 abb5a8a00d377dbcf7c793f9f399fb51e017f2e27ecab9607e4cace253472cfb  -
 p4 files
 f246858c7fc855feec1440577453f01b00292750b3606e7e3acf35d18d293bb7  -
 Sample program test files
-91810b2fe3806fa167505b0224f3d3b7296d533882d558417a71705ff4cb13e6  -
+07fe6b848154dbbac8026b29f416bb73e8e79294a5e26bc43f78e86419f9a6e5  -
 standard test files
 8288986131df1efd83001358884d57f5772d2acccd98c352a418662f6b494cc4  -
 other files
-5544720a5b417e4c7efaa7f78aaa2c8dbd91d89cb376d0644b324d51b0567380  -
+6f8faf7dcf70798573e4017b65e77d7c6788a41a20f3e8091ef3f617686f0885  -
