@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0testiso7185prt %*
+bash "%~dp0testiso7185prt" %*

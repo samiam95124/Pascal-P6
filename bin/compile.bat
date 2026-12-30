@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0compile %*
+bash "%~dp0compile" %*

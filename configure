@@ -19,6 +19,15 @@
 ################################################################################
 
 #
+# Work from the directory this script is in, the project root, since the
+# paths below (tools, hosts, bin, libs, source) are relative to it. That lets
+# configure be run from anywhere, as configure.bat does. The backslashes of a
+# Windows path, which is what configure.bat passes, are turned to slashes
+# first so that dirname finds the directory.
+#
+cd "$(dirname "${0//\\//}")" || exit 1
+
+#
 # Check command exists
 #
 # Uses the bash "command" built in.
@@ -82,7 +91,6 @@ cmd;g++;build-essential;gcc-c++
 cmd;make;build-essential;make
 cmd;ar;binutils;binutils
 cmd;pkg-config;pkg-config;pkgconf-pkg-config
-cmd;zip;zip;zip
 pkg;openssl;libssl-dev;openssl-devel
 pkg;alsa;libasound2-dev;alsa-lib-devel
 pkg;fluidsynth;libfluidsynth-dev;fluidsynth-devel
@@ -139,7 +147,7 @@ cmd;openbox;openbox;openbox
 # The Windows host equivalent of DEPS, in the same format, with the MSYS2
 # pacman package in the third field. The compiler, binutils and pkg-config
 # are the mingw64 ones (the products are native Windows executables); make
-# and zip are the MSYS2 shell tools. OpenSSL is the one library named: the
+# is the MSYS2 shell tool. OpenSSL is the one library named: the
 # network model links -lssl -lcrypto (see WINCMACHLIBS in the makefile). The
 # Win32 import libraries the other models link come with the toolchain.
 #
@@ -149,7 +157,6 @@ cmd;g++;mingw-w64-x86_64-gcc
 cmd;make;make
 cmd;ar;mingw-w64-x86_64-binutils
 cmd;pkg-config;mingw-w64-x86_64-pkgconf
-cmd;zip;zip
 pkg;openssl;mingw-w64-x86_64-openssl
 "
 
@@ -230,12 +237,23 @@ function installdeps {
             return 1
 
         fi
-        echo "Install these with: $sudo ${pkgmgr:-apt-get} install -y$missing"
+        if [ -z "$pkgmgr" ] ; then
+
+            #
+            # Neither apt-get nor dnf (a Mac, a BSD, another Linux): there is
+            # no command to give, and the names are the Debian ones.
+            #
+            echo "No apt-get or dnf here. Install by hand this host's" \
+                 "equivalents of the Debian packages:$missing"
+            return 1
+
+        fi
+        echo "Install these with: ${sudo:+$sudo }$pkgmgr install -y$missing"
         if [ "$pkgmgr" = "dnf" ] ; then
 
             echo "On RHEL and Rocky, some are in the CRB and EPEL repositories:"
-            echo "    $sudo dnf config-manager --set-enabled crb"
-            echo "    $sudo dnf install -y epel-release"
+            echo "    ${sudo:+$sudo }dnf config-manager --set-enabled crb"
+            echo "    ${sudo:+$sudo }dnf install -y epel-release"
 
         fi
         return 1
@@ -269,6 +287,8 @@ function installdeps {
 # Check that a static archive for the given library is on the linker's
 # search path, by linking a program that names it statically. Used by
 # --static, where a library present only as a shared object does not serve.
+# With no library given the probe links the C library alone, which tells
+# whether the host can link statically at all.
 #
 function checkstatic {
 
@@ -276,7 +296,7 @@ function checkstatic {
 
     tmp=`mktemp -d`
     echo 'int main(void) { return 0; }' > $tmp/probe.c
-    gcc -static -o $tmp/probe $tmp/probe.c -l$1 > /dev/null 2>&1
+    gcc -static -o $tmp/probe $tmp/probe.c ${1:+-l$1} > /dev/null 2>&1
     rc=$?
     rm -rf $tmp
 
@@ -297,7 +317,8 @@ else
         Linux)  host="linux" ;;
         Darwin) host="mac" ;;
         *BSD*)  host="bsd" ;;
-        *)      host="linux" ;;
+        *)      echo "*** Unknown host `uname`, taken as linux"
+                host="linux" ;;
 
     esac
 
@@ -311,7 +332,9 @@ case `uname -m` in
     armv*)               arch="arm";   bits="32" ;;
     riscv64)             arch="riscv"; bits="64" ;;
     riscv32)             arch="riscv"; bits="32" ;;
-    *)                   arch="x86";   bits="64" ;;
+    *)                   echo "*** Unknown architecture `uname -m`, taken as" \
+                              "x86, 64 bit"
+                         arch="x86";   bits="64" ;;
 
 esac
 
@@ -322,7 +345,7 @@ esac
 for var in "$@"
 do
 
-    if [ $var = "--help" ]
+    if [ "$var" = "--help" ]
     then
 
         echo "Configure host for Pascal-p6"
@@ -341,25 +364,35 @@ do
         echo
         exit 0
 
-    elif [ $var = "--32" ]
+    elif [ "$var" = "--32" ]
     then
 
         bits="32"
 
-    elif [ $var = "--64" ]
+    elif [ "$var" = "--64" ]
     then
 
         bits="64"
 
-    elif [ $var = "--no-install" ]
+    elif [ "$var" = "--no-install" ]
     then
 
         noinstall="1"
 
-    elif [ $var = "--static" ]
+    elif [ "$var" = "--static" ]
     then
 
         static="1"
+
+    else
+
+        #
+        # An argument that is not known stops the script before anything is
+        # checked or installed, so a mistyped --no-install does not go on to
+        # install packages.
+        #
+        echo "*** Unknown argument \"$var\", use --help for the list"
+        exit 1
 
     fi
 
@@ -418,7 +451,9 @@ if [ "$host" != "windows" ] && [ "`id -u`" != "0" ] ; then
     sudo="sudo"
     if ! command -v sudo >/dev/null ; then
 
-        echo "*** Not root and no sudo: nothing can be installed"
+        echo "*** Not root and no sudo: nothing can be installed. The"
+        echo "    installs named below need to be run as root"
+        sudo=
         noinstall="1"
 
     fi
@@ -471,8 +506,9 @@ fi
 # OpenSSL is linked statically (#661). Where OpenSSL was built with the
 # jitterentropy source (OpenSSL 3 on the newer releases), its static
 # closure names libjitterentropy.a, which only libjitterentropy3-dev
-# (jitterentropy-devel on RHEL and Rocky) supplies. Older releases neither need nor carry that package, so it is
-# asked for only when pkg-config names it.
+# (jitterentropy-devel on RHEL and Rocky) supplies. Older releases neither
+# need nor carry that package, so it is asked for only when pkg-config names
+# it.
 #
 if [ "$host" = "linux" ] && command -v pkg-config >/dev/null && \
    pkg-config --static --libs libcrypto 2>/dev/null | grep -q jitterentropy ; then
@@ -549,21 +585,34 @@ if [ "$host" = "linux" ] && command -v clang >/dev/null ; then
         fi
         if [ -z "$newclang" ] ; then
 
+            #
+            # With --no-install this is a report like any other, and the
+            # rest of the host is still reported and set up.
+            #
             echo "*** No clang $CLANGMIN or later is available to upgrade to"
-            exit 1
+            if [ -z "$noinstall" ] ; then
+
+                exit 1
+
+            fi
+            softfail="1"
 
         fi
         clanglink=`command -v clang`
         clangprio=${newclang#clang-}0
-        if [ -n "$noinstall" ] ; then
+        if [ -z "$newclang" ] ; then
+
+            :
+
+        elif [ -n "$noinstall" ] ; then
 
             echo "Upgrade with:"
             if [ -z "$newinst" ] ; then
 
-                echo "    $sudo $pkgmgr install -y $newclang"
+                echo "    ${sudo:+$sudo }$pkgmgr install -y $newclang"
 
             fi
-            echo "    $sudo update-alternatives --install $clanglink clang" \
+            echo "    ${sudo:+$sudo }update-alternatives --install $clanglink clang" \
                  "/usr/bin/$newclang $clangprio"
             softfail="1"
 
@@ -633,17 +682,48 @@ fi
 #
 if [ -n "$static" ] && [ "$host" = "linux" ] && command -v gcc >/dev/null ; then
 
+    #
+    # The probes link statically, so they mean something only where the C
+    # library has a static archive. Debian and Ubuntu carry it in libc6-dev;
+    # RHEL, Rocky and Fedora in glibc-static, which is not installed with
+    # the compiler. Without it every probe fails, whatever archives exist.
+    #
     staticmiss=
-    checkstatic asound
+    checkstatic
     if [[ $rc != 0 ]] ; then
 
-        staticmiss="$staticmiss libasound.a"
+        libcpkg="libc6-dev"
+        if [ "$pkgfmt" = "rpm" ] ; then
+
+            libcpkg="glibc-static"
+
+        fi
+        echo "*** Missing the static C library, from package $libcpkg"
+        missing=" $libcpkg"
+        installdeps || softfail="1"
+        checkstatic
 
     fi
-    checkstatic fluidsynth
     if [[ $rc != 0 ]] ; then
 
-        staticmiss="$staticmiss libfluidsynth.a"
+        echo "*** No static link is possible: the static ALSA and fluidsynth"
+        echo "    archives are not checked"
+        softfail="1"
+
+    else
+
+        checkstatic asound
+        if [[ $rc != 0 ]] ; then
+
+            staticmiss="$staticmiss libasound.a"
+
+        fi
+        checkstatic fluidsynth
+        if [[ $rc != 0 ]] ; then
+
+            staticmiss="$staticmiss libfluidsynth.a"
+
+        fi
 
     fi
 
@@ -658,14 +738,22 @@ if [ -n "$static" ] && [ "$host" = "linux" ] && command -v gcc >/dev/null ; then
         else
 
             checkdeps cmd "$SDEPS"
-            installdeps || softfail="1"
-            echo "Building static ALSA and fluidsynth from source. This takes"
-            echo "some minutes and fetches both sources from the network."
-            ./tools/staticdeps/build.sh
-            if [[ $? != 0 ]] ; then
+            if ! installdeps ; then
 
-                echo "*** Unable to build the static archives"
+                echo "*** The static archives cannot be built without these"
                 softfail="1"
+
+            else
+
+                echo "Building static ALSA and fluidsynth from source. This takes"
+                echo "some minutes and fetches both sources from the network."
+                ./tools/staticdeps/build.sh
+                if [[ $? != 0 ]] ; then
+
+                    echo "*** Unable to build the static archives"
+                    softfail="1"
+
+                fi
 
             fi
 
@@ -687,10 +775,14 @@ if [[ $rc != 0 ]] ; then
     echo $PATH | grep -q "$PWD/bin" || echo -n ", has PATH been set up?"
     echo
     echo "attempting to make it"
+    #
+    # The result is judged by the compile and the file it leaves (flip.exe on
+    # Windows), not by looking flip up on the path again: with bin not on the
+    # path that fails for a flip that was built.
+    #
     gcc -o ./bin/flip ./source/flip.c
-    checkexists flip > /dev/null
-    flip=$rc
-    if [[ $rc != 0 ]] ; then
+    rc=$?
+    if [[ $rc != 0 ]] || [ ! -f ./bin/flip -a ! -f ./bin/flip.exe ] ; then
 
         echo "*** Unable to make flip"
         softfail="1"
@@ -719,8 +811,32 @@ if [ ! -d "$hostcell/bin" ] ; then
 
 fi
 
-cp $hostcell/bin/* bin 2>/dev/null
-cp -r $hostcell/libs/* libs 2>/dev/null
+#
+# A cell that exists but holds no binaries is a host not yet brought up:
+# there is nothing to restore, and that is said rather than passed over. The
+# libs of a cell can be empty or partial, so only what is there is copied.
+#
+if [ -z "$(ls "$hostcell/bin" 2>/dev/null)" ] ; then
+
+    echo "*** The hosts tree entry $hostcell holds no binaries: none restored"
+    softfail="1"
+
+elif ! cp "$hostcell"/bin/* bin ; then
+
+    echo "*** Unable to restore bin from $hostcell"
+    softfail="1"
+
+fi
+if [ -n "$(ls "$hostcell/libs" 2>/dev/null)" ] ; then
+
+    if ! cp -r "$hostcell"/libs/* libs ; then
+
+        echo "*** Unable to restore libs from $hostcell"
+        softfail="1"
+
+    fi
+
+fi
 rm -f bin/.gitkeep libs/.gitkeep
 
 #
@@ -733,6 +849,19 @@ rm -f bin/.gitkeep libs/.gitkeep
 if [ "$host" = "linux" ] ; then
 
     tools/openssllink.sh > libs/openssl.link
+    if [ ! -s libs/openssl.link ] ; then
+
+        #
+        # The script gives the shared link itself when the static one cannot
+        # be made, so nothing at all means it did not run. pc would then link
+        # no OpenSSL, so the shared libraries are named here.
+        #
+        echo "*** tools/openssllink.sh gave no OpenSSL link: using the shared" \
+             "libraries"
+        echo "-lssl -lcrypto" > libs/openssl.link
+        softfail="1"
+
+    fi
     echo "OpenSSL links as: $(cat libs/openssl.link)"
 
 fi

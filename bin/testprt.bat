@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0testprt %*
+bash "%~dp0testprt" %*

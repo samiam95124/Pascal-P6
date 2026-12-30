@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0build_cycle %*
+bash "%~dp0build_cycle" %*

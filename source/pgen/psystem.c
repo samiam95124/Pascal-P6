@@ -770,6 +770,21 @@ static void errore(
 
 }
 
+/* place command line character, with overflow check */
+static void putcmdchr(cmdbuf cb, cmdinx* i, char c)
+{
+
+    if (*i >= MAXCMD) {
+
+        fprintf(stdout,
+                "*** Too many/too long command line parameters\n");
+        exit(1);
+
+    }
+    cb[(*i)++] = c;
+
+}
+
 /** ****************************************************************************
 
 Get command line
@@ -785,38 +800,34 @@ static void getcommandline(long argc, char* argv[], cmdbuf cb, cmdnum* l)
 {
 
     cmdinx i;
-    long x;
     char *p;
+    char *e;
+    char *sp;
 
     for (i = 0; i < MAXCMD; i++) cb[i] = ' '; i = 0;
     while (argc) { /* walk input parameters and concatenate */
 
         p = *argv;
-        while (*p) {
+        sp = strchr(p, ' ');
+        if (sp) {
 
-            if (i >= MAXCMD) {
+            /* The parameter has a space in it, which would divide it in two
+               once the parameters are joined by spaces, so it is placed in
+               quotes. This is how a filename with spaces, which the shell or
+               the C runtime took out of its quotes, stays one name: the
+               command line filename parsers (assignexternal here, parcmd,
+               the parse library) take a name in quotes whole. In an option
+               with a value (-option=value) the quotes go about the value. */
+            e = NULL;
+            if (*p == '-') e = strchr(p, '=');
+            if (e && e < sp) while (p <= e) putcmdchr(cb, &i, *p++);
+            putcmdchr(cb, &i, '"');
+            while (*p) putcmdchr(cb, &i, *p++);
+            putcmdchr(cb, &i, '"');
 
-                fprintf(stdout,
-                        "*** Too many/too long command line parameters\n");
-                exit(1);
-
-            }
-            cb[i++] = *p++;
-
-        }
+        } else while (*p) putcmdchr(cb, &i, *p++);
         argc--; argv++; /* advance */
-        if (argc) { /* still more */
-
-            if (i >= MAXCMD) {
-
-                fprintf(stdout,
-                        "*** Too many/too long command line parameters\n");
-                exit(1);
-
-            }
-            cb[i++] = ' ';
-
-        }
+        if (argc) putcmdchr(cb, &i, ' '); /* still more */
 
     }
     *l = i;
@@ -875,7 +886,18 @@ static void assignexternal(filnum fn, char hfn[])
     /* skip leading spaces */
     while (!eolncommand() && !eofcommand() && bufcommand() == ' ') getcommand();
     i = 0;
-    while (!eolncommand() && !eofcommand() && bufcommand() != ' ') {
+    if (!eolncommand() && !eofcommand() && bufcommand() == '"') {
+        /* a name in quotes runs to the end quote, and can have spaces in it
+           (see getcommandline) */
+        getcommand();
+        while (!eolncommand() && !eofcommand() && bufcommand() != '"') {
+            if (i >= FILLEN) errore(modnam, __LINE__, FILENAMETOOLONG);
+            filnamtab[fn][i] = bufcommand();
+            getcommand();
+            i = i+1;
+        }
+        if (bufcommand() == '"') getcommand();
+    } else while (!eolncommand() && !eofcommand() && bufcommand() != ' ') {
         if (i >= FILLEN) errore(modnam, __LINE__, FILENAMETOOLONG);
         filnamtab[fn][i] = bufcommand();
         getcommand();

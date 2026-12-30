@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0diffnole %*
+bash "%~dp0diffnole" %*

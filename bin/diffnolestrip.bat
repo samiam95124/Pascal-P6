@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0diffnolestrip %*
+bash "%~dp0diffnolestrip" %*

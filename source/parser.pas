@@ -7193,6 +7193,7 @@ end;
   procedure openinput(isuse: boolean; var ff: boolean);
   var fp: filptr; x: 1..4; es: packed array [1..4] of char; ii: lininx;
       fi,fi2,fi3: 1..fillen; me: boolean;
+      il: integer; { last character of the module path }
   { for any error, back out the include level }
   procedure err;
   begin
@@ -7203,15 +7204,15 @@ end;
   var lchar: char;
   begin
     fi2 := 1;
-    if incbuf[ii] <> ' ' then with fp^ do begin
+    if ii <= il then with fp^ do begin
       lchar := ' ';
       { ';' separates path entries on all hosts: ':' collides with windows
         drive letters (C:\...) }
-      while (incbuf[ii] <> ' ') and (incbuf[ii] <> ';') and
+      while (ii <= il) and (incbuf[ii] <> ';') and
             (ii <= maxlin) and (fi2 <= fillen) do begin
         fn[fi2] := incbuf[ii]; lchar := fn[fi2]; ii := ii+1; fi2 := fi2+1
       end;
-      if (incbuf[ii] = ';') and (ii < maxlin) then ii := ii+1;
+      if (ii <= il) and (incbuf[ii] = ';') and (ii < maxlin) then ii := ii+1;
       if (lchar <> '/') and (fi2 < fillen) and (ii > 1) then begin
         fn[fi2] := '/'; fi2 := fi2+1
       end
@@ -7226,6 +7227,11 @@ end;
     fp^.uselist := lp^.uselist; lp^.uselist := fp
   end;
   begin ff := true; es := extsrc; ii := 1;
+    { The module path ends at its last character and not at the first
+      space, since a path can have spaces in it. }
+    il := maxlin;
+    while (incbuf[il] = ' ') and (il > 1) do il := il-1;
+    if incbuf[il] = ' ' then il := 0;
     { have not previously parsed this module }
     new(fp);
     with fp^ do begin
@@ -7236,7 +7242,7 @@ end;
       if isuse then insertuse(fp);
       me := false;
       repeat
-        me :=  incbuf[ii] = ' ';
+        me := ii > il;
         for fi := 1 to fillen do fn[fi] := ' ';
         nxtinc; fi3 := 1;
         while (fi2 < fillen) and (id[fi3] <> ' ') do begin

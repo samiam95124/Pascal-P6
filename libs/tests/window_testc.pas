@@ -1090,23 +1090,28 @@ var w:    argstr;  { argument }
     p:    pstring;
     done: boolean;
 
-{ get the next blank delimited argument from the command line }
+{ get the next blank delimited argument from the command line. An argument
+  with a blank in it (a file name in a path with one) is given in quotes,
+  which group it and are not part of it. }
 
 procedure getarg;
 
 var c: char;
+    q: boolean; { within quotes }
 
 begin
 
    l := 0;
    done := false;
+   q := false;
    if not eof(command) then repeat
 
       if eoln(command) then done := true
       else begin
 
          read(command, c);
-         if c = ' ' then begin
+         if c = '"' then q := not q
+         else if (c = ' ') and not q then begin
 
             if l > 0 then done := true { space after the word ends it }
 

@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0build %*
+bash "%~dp0build" %*

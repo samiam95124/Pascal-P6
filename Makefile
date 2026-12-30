@@ -232,8 +232,10 @@ default: $(HOSTTARGET)
 linux64: all
 
 win64: $(LIBS)/win64/psystem.a $(LIBS)/win64/main.o $(LIBS)/win64/services.a \
-	$(LIBS)/win64/terminal.a $(LIBS)/win64/graphics.a \
+	$(LIBS)/win64/terminal.a $(LIBS)/win64/windowc.a $(LIBS)/win64/graphics.a \
 	source/graph/win64/graphics.a $(LIBS)/win64/gnome_widgets.o \
+	$(LIBS)/win64/tests/tcapture.a $(LIBS)/win64/tests/tevent.a \
+	$(LIBS)/win64/tests/gcapture.a $(LIBS)/win64/tests/gevent.a \
 	$(LIBS)/win64/sound.a $(LIBS)/win64/network.a \
 	$(BUILD)/win64/cmach_stdio.o $(BUILD)/win64/cmach_package.o \
 	$(BUILD)/win64/cmach_package_min.o \
@@ -1080,6 +1082,157 @@ $(LIBS)/tests/gevent.a: $(PASCALP6)/amitk/tests/source/auto_event.c \
 	ar rc $(LIBS)/tests/gevent.a $(BUILD)/libs/gevent_wrapper_asm.o \
 		$(BUILD)/libs/gevent_wrapper.o $(BUILD)/libs/auto_eventg.o
 	cp $(LIBS)/tests/support/gevent.pas $(LIBS)/tests/gevent.pas
+endif
+
+#
+# Windowc for win64: the character mode window manager over the Windows
+# terminal model (amitk/windows/terminal.c), built as the native windowc.a is
+# (see Windowc above): windowc.c linked with terminal.c into one object, with
+# the windowc wrappers and support in place of the terminal ones.
+#
+ifneq ($(AMITK),)
+$(LIBS)/win64/windowc.a: $(LIBS)/win64/terminal.a \
+	$(PASCALP6)/amitk/portable/windowc.c \
+	$(LIBS)/source/windowc_wrapper.asm \
+	$(LIBS)/source/windowc_wrapper.c \
+	$(LIBS)/source/windowc_support.c \
+	$(LIBS)/source/graphics_support.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building windowc for win64..."
+	@echo
+	mkdir -p $(BUILD)/win64
+	mkdir -p $(LIBS)/win64
+	$(WINCC) $(WINCFLAGS) $(WINTERMCPP) \
+		-o $(BUILD)/win64/windowc_support.o -c $(LIBS)/source/windowc_support.c
+	$(WINCC) $(WINCFLAGS) $(CPPFLAGS64LE) -Wa,--defsym,WINDOWS=1 \
+		-o $(BUILD)/win64/windowc_wrapper_asm.o \
+		-c -x assembler $(LIBS)/source/windowc_wrapper.asm
+	$(WINCC) $(WINCFLAGS) $(WINTERMCPP) \
+		-o $(BUILD)/win64/windowc_wrapper.o -c $(LIBS)/source/windowc_wrapper.c
+	$(WINCC) $(WINCFLAGS) $(WINTERMCPP) \
+		-o $(BUILD)/win64/windowc.o -c $(PASCALP6)/amitk/portable/windowc.c
+	$(WINCC) $(WINCFLAGS) $(WINTERMCPP) \
+		-o $(BUILD)/win64/windowc_config.o -c $(PASCALP6)/amitk/utils/config.c
+	$(WINCC) -r -nostdlib -o $(BUILD)/win64/windowc_terminal.o \
+		$(BUILD)/win64/terminal.o $(BUILD)/win64/windowc.o
+	rm -f $(LIBS)/win64/windowc.a
+	$(WINAR) rc $(LIBS)/win64/windowc.a $(BUILD)/win64/windowc_wrapper_asm.o \
+		$(BUILD)/win64/windowc_wrapper.o $(BUILD)/win64/windowc_support.o \
+		$(BUILD)/win64/windowc_terminal.o $(BUILD)/win64/term_services.o \
+		$(BUILD)/win64/windowc_config.o $(BUILD)/win64/support.o
+	mkdir -p $(WINCELL)/libs
+	cp $(LIBS)/win64/windowc.a $(WINCELL)/libs
+
+#
+# Test support for win64 (see Test support above). The capture module is the
+# Windows one (amitk/windows/terminal_capture.c), which reads the console's
+# screen buffer; the event module is the same source. The picture capture
+# (amitk/windows/screen_capture.c) writes PNGs, and pc knows nothing of the
+# PNG library on Windows, so what the module uses of libpng and zlib is linked
+# into its object, and the archive stands alone. The archives go to
+# libs/win64/tests. On a Windows host they are the native ones, so they are
+# also placed in libs/tests, where pc finds them beside the tests.
+#
+ifeq ($(OSTYPE),Windows_NT)
+WINTESTINST=cp $@ $(LIBS)/tests
+else
+WINTESTINST=@true
+endif
+
+$(LIBS)/win64/tests/tcapture.a: $(AMIWIN)/terminal_capture.c \
+	$(LIBS)/tests/support/tcapture.pas \
+	$(LIBS)/tests/support/tcapture_wrapper.asm \
+	$(LIBS)/tests/support/tcapture_wrapper.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building tcapture for win64..."
+	@echo
+	mkdir -p $(BUILD)/win64
+	mkdir -p $(LIBS)/win64/tests
+	$(WINCC) $(WINCFLAGS) $(WINTERMCPP) \
+		-o $(BUILD)/win64/tcapture_wrapper.o -c $(LIBS)/tests/support/tcapture_wrapper.c
+	$(WINCC) $(WINCFLAGS) $(CPPFLAGS64LE) -Wa,--defsym,WINDOWS=1 \
+		-o $(BUILD)/win64/tcapture_wrapper_asm.o \
+		-c -x assembler $(LIBS)/tests/support/tcapture_wrapper.asm
+	$(WINCC) $(WINCFLAGS) $(WINTERMCPP) \
+		-o $(BUILD)/win64/terminal_capture.o -c $(AMIWIN)/terminal_capture.c
+	rm -f $(LIBS)/win64/tests/tcapture.a
+	$(WINAR) rc $(LIBS)/win64/tests/tcapture.a $(BUILD)/win64/tcapture_wrapper_asm.o \
+		$(BUILD)/win64/tcapture_wrapper.o $(BUILD)/win64/terminal_capture.o
+	cp $(LIBS)/tests/support/tcapture.pas $(LIBS)/tests/tcapture.pas
+	$(WINTESTINST)
+
+$(LIBS)/win64/tests/tevent.a: $(PASCALP6)/amitk/tests/source/auto_event.c \
+	$(LIBS)/tests/support/tevent.pas \
+	$(LIBS)/tests/support/tevent_wrapper.asm \
+	$(LIBS)/tests/support/tevent_wrapper.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building tevent for win64..."
+	@echo
+	mkdir -p $(BUILD)/win64
+	mkdir -p $(LIBS)/win64/tests
+	$(WINCC) $(WINCFLAGS) $(WINTERMCPP) \
+		-o $(BUILD)/win64/tevent_wrapper.o -c $(LIBS)/tests/support/tevent_wrapper.c
+	$(WINCC) $(WINCFLAGS) $(CPPFLAGS64LE) -Wa,--defsym,WINDOWS=1 \
+		-o $(BUILD)/win64/tevent_wrapper_asm.o \
+		-c -x assembler $(LIBS)/tests/support/tevent_wrapper.asm
+	$(WINCC) $(WINCFLAGS) $(WINTERMCPP) -DAUTO_EVENT_TERMINAL \
+		-o $(BUILD)/win64/auto_eventt.o -c $(PASCALP6)/amitk/tests/source/auto_event.c
+	rm -f $(LIBS)/win64/tests/tevent.a
+	$(WINAR) rc $(LIBS)/win64/tests/tevent.a $(BUILD)/win64/tevent_wrapper_asm.o \
+		$(BUILD)/win64/tevent_wrapper.o $(BUILD)/win64/auto_eventt.o
+	cp $(LIBS)/tests/support/tevent.pas $(LIBS)/tests/tevent.pas
+	$(WINTESTINST)
+
+$(LIBS)/win64/tests/gcapture.a: $(AMIWIN)/screen_capture.c \
+	$(LIBS)/tests/support/gcapture.pas \
+	$(LIBS)/tests/support/gcapture_wrapper.asm \
+	$(LIBS)/tests/support/gcapture_wrapper.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building gcapture for win64..."
+	@echo
+	mkdir -p $(BUILD)/win64
+	mkdir -p $(LIBS)/win64/tests
+	$(WINCC) $(WINCFLAGS) $(WINGRAPHCPP) \
+		-o $(BUILD)/win64/gcapture_wrapper.o -c $(LIBS)/tests/support/gcapture_wrapper.c
+	$(WINCC) $(WINCFLAGS) $(CPPFLAGS64LE) -Wa,--defsym,WINDOWS=1 \
+		-o $(BUILD)/win64/gcapture_wrapper_asm.o \
+		-c -x assembler $(LIBS)/tests/support/gcapture_wrapper.asm
+	$(WINCC) $(WINCFLAGS) $(WINGRAPHCPP) \
+		-o $(BUILD)/win64/screen_capture.o -c $(AMIWIN)/screen_capture.c
+	$(WINCC) -static -r -nostdlib -o $(BUILD)/win64/screen_capture_png.o \
+		$(BUILD)/win64/screen_capture.o -lpng16 -lz
+	rm -f $(LIBS)/win64/tests/gcapture.a
+	$(WINAR) rc $(LIBS)/win64/tests/gcapture.a $(BUILD)/win64/gcapture_wrapper_asm.o \
+		$(BUILD)/win64/gcapture_wrapper.o $(BUILD)/win64/screen_capture_png.o
+	cp $(LIBS)/tests/support/gcapture.pas $(LIBS)/tests/gcapture.pas
+	$(WINTESTINST)
+
+$(LIBS)/win64/tests/gevent.a: $(PASCALP6)/amitk/tests/source/auto_event.c \
+	$(LIBS)/tests/support/gevent.pas \
+	$(LIBS)/tests/support/gevent_wrapper.asm \
+	$(LIBS)/tests/support/gevent_wrapper.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building gevent for win64..."
+	@echo
+	mkdir -p $(BUILD)/win64
+	mkdir -p $(LIBS)/win64/tests
+	$(WINCC) $(WINCFLAGS) $(WINGRAPHCPP) \
+		-o $(BUILD)/win64/gevent_wrapper.o -c $(LIBS)/tests/support/gevent_wrapper.c
+	$(WINCC) $(WINCFLAGS) $(CPPFLAGS64LE) -Wa,--defsym,WINDOWS=1 \
+		-o $(BUILD)/win64/gevent_wrapper_asm.o \
+		-c -x assembler $(LIBS)/tests/support/gevent_wrapper.asm
+	$(WINCC) $(WINCFLAGS) $(WINGRAPHCPP) -I$(AMIWIN) \
+		-o $(BUILD)/win64/auto_eventg.o -c $(PASCALP6)/amitk/tests/source/auto_event.c
+	rm -f $(LIBS)/win64/tests/gevent.a
+	$(WINAR) rc $(LIBS)/win64/tests/gevent.a $(BUILD)/win64/gevent_wrapper_asm.o \
+		$(BUILD)/win64/gevent_wrapper.o $(BUILD)/win64/auto_eventg.o
+	cp $(LIBS)/tests/support/gevent.pas $(LIBS)/tests/gevent.pas
+	$(WINTESTINST)
 endif
 
 #

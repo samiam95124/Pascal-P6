@@ -43,6 +43,24 @@ var sa:         packed array [1..100] of char;
     fgp:        pstring; { absolute path of the bin-resident getpgm helper }
     wkdir:      pstring; { this program's own directory (per-model scratch) }
 
+{ Quote a program path for exec if it contains a space. The exec command is
+  a program name followed by its parameters, so a path with a space would
+  otherwise end at that space. A path without one is passed as is. }
+
+function qtpath(p: pstring): pstring;
+
+var i:  integer;
+    sp: boolean;
+
+begin
+
+   sp := false;
+   for i := 1 to max(p^) do if p^[i] = ' ' then sp := true;
+   if sp then p := cat(cat('"', p), '"');
+   qtpath := p
+
+end;
+
 procedure waittime(t: integer);
 
 var ct: integer;
@@ -93,8 +111,8 @@ begin
      root, remember this program's own directory as a per-model scratch area,
      install a fixed environment (so the environment dump and getusr are
      deterministic), then work inside the controlled fixture directory. }
-   sts := fulnam('bin/services_test1');
-   fgp := fulnam('bin/find_getpgm');
+   sts := qtpath(fulnam('bin/services_test1'));
+   fgp := qtpath(fulnam('bin/find_getpgm'));
    wkdir := getpgm;
    allenv(ep);
    while ep <> nil do begin remenv(ep^.name^); ep := ep^.next end;

@@ -188,12 +188,14 @@ begin
 end;
 
 { get the next word of the command line. Returns it blank padded, with its
-  length, 0 if there are no more. }
+  length, 0 if there are no more. A word with a blank in it (a file name in a
+  path with one) is given in quotes, which group it and are not part of it. }
 
 procedure getword(var w: wrdstr; var l: integer);
 
 var c:    char;
     done: boolean;
+    q:    boolean; { within quotes }
 
 begin
 
@@ -202,13 +204,15 @@ begin
    if not eof(command) then begin
 
       done := false;
+      q := false;
       repeat
 
          if eoln(command) then done := true
          else begin
 
             read(command, c);
-            if c = ' ' then begin
+            if c = '"' then q := not q
+            else if (c = ' ') and not q then begin
 
                if l > 0 then done := true { space after the word ends it }
 

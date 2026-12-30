@@ -150,7 +150,19 @@ begin
             if ii < maxlin then ii := ii+1;
             if (ii < maxlin-1) then begin incbuf[ii] := ';'; ii := ii+1 end
           end;
-          while not (bufcommand in [' ',',']) do begin
+          if bufcommand = '"' then begin
+            { a path in quotes runs to the end quote, and can have spaces }
+            getcommand;
+            while not eolncommand and not eofcommand and
+                  (bufcommand <> '"') do begin
+              if ii = maxlin then begin
+                writeln('*** Include path too long');
+                halt
+              end;
+              incbuf[ii] := bufcommand; getcommand; ii := ii+1
+            end;
+            if bufcommand = '"' then getcommand
+          end else while not (bufcommand in [' ',',']) do begin
             if ii = maxlin then begin
               writeln('*** Include path too long');
               halt
@@ -172,7 +184,18 @@ begin
   for i := 1 to max(name) do name[i] := ' ';
   i := 1;
   while not eolncommand and not eofcommand and (bufcommand = ' ') do getcommand;
-  if (bufcommand <> ' ') and not eolncommand and not eofcommand then
+  if (bufcommand = '"') and not eolncommand and not eofcommand then begin
+    { a name in quotes runs to the end quote, and can have spaces in it }
+    getcommand;
+    while not eolncommand and not eofcommand and (bufcommand <> '"') do begin
+      if i = max(name) then begin
+        writeln('*** Filename too long');
+        halt
+      end;
+      name[i] := bufcommand; getcommand; i := i+1
+    end;
+    if bufcommand = '"' then getcommand
+  end else if (bufcommand <> ' ') and not eolncommand and not eofcommand then
     while not eolncommand and not eofcommand and (bufcommand <> ' ') do begin
     if i = max(name) then begin
       writeln('*** Filename too long');

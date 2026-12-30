@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0configure %*
+bash "%~dp0configure" %*

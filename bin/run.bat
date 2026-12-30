@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0run %*
+bash "%~dp0run" %*

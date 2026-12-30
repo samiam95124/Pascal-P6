@@ -1,2 +1,2 @@
 @echo off
-bash %~dp0pint_wrap %*
+bash "%~dp0pint_wrap" %*
