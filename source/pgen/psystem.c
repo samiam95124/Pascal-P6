@@ -129,6 +129,13 @@ policies, either expressed or implied, of the Pascal-P6 project.
 #include <math.h>
 #include <string.h>
 #include <stdint.h>
+#ifdef CHKDEF
+#ifndef __linux__
+#error CHKDEF, undefined checking, is implemented for Linux hosts only
+#endif
+#include <sys/mman.h>
+#include <sys/resource.h>
+#endif
 
 /*
  * Windows x64 is LLP64: long is 32 bits, unlike every other 64 bit
@@ -169,6 +176,30 @@ extern void psystem_unwind(const char* modnam, int line, int en);
 
 #ifndef DORECYCL
 #define DORECYCL TRUE /* obey heap space recycle requests */
+#endif
+
+/* Undefined checking, CHKDEF. This is a compile time option because it
+   replaces the heap manager: with it the heap is a single region managed here,
+   on the plan of the interpreters, and a bitmap of the defined locations is
+   kept for the globals, the stack and the heap. See doc/undefined.md.
+
+   The parameters are:
+   DEFHEAPSIZE  - The size of the heap region. The region is reserved, and
+                  takes real memory only as it is used.
+   DEFSTACKSIZE - The stack extent covered where the system gives no limit.
+   DOCHKRPT     - The initial state of psystem_dochkrpt: a disposed block is
+                  never used again, so that a pointer used after dispose can
+                  be found. */
+#ifdef CHKDEF
+#ifndef DEFHEAPSIZE
+#define DEFHEAPSIZE (1024UL*1024*1024)
+#endif
+#ifndef DEFSTACKSIZE
+#define DEFSTACKSIZE (8UL*1024*1024)
+#endif
+#ifndef DOCHKRPT
+#define DOCHKRPT FALSE
+#endif
 #endif
 
 /*******************************************************************************
@@ -471,6 +502,23 @@ table is all you should need to adapt to any byte addressable machine.
 
 typedef unsigned char byte;   /* 8-bit byte */
 typedef long boolean;         /* true/false */
+
+/* With undefined checking, mark what a routine here places in a variable of
+   the program as defined, or carry its defined state from another. A routine
+   that returns something through a parameter does this, as do the system
+   calls of the interpreters. Without the checking these are nothing. */
+#ifdef CHKDEF
+void psystem_setdef(unsigned char* a, unsigned long l);
+void psystem_cpydef(unsigned char* d, unsigned char* s, unsigned long l);
+void psystem_chkdef(unsigned char* a, unsigned long l);
+#define DEFSET(a, l) psystem_setdef((unsigned char*)(a), (l))
+#define DEFCPY(d, s, l) psystem_cpydef((unsigned char*)(d), (unsigned char*)(s), (l))
+#define DEFCHK(a, l) psystem_chkdef((unsigned char*)(a), (l))
+#else
+#define DEFSET(a, l)
+#define DEFCPY(d, s, l)
+#define DEFCHK(a, l)
+#endif
 typedef unsigned char pasfil; /* Pascal file */
 typedef long filnum;          /* logical file number */
 typedef char filnam[FILLEN];  /* filename strings */
@@ -2459,6 +2507,728 @@ void psystem_rln(
 
 }
 
+#ifdef CHKDEF
+
+/*******************************************************************************
+
+Undefined checking
+
+A bit is kept for each byte of the three regions a Pascal variable can lie in:
+the globals, the stack and the heap. The bit is set if the byte is defined.
+Linux places the three regions apart, and at a different place each run, so
+each has a bitmap of its own, and an address is placed by comparing it to the
+extent of each.
+
+An address outside of all three regions is not tracked: it reads as defined,
+and marking it does nothing. This is the case for constants, for the space of
+C libraries, and for the stack of any thread but the first.
+
+The bitmaps come from the system directly, since the heap is one of the things
+tracked. Such memory starts as zeros, which is undefined, and is given real
+memory only where it is touched.
+
+The rules for the bits are those of the interpreters (see getdef, putdef and
+chkdef in pint):
+
+1. A store sets the bits.
+2. A load checks them.
+3. A block copy carries the bits of the source to the destination, and checks
+   nothing.
+4. Allocation clears the bits, both stack and heap.
+5. A system or external call sets the bits of what it returns.
+
+*******************************************************************************/
+
+#define HEAPBAL 16   /* alignment of heap blocks */
+#define HEAPSML 1024 /* longest block, with header, kept on a list by size */
+
+/* Tracked region. The entry stubs of psystem_def.asm check and set the bits
+   of a short run themselves, without coming here, and know this layout. */
+typedef struct {
+
+    unsigned char* base; /* first address */
+    unsigned char* top;  /* last address +1 */
+    unsigned char* map;  /* bitmap, a bit for each address */
+    unsigned long  size; /* number of addresses */
+    /* The addresses set undefined since all was last set defined, as offsets
+       from the base, first and last +1. Setting all defined is done after
+       each call to a routine that does not keep the defined state, which can
+       be often, so it goes over what has been set undefined and no more. */
+    unsigned long  dlo;
+    unsigned long  dhi;
+
+} defreg;
+
+/** The tracked regions */
+defreg psystem_defreg[3];
+#define defstk psystem_defreg[0] /* stack */
+#define defglb psystem_defreg[1] /* globals */
+#define defhep psystem_defreg[2] /* heap */
+static boolean definited = FALSE; /* regions are set up */
+
+static unsigned char* heapbt; /* bottom of heap blocks */
+static unsigned char* heapnp; /* top of heap blocks */
+/* Lowest block that can be free, of those found by search. There is no such
+   block below it, so the search of the heap starts there in place of the
+   bottom. */
+static unsigned char* heaplw;
+/* Free blocks by size, for the blocks of up to HEAPSML. Each entry heads a
+   list of the free blocks of one length, and the link is kept in the space of
+   the free block. */
+static unsigned char* heapsfl[HEAPSML/HEAPBAL+1];
+
+/** Disposed blocks are never used again */
+long psystem_dochkrpt = DOCHKRPT;
+
+/* the initialized data and the bss of the program, from the linker */
+extern char __data_start[], _edata[], _end[];
+/* the stack as the program was entered, from glibc */
+extern void* __libc_stack_end __attribute__((weak));
+
+/* Header of the heap block at the given address. The header is a single word
+   holding the length of the block, including the header. The blocks lie end
+   to end, so the heap can be passed over from the bottom by the lengths. The
+   length is in units of the block alignment, which leaves the low bits for
+   the state of a block that is not allocated:
+
+   <0               the block is allocated
+   >0, low bits 0   the block is free, and is found by search
+   >0, HEAPDED set  the block was disposed, and is not to be used again
+   >0, HEAPLST set  the block is free, and is on the list for its size
+
+   The heap is managed on two plans. A Pascal program allocates the same few
+   sizes over and again, the sizes of its record types, so a free block of up
+   to HEAPSML is kept on a list of the free blocks of exactly its size, and
+   allocating and disposing are each a few operations with no search. Such
+   blocks are not split or joined. A longer block is rare: for those the heap
+   is searched from the lowest for the first free block that will hold it, and
+   they are split and joined, as the interpreters do for every block. */
+#define HEAPHDR(p) (*(long*)(p))
+#define HEAPDED 1 /* disposed, not to be used again */
+#define HEAPLST 2 /* free, on the list for its size */
+/* length from header */
+#define HEAPLEN(l) ((unsigned long)(labs(l) & ~(long)(HEAPBAL-1)))
+/* header is a free block found by search */
+#define HEAPFRE(l) ((l) > 0 && !((l) & (HEAPBAL-1)))
+/* link of a free block on a list */
+#define HEAPLNK(p) (*(unsigned char**)((p)+ADRSIZE))
+
+/* get zeroed space from the system that is not taken until used */
+static unsigned char* defspc(unsigned long l)
+
+{
+
+    void* p;
+
+    p = mmap(NULL, l, PROT_READ|PROT_WRITE,
+             MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE, -1, 0);
+    if (p == MAP_FAILED) errore(modnam, __LINE__, SPACEALLOCATEFAIL);
+
+    return ((unsigned char*)p);
+
+}
+
+/* set up a region with its bitmap */
+static void defrgn(defreg* r, unsigned char* base, unsigned char* top)
+
+{
+
+    r->base = base;
+    r->top = top;
+    r->size = top-base;
+    r->map = defspc(r->size/8+8);
+    r->dlo = r->size; /* nothing set undefined */
+    r->dhi = 0;
+
+}
+
+/* set up the tracked regions */
+static void definit(void)
+
+{
+
+    struct rlimit  rl;
+    unsigned long  ss;
+    unsigned long  top;
+    unsigned char* hp;
+    int            loc;
+
+    definited = TRUE; /* set now, the calls below come back through here */
+
+    /* The globals. The Pascal globals lie in the bss, and start undefined. The
+       initialized data is constants and the globals of C, and is defined. */
+    defrgn(&defglb, (unsigned char*)__data_start, (unsigned char*)_end);
+
+    /* The stack. It grows down from its top to the limit the system sets. */
+    if (&__libc_stack_end && __libc_stack_end)
+        top = (unsigned long)__libc_stack_end;
+    else top = (unsigned long)&loc; /* no better is known, use where we are */
+    top = (top+4095) & ~4095UL; /* round up to a page */
+    ss = DEFSTACKSIZE;
+    if (!getrlimit(RLIMIT_STACK, &rl) && rl.rlim_cur != RLIM_INFINITY &&
+        rl.rlim_cur <= 1024UL*1024*1024) ss = rl.rlim_cur;
+    defrgn(&defstk, (unsigned char*)(top-ss), (unsigned char*)top);
+
+    /* The heap. The blocks start a header short of the block alignment, so
+       that the space of each block lies on the alignment. */
+    hp = defspc(DEFHEAPSIZE);
+    defrgn(&defhep, hp, hp+DEFHEAPSIZE);
+    heapbt = hp+HEAPBAL-ADRSIZE;
+    heapnp = heapbt;
+    heaplw = heapbt;
+
+    /* the initialized data is defined, and the rest of the globals count as
+       set undefined */
+    memset(defglb.map, 0xff, ((unsigned char*)_edata-defglb.base)/8);
+    defglb.dlo = 0;
+    defglb.dhi = defglb.size;
+
+}
+
+/* find the region of an address, or NULL if it is not tracked. The stack is
+   tried first as the most likely. */
+static defreg* deffnd(unsigned char* a)
+
+{
+
+    if (!definited) definit();
+    if (a >= defstk.base && a < defstk.top) return (&defstk);
+    if (a >= defglb.base && a < defglb.top) return (&defglb);
+    if (a >= defhep.base && a < defhep.top) return (&defhep);
+
+    return (NULL);
+
+}
+
+/* set a run of addresses defined or undefined */
+static void defset(unsigned char* a, unsigned long l, boolean v)
+
+{
+
+    defreg*       r;
+    unsigned long b, e;
+
+    r = deffnd(a);
+    if (!r || !l) return; /* not tracked, or nothing to do */
+    if (l > (unsigned long)(r->top-a)) l = r->top-a; /* keep in the region */
+    b = a-r->base;
+    e = b+l;
+    if (!v) { /* note what is set undefined */
+
+        if (b < r->dlo) r->dlo = b;
+        if (e > r->dhi) r->dhi = e;
+
+    }
+    while (b < e && (b & 7)) { /* bits up to a whole byte */
+
+        if (v) r->map[b/8] |= 1 << (b & 7);
+        else r->map[b/8] &= ~(1 << (b & 7));
+        b++;
+
+    }
+    if (e-b >= 8) { /* whole bytes */
+
+        memset(r->map+b/8, v ? 0xff : 0, (e-b)/8);
+        b += (e-b) & ~7UL;
+
+    }
+    while (b < e) { /* bits remaining */
+
+        if (v) r->map[b/8] |= 1 << (b & 7);
+        else r->map[b/8] &= ~(1 << (b & 7));
+        b++;
+
+    }
+
+}
+
+/* find if a run of addresses is all defined */
+static boolean defget(unsigned char* a, unsigned long l)
+
+{
+
+    defreg*       r;
+    unsigned long b, e;
+
+    r = deffnd(a);
+    if (!r || !l) return (TRUE); /* not tracked, or nothing to check */
+    if (l > (unsigned long)(r->top-a)) l = r->top-a; /* keep in the region */
+    b = a-r->base;
+    e = b+l;
+    while (b < e) {
+
+        if (!(b & 7) && e-b >= 8) { /* whole byte */
+
+            if (r->map[b/8] != 0xff) return (FALSE);
+            b += 8;
+
+        } else {
+
+            if (!(r->map[b/8] & (1 << (b & 7)))) return (FALSE);
+            b++;
+
+        }
+
+    }
+
+    return (TRUE);
+
+}
+
+/* join a free block with the free blocks that follow it. Blocks are joined
+   only as they are met, here, since a block has no link to the one below it:
+   a dispose joins what follows the block, and the search joins the rest as it
+   passes. Returns the resulting length, or 0 if the block reached the top of
+   the heap and was given back to the unused space. */
+static long heapjoin(unsigned char* b)
+
+{
+
+    long           l, l1;
+    unsigned char* b1;
+
+    l = HEAPHDR(b);
+    b1 = b+l; /* index next block */
+    while (b1 < heapnp && HEAPFRE(HEAPHDR(b1))) { /* next is free */
+
+        l1 = HEAPHDR(b1);
+        l += l1; /* combine the blocks */
+        b1 += l1;
+
+    }
+    if (b1 >= heapnp) { /* against the end, release it */
+
+        heapnp = b;
+        if (heaplw > heapnp) heaplw = heapnp; /* keep within the blocks */
+
+        return (0);
+
+    }
+    HEAPHDR(b) = l;
+
+    return (l);
+
+}
+
+/* find the first free block that will hold a block of the given length, and
+   allocate that. The length includes the header. Returns the space of the
+   block, or NULL if there is no such block. */
+static unsigned char* heapfnd(unsigned long tl)
+
+{
+
+    unsigned char* b;
+    long           l;
+
+    b = heaplw; /* set to lowest free block */
+    while (b < heapnp) { /* search blocks in heap */
+
+        l = HEAPHDR(b); /* get length */
+        if (HEAPLEN(l) < HEAPBAL || HEAPLEN(l) > (unsigned long)(heapnp-b))
+            errore(modnam, __LINE__, HEAPFORMATINVALID);
+        if (HEAPFRE(l)) {
+
+            l = heapjoin(b); /* join with the free blocks following */
+            if (!l) return (NULL); /* went to unused space, allocate there */
+
+        }
+        if (HEAPFRE(l) && (unsigned long)l >= tl) { /* found */
+
+            if ((unsigned long)l >= tl+HEAPBAL) {
+
+                /* there is room for another block, break that off */
+                HEAPHDR(b) = -(long)tl;
+                HEAPHDR(b+tl) = l-tl;
+
+            } else HEAPHDR(b) = -l; /* allocate block */
+            /* if that was the lowest free block, the next is the lowest that
+               can be */
+            if (b == heaplw) heaplw = b+HEAPLEN(HEAPHDR(b));
+
+            return (b+ADRSIZE);
+
+        }
+        b += HEAPLEN(l); /* go next block */
+
+    }
+
+    return (NULL);
+
+}
+
+/* allocate space in heap. The space is cleared, and is undefined. */
+static unsigned char* heapnew(unsigned long len)
+
+{
+
+    unsigned long  tl;
+    unsigned char* p;
+    unsigned char* b;
+
+    if (!definited) definit();
+    /* find the length with header, in units of the block alignment */
+    tl = (len+ADRSIZE+HEAPBAL-1) & ~(unsigned long)(HEAPBAL-1);
+    if (tl < len) errore(modnam, __LINE__, SPACEALLOCATEFAIL); /* overflow */
+    p = NULL;
+    if (tl <= HEAPSML) { /* take from the list for the size */
+
+        b = heapsfl[tl/HEAPBAL];
+        if (b) {
+
+            /* The link lies in free space, where a store through a pointer to
+               a disposed block can reach it. Check it is a block of the list
+               before it is used. */
+            if (b < heapbt || b >= heapnp || ((b-heapbt) & (HEAPBAL-1)) ||
+                HEAPHDR(b) != (long)(tl | HEAPLST))
+                errore(modnam, __LINE__, HEAPFORMATINVALID);
+            heapsfl[tl/HEAPBAL] = HEAPLNK(b); /* remove from list */
+            HEAPHDR(b) = -(long)tl; /* allocate block */
+            p = b+ADRSIZE;
+
+        }
+
+    } else p = heapfnd(tl); /* try finding an existing free block */
+    if (!p) { /* allocate from heap top */
+
+        if (tl > (unsigned long)(defhep.top-heapnp))
+            errore(modnam, __LINE__, SPACEALLOCATEFAIL);
+        HEAPHDR(heapnp) = -(long)tl; /* allocate block */
+        p = heapnp+ADRSIZE; /* index start of block */
+        /* if no block was free, none is still */
+        if (heaplw == heapnp) heaplw += tl;
+        heapnp += tl; /* find new heap top */
+
+    }
+    /* clear block and set undefined */
+    memset(p, 0, tl-ADRSIZE);
+    defset(p, tl-ADRSIZE, FALSE);
+
+    return (p);
+
+}
+
+/* dispose of space in heap */
+static void heapdsp(unsigned char* p)
+
+{
+
+    unsigned char* b;
+    long           l;
+
+    if (!definited) definit();
+    if (p < heapbt+ADRSIZE || p >= heapnp)
+        errore(modnam, __LINE__, BADPOINTERVALUE);
+    b = p-ADRSIZE; /* index header */
+    l = HEAPHDR(b);
+    if (l >= 0) errore(modnam, __LINE__, BLOCKALREADYFREED);
+    defset(p, HEAPLEN(l)-ADRSIZE, FALSE); /* the space is now undefined */
+    /* if disposed blocks are kept, mark it as never to be used again */
+    if (psystem_dochkrpt) HEAPHDR(b) = -l | HEAPDED;
+    else if (DORECYCL && -l <= HEAPSML) { /* place on the list for the size */
+
+        HEAPHDR(b) = -l | HEAPLST; /* set block free */
+        HEAPLNK(b) = heapsfl[-l/HEAPBAL]; /* insert to list */
+        heapsfl[-l/HEAPBAL] = b;
+
+    } else if (DORECYCL) { /* obey recycling requests */
+
+        HEAPHDR(b) = -l; /* set block free */
+        if (b < heaplw) heaplw = b; /* set new lowest free block */
+        heapjoin(b); /* join with the free blocks following */
+
+    }
+
+}
+
+/** ****************************************************************************
+
+Check locations defined
+
+Checks that each of a run of locations is defined, and gives an error if not.
+
+*******************************************************************************/
+
+void psystem_chkdef(
+    /** First address */       unsigned char* a,
+    /** Number of addresses */ unsigned long  l
+)
+
+{
+
+    if (!defget(a, l)) errore(modnam, __LINE__, UNDEFINEDLOCATIONACCESS);
+
+}
+
+/** ****************************************************************************
+
+Check locations defined, with place
+
+Checks that each of a run of locations is defined, and gives an error if not,
+at the module and line given.
+
+*******************************************************************************/
+
+void psystem_chkdefl(
+    /** First address */       unsigned char* a,
+    /** Number of addresses */ unsigned long  l,
+    /** Module name */         const char*    mn,
+    /** Line number */         long           line
+)
+
+{
+
+    defreg*        r;
+    unsigned long  b;
+    unsigned short w, m;
+
+    if (l <= 8) { /* a short run, which is nearly all of them */
+
+        r = deffnd(a);
+        if (!r) return; /* not tracked */
+        b = a-r->base;
+        memcpy(&w, r->map+b/8, sizeof(w)); /* get the word the bits lie in */
+        m = ((1u << l)-1) << (b & 7);
+        if ((w & m) == m) return; /* all defined */
+
+    }
+    if (!defget(a, l)) errore(mn, (int)line, UNDEFINEDLOCATIONACCESS);
+
+}
+
+/** ****************************************************************************
+
+Find locations defined
+
+Returns true if each of a run of locations is defined. For code that reports
+the error itself.
+
+*******************************************************************************/
+
+long psystem_getdef(
+    /** First address */       unsigned char* a,
+    /** Number of addresses */ unsigned long  l
+)
+
+{
+
+    return (defget(a, l));
+
+}
+
+/** ****************************************************************************
+
+Set locations defined
+
+Marks a run of locations as defined. This is done for a store, and for what a
+system or external call returns.
+
+*******************************************************************************/
+
+void psystem_setdef(
+    /** First address */       unsigned char* a,
+    /** Number of addresses */ unsigned long  l
+)
+
+{
+
+    defreg*        r;
+    unsigned long  b;
+    unsigned short w;
+
+    if (l <= 8) { /* a short run, which is nearly all of them */
+
+        r = deffnd(a);
+        if (!r) return; /* not tracked */
+        b = a-r->base;
+        memcpy(&w, r->map+b/8, sizeof(w)); /* get the word the bits lie in */
+        w |= ((1u << l)-1) << (b & 7);
+        memcpy(r->map+b/8, &w, sizeof(w));
+
+    } else defset(a, l, TRUE);
+
+}
+
+/** ****************************************************************************
+
+Set locations undefined
+
+Marks a run of locations as undefined. This is done as stack space is
+allocated, since it was used by earlier calls.
+
+*******************************************************************************/
+
+void psystem_clrdef(
+    /** First address */       unsigned char* a,
+    /** Number of addresses */ unsigned long  l
+)
+
+{
+
+    defset(a, l, FALSE);
+
+}
+
+/** ****************************************************************************
+
+Copy defined state of locations
+
+Carries the defined state of a run of locations to another, for a block copy.
+Nothing is checked: a block that is defined in part is copied as it is. The
+runs can overlap.
+
+*******************************************************************************/
+
+void psystem_cpydef(
+    /** Destination address */ unsigned char* d,
+    /** Source address */      unsigned char* s,
+    /** Number of addresses */ unsigned long  l
+)
+
+{
+
+    defreg*       dr;
+    defreg*       sr;
+    unsigned long db, sb;
+    unsigned long i, j;
+    boolean       v;
+
+    dr = deffnd(d);
+    if (!dr || !l) return; /* destination not tracked, or nothing to do */
+    if (l > (unsigned long)(dr->top-d)) l = dr->top-d; /* keep in the region */
+    sr = deffnd(s);
+    /* a source that is not tracked is defined, as is what lies past the end
+       of its region */
+    if (!sr) { defset(d, l, TRUE); return; }
+    if (l > (unsigned long)(sr->top-s)) {
+
+        defset(d+(sr->top-s), l-(sr->top-s), TRUE);
+        l = sr->top-s;
+
+    }
+    db = d-dr->base;
+    sb = s-sr->base;
+    for (i = 0; i < l; i++) {
+
+        /* go from the top down where the destination lies above the source,
+           so that an overlap is copied before it is overwritten */
+        j = d > s ? l-1-i : i;
+        v = !!(sr->map[(sb+j)/8] & (1 << ((sb+j) & 7)));
+        if (v) dr->map[(db+j)/8] |= 1 << ((db+j) & 7);
+        else dr->map[(db+j)/8] &= ~(1 << ((db+j) & 7));
+
+    }
+
+}
+
+/** ****************************************************************************
+
+Set all defined
+
+Marks everything that exists as defined: the globals, the heap as far as it is
+used, and the stack from here up. This is done on return from a routine that
+does not keep the defined state: a C routine, or a Pascal module that was not
+compiled for undefined checking. Such a routine stores without marking what it
+stores, and what it was given to store to is not known, so all that it could
+have reached is taken as defined. What is allocated after, on the stack or the
+heap, starts undefined again.
+
+*******************************************************************************/
+
+void psystem_extdef(void)
+
+{
+
+    unsigned char loc;
+    unsigned long sp;
+    defreg*       r;
+    int           i;
+
+    if (!definited) definit();
+    /* what lies below here on the stack is no longer in use */
+    sp = 0;
+    if (&loc >= defstk.base && &loc < defstk.top) sp = &loc-defstk.base;
+    if (defstk.dlo < sp) defstk.dlo = sp;
+    for (i = 0; i < 3; i++) {
+
+        r = &psystem_defreg[i];
+        if (r->dlo < r->dhi) {
+
+            /* set defined what was set undefined, and note none is */
+            memset(r->map+r->dlo/8, 0xff, (r->dhi-1)/8-r->dlo/8+1);
+            r->dlo = r->size;
+            r->dhi = 0;
+
+        }
+
+    }
+
+}
+
+/** ****************************************************************************
+
+Set all defined after a call out of a module
+
+The parameter is the marker of the module called, which is null if it does not
+keep the defined state. If so, all is taken as defined.
+
+*******************************************************************************/
+
+void psystem_extdefm(void* m)
+
+{
+
+    if (!m) psystem_extdef();
+
+}
+
+/** ****************************************************************************
+
+Check pointer used after dispose
+
+Gives an error if the pointer is to a heap block that was disposed. A disposed
+block can be allocated again, which makes the pointer to it good again, unless
+psystem_dochkrpt is set.
+
+*******************************************************************************/
+
+void psystem_chkrpt(
+    /** Pointer to check */ unsigned char* p
+)
+
+{
+
+    if (!definited) definit();
+    if (p >= heapbt+ADRSIZE && p < defhep.top)
+        if (p >= heapnp || HEAPHDR(p-ADRSIZE) > 0)
+            errore(modnam, __LINE__, POINTERUSEDAFTERDISPOSE);
+
+}
+
+/** ****************************************************************************
+
+Check pointer used after dispose, with place
+
+As psystem_chkrpt, but gives the error at the module and line given.
+
+*******************************************************************************/
+
+void psystem_chkrptl(
+    /** Pointer to check */ unsigned char* p,
+    /** Module name */      const char*    mn,
+    /** Line number */      long           line
+)
+
+{
+
+    if (!definited) definit();
+    if (p >= heapbt+ADRSIZE && p < defhep.top)
+        if (p >= heapnp || HEAPHDR(p-ADRSIZE) > 0)
+            errore(mn, (int)line, POINTERUSEDAFTERDISPOSE);
+
+}
+
+#endif
+
 /** ****************************************************************************
 
 Allocate space
@@ -2475,8 +3245,13 @@ void psystem_new(
 
 {
 
+#ifdef CHKDEF
+    *p = heapnew(l); /* allocate */
+#else
     *p = calloc(l, 1); /* allocate */
     if (!*p) errore(modnam, __LINE__, SPACEALLOCATEFAIL);
+#endif
+    DEFSET(p, ADRSIZE); /* the pointer is defined */
 
 }
 
@@ -2523,12 +3298,14 @@ void psystem_nwl(
     unsigned long* ulp;
     long i;
 
-    p2 = calloc(l+(tc+1)*sizeof(unsigned long), 1); /* get whole allocation */
+    /* get whole allocation */
+    psystem_new(&p2, l+(tc+1)*sizeof(unsigned long));
     lp = (long*)p2;
     for (i = 0; i < tc; i++) *lp++ = *tl++; /* place tags */
     ulp = (unsigned long*)lp;
     *ulp++ = tc+ADRSIZE+1; /* place tag count */
     *p = (unsigned char*)ulp; /* place record base */
+    DEFSET(p, ADRSIZE); /* the pointer is defined */
 
 }
 
@@ -3066,6 +3843,7 @@ void psystem_rdi(
 
     w = LONG_MAX;
     readifp(f, i, &w, FALSE, 10);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3088,6 +3866,7 @@ void psystem_rdih(
 
     w = LONG_MAX;
     readifp(f, i, &w, FALSE, 16);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3110,6 +3889,7 @@ void psystem_rdio(
 
     w = LONG_MAX;
     readifp(f, i, &w, FALSE, 8);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3132,6 +3912,7 @@ void psystem_rdib(
 
     w = LONG_MAX;
     readifp(f, i, &w, FALSE, 2);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3155,6 +3936,7 @@ void psystem_rdx(
     psystem_rdi(f, &i);
     if (i < 0 || i > 255) errore(modnam, __LINE__, VALUEOUTOFRANGE);
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3178,6 +3960,7 @@ void psystem_rdxh(
     psystem_rdih(f, &i);
     if (i < 0 || i > 255) errore(modnam, __LINE__, VALUEOUTOFRANGE);
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3201,6 +3984,7 @@ void psystem_rdxo(
     psystem_rdio(f, &i);
     if (i < 0 || i > 255) errore(modnam, __LINE__, VALUEOUTOFRANGE);
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3224,6 +4008,7 @@ void psystem_rdxb(
     psystem_rdib(f, &i);
     if (i < 0 || i > 255) errore(modnam, __LINE__, VALUEOUTOFRANGE);
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3246,6 +4031,7 @@ void psystem_rdif(
 {
 
     readifp(f, i, &w, TRUE, 10);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3268,6 +4054,7 @@ void psystem_rifh(
 {
 
     readifp(f, i, &w, TRUE, 16);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3290,6 +4077,7 @@ void psystem_rifo(
 {
 
     readifp(f, i, &w, TRUE, 8);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3312,6 +4100,7 @@ void psystem_rifb(
 {
 
     readifp(f, i, &w, TRUE, 2);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3338,6 +4127,7 @@ void psystem_rdxf(
     psystem_rdif(f, &i, w);
     if (i < 0 || i > 255) errore(modnam, __LINE__, VALUEOUTOFRANGE);
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3364,6 +4154,7 @@ void psystem_rxfh(
     psystem_rifh(f, &i, w);
     if (i < 0 || i > 255) errore(modnam, __LINE__, VALUEOUTOFRANGE);
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3390,6 +4181,7 @@ void psystem_rxfo(
     psystem_rifo(f, &i, w);
     if (i < 0 || i > 255) errore(modnam, __LINE__, VALUEOUTOFRANGE);
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3416,6 +4208,7 @@ void psystem_rxfb(
     psystem_rifb(f, &i, w);
     if (i < 0 || i > 255) errore(modnam, __LINE__, VALUEOUTOFRANGE);
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3443,6 +4236,7 @@ void psystem_rib(
     w = LONG_MAX;
     readifp(f, i, &w, FALSE, 10);
     if (*i < mn || *i > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3471,6 +4265,7 @@ void psystem_ribh(
     w = LONG_MAX;
     readifp(f, i, &w, FALSE, 16);
     if (*i < mn || *i > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3499,6 +4294,7 @@ void psystem_ribo(
     w = LONG_MAX;
     readifp(f, i, &w, FALSE, 8);
     if (*i < mn || *i > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3527,6 +4323,7 @@ void psystem_ribb(
     w = LONG_MAX;
     readifp(f, i, &w, FALSE, 2);
     if (*i < mn || *i > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3554,6 +4351,7 @@ void psystem_rxb(
     psystem_rib(f, &i, mn, mx);
     /* note: value should be in byte range */
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3581,6 +4379,7 @@ void psystem_rxbh(
     psystem_ribh(f, &i, mn, mx);
     /* note: value should be in byte range */
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3608,6 +4407,7 @@ void psystem_rxbo(
     psystem_ribo(f, &i, mn, mx);
     /* note: value should be in byte range */
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3635,6 +4435,7 @@ void psystem_rxbb(
     psystem_ribb(f, &i, mn, mx);
     /* note: value should be in byte range */
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3662,6 +4463,7 @@ void psystem_ribf(
 
     readifp(f, i, &w, TRUE, 10); 
     if (*i < mn || *i > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3689,6 +4491,7 @@ void psystem_rbfh(
 
     readifp(f, i, &w, TRUE, 16); 
     if (*i < mn || *i > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3716,6 +4519,7 @@ void psystem_rbfo(
 
     readifp(f, i, &w, TRUE, 8); 
     if (*i < mn || *i > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3743,6 +4547,7 @@ void psystem_rbfb(
 
     readifp(f, i, &w, TRUE, 2); 
     if (*i < mn || *i > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -3773,6 +4578,7 @@ void psystem_rxbf(
     psystem_ribf(f, &i, w, mn, mx);
     /* note: value should be in byte range */
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3803,6 +4609,7 @@ void psystem_rbxh(
     psystem_rbfh(f, &i, w, mn, mx);
     /* note: value should be in byte range */
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3833,6 +4640,7 @@ void psystem_rbxo(
     psystem_rbfo(f, &i, w, mn, mx);
     /* note: value should be in byte range */
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3863,6 +4671,7 @@ void psystem_rbxb(
     psystem_rbfb(f, &i, w, mn, mx);
     /* note: value should be in byte range */
     *b = i;
+    DEFSET(b, 1); /* what was read is defined */
 
 }
 
@@ -3888,6 +4697,7 @@ void psystem_rdr(
     fn = *f; /* get logical file no. */
 
     readr(fn, r, LONG_MAX, FALSE); /* read real */
+    DEFSET(r, REALSIZE); /* what was read is defined */
 
 }
 
@@ -3915,6 +4725,7 @@ void psystem_rdrf(
     fn = *f; /* get logical file no. */
 
     readr(fn, r, w, TRUE); /* read real */
+    DEFSET(r, REALSIZE); /* what was read is defined */
 
 }
 
@@ -3939,6 +4750,7 @@ void psystem_rdc(
     fn = *f; /* get logical file no. */
 
     readc(fn, c, LONG_MAX, FALSE);
+    DEFSET(c, 1); /* what was read is defined */
 
 }
 
@@ -3966,6 +4778,7 @@ void psystem_rdcf(
     fn = *f; /* get logical file no. */
 
     readc(fn, c, w, TRUE);
+    DEFSET(c, 1); /* what was read is defined */
 
 }
 
@@ -3994,6 +4807,7 @@ void psystem_rcb(
 
     readc(fn, (char*)c, LONG_MAX, FALSE);
     if (*c < mn || *c > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(c, 1); /* what was read is defined */
 
 }
 
@@ -4025,6 +4839,7 @@ void psystem_rcbf(
 
     readc(fn, (char*)c, w, TRUE);
     if (*c < mn || *c > mx) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+    DEFSET(c, 1); /* what was read is defined */
 
 }
 
@@ -4365,7 +5180,11 @@ void psystem_dsp(
     if (varlap(p, p+s-1)) 
         errore(modnam, __LINE__, DISPOSEOFVARREFERENCEDBLOCK);
     if (withsch(p)) errore(modnam, __LINE__, DISPOSEOFWITHREFERENCEDBLOCK);
+#ifdef CHKDEF
+    heapdsp(p);
+#else
     free(p);
+#endif
 
 }
 
@@ -4414,6 +5233,7 @@ void psystem_dsl(
     unsigned long* ulp;
     long *         lp;
     unsigned char* bp;
+    unsigned long  i;
 
     if (!p) errore(modnam, __LINE__, DISPOSEOFNILPOINTER);
     ulp = (unsigned long*) p; /* point to top */
@@ -4423,19 +5243,19 @@ void psystem_dsl(
     lp = (long*)ulp; /* point to bottom */
     lp -= tc; /* start of tag list */
     bp = (unsigned char*) lp; /* save that */
-    while (tc) { /* compare tags list */
+    for (i = 0; i < tc; i++) { /* compare tags list */
 
         if (*lp != *tl) 
             errore(modnam, __LINE__, NEWDISPOSETAGSMISMATCH);
         lp++; /* next tag */
         tl++;
-        tc--;
 
     }
-    if (varlap(bp, bp+((tc+1)*sizeof(unsigned long))))
-                      errore(modnam, __LINE__, DISPOSEOFVARREFERENCEDBLOCK);
+    /* a with holds the record base, which is not the base of the net block,
+       so that is checked here */
     if (withsch(p)) errore(modnam, __LINE__, DISPOSEOFWITHREFERENCEDBLOCK);
-    free(bp); /* free the net block */
+    /* free the net block, the tag list and the record */
+    psystem_dsp(bp, l+(tc+1)*sizeof(unsigned long));
 
 }
 
@@ -4654,6 +5474,7 @@ void psystem_rbf(
     fp = filtable[fn]; /* get the file pointer */
 
     /* check buffer data exists */
+    DEFSET(p, l); /* what is read is defined */
     if (filbuff[fn]) memcpy(p, f+FILEIDSIZE, l);
     else for (i = 0; i < l; i++) {
 
@@ -4743,6 +5564,7 @@ void psystem_gbf(
     fp = filtable[fn]; /* get file pointer */
     if (varlap(bp, bp+l-1))
         errore(modnam, __LINE__, VARREFERENCEDFILEBUFFERMODIFIED);
+    DEFSET(bp, l); /* what is read is defined */
     if (filbuff[fn]) filbuff[fn] = FALSE; /* if buffer is full, just dump it */
     else /* fill buffer from file */
         for (i = 0; i < l; i++) *bp++ = fgetc(fp);
@@ -4805,6 +5627,7 @@ void psystem_fbv(
     fn = *f; /* get logical file no. */
 
     bp = f+FILEIDSIZE; /* index the file variable */
+    if (fn == INPUTFN || filstate[fn] == fsread) DEFSET(bp, 1);
     if (fn == INPUTFN) *bp = buffn(INPUTFN);
     else {
 
@@ -4842,6 +5665,7 @@ void psystem_fvb(
     bp = f+FILEIDSIZE; /* index the file variable */
     /* load buffer only if in read mode, and buffer is
        empty */
+    if (filstate[fn] == fsread) DEFSET(bp, l); /* what is read is defined */
     if (filstate[fn] == fsread && !filbuff[fn])
         for (i = 0; i < l; i++) *bp++ = fgetc(filtable[fn]);
     filbuff[fn] = TRUE;
@@ -5389,6 +6213,7 @@ void psystem_rds(
     fn = *f; /* get logical file no. */
 
     reads(fn, s, l, LONG_MAX, FALSE);
+    DEFSET(s, l); /* what was read is defined */
 
 }
 
@@ -5420,6 +6245,7 @@ void psystem_rdsf(
     fn = *f; /* get logical file no. */
 
     reads(fn, s, l, w, TRUE);
+    DEFSET(s, l); /* what was read is defined */
 
 }
 
@@ -5449,6 +6275,7 @@ void psystem_rdsp(
     fn = *f; /* get logical file no. */
 
     readsp(fn, s, l);
+    DEFSET(s, l); /* what was read is defined */
 
 }
 
@@ -5478,6 +6305,7 @@ void psystem_rdsc(
     fn = *f; /* get logical file no. */
 
     readsc(fn, s, l);
+    DEFSET(s, l); /* what was read is defined */
 
 }
 
@@ -5575,6 +6403,7 @@ void psystem_rdie(
 
     w = LONG_MAX; 
     readi(COMMANDFN, i, &w, FALSE, 10);
+    DEFSET(i, INTSIZE); /* what was read is defined */
 
 }
 
@@ -5600,6 +6429,7 @@ void psystem_rdre(
 
     w = LONG_MAX; 
     readr(COMMANDFN, r, w, FALSE);
+    DEFSET(r, REALSIZE); /* what was read is defined */
 
 }
 
@@ -5883,8 +6713,9 @@ Check change to tagfield invalidate
 Checks if a new tagfield is different from the old one, and invalidates the
 variant if so.
 
-This is really a placeholder since we don't implement undefined checks, which
-is the whole point of this routine.
+The variant is invalidated only with undefined checking, CHKDEF. As in the
+interpreters, a tagfield that is itself undefined holds no variant to
+invalidate.
 
 *******************************************************************************/
 
@@ -5903,6 +6734,13 @@ void psystem_tagchginv(
        though that is valid ISO 7185 */
     if (ntag < 0 || ntag >= lvt[0]) 
         errore(modnam, __LINE__, VALUEOUTOFRANGE);
+#ifdef CHKDEF
+    /* translate both tags to a logical variant, and if that has changed, the
+       variant is now undefined */
+    if (defget(taddr, 1))
+        if (otag < 0 || otag >= lvt[0] || lvt[ntag+1] != lvt[otag+1])
+            defset(taddr+off, size, FALSE);
+#endif
 
 }
 
@@ -6195,6 +7033,8 @@ void psystem_pack(
 
     if (usi+sp > su) errore(modnam, __LINE__, PACKELEMENTSOUTOFBOUNDS);
     for (i = 0; i <= sp-1; i++) {
+        /* the elements moved must be defined, and are then at the other */
+        if (!i) { DEFCHK(upa+usi, sp); DEFSET(pa, sp); }
         *(pa+i) = *(upa+usi);
         usi++;
     }
@@ -6226,6 +7066,8 @@ void psystem_unpack(
     if (usi+sp > su) 
         errore(modnam, __LINE__, UNPACKELEMENTSOUTOFBOUNDS);
     for (i = 0; i <= sp-1; i++) {
+        /* the elements moved must be defined, and are then at the other */
+        if (!i) { DEFCHK(pa, sp); DEFSET(upa+usi, sp); }
         *(upa+usi) = *(pa+i);
         usi++;
     }
@@ -6264,6 +7106,7 @@ void psystem_vip(
     tp += nl;
     ts = size;
     for (i = 1; i <= nl; i++) { s = *al++; *tp-- = s; ts *= s; }
+    DEFSET((long*)pa+1, nl*INTSIZE); /* the template is defined */
     psystem_new(pa, ts);
 
 }
@@ -6299,6 +7142,7 @@ long psystem_vis(
     tp += nl;
     ts = size;
     for (i = 1; i <= nl; i++) { s = *al++; *tp-- = s; ts *= s; }
+    DEFSET((long*)pa+1, nl*INTSIZE); /* the template is defined */
 
     return ts;
 
@@ -6337,6 +7181,7 @@ void psystem_vin(
     psystem_new(pa, ts+nl*INTSIZE);
     tp = (long*)(*pa)+nl;
     for (i = 1; i <= nl; i++) *--tp = *al++;
+    DEFSET(*pa, nl*INTSIZE); /* the template is defined */
 
 }
 
@@ -6369,6 +7214,7 @@ void psystem_apc(
 
     ts = size;
     for (i = 1; i <= nl; i++) ts *= *tp++;
+    DEFCPY(da, sa, ts); /* the defined state goes with the copy */
     for (i = 0; i <= ts-1; i++) *da++ = *sa++;
 
 }
@@ -6413,6 +7259,10 @@ static void init(int argc, char* argv[])
 #endif
 
     argc--; argv++; /* discard the program parameter */
+
+#ifdef CHKDEF
+    if (!definited) definit(); /* set up undefined checking */
+#endif
 
     /* initialize variables */
     varlst = NULL; /* set no VAR block entries */

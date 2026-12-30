@@ -3885,7 +3885,8 @@ begin
   dorecycl := true;  { obey heap space recycle requests }
   dochkrpt := false;  { check reuse of freed entry (automatically) }
   donorecpar := false; { check reuse, but leave whole block unused }
-  dochkdef := true;  { check undefined accesses }
+  dochkdef := false; { don't check undefined accesses: the check needs
+                       the checking runtime, so it is asked for }
   iso7185 := false;  { iso7185 standard mode }
   dodebug := false;  { no debug }
   dodbgflt := false; { no debug on fault }

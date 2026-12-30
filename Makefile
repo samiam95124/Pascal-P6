@@ -304,8 +304,15 @@ TESTVIEWER=bin/testviewer
 endif
 endif
 
+# psystem with undefined checking is built on a Linux AMD64 host (see its rule)
+ifeq ($(shell uname -s),Linux)
+ifeq ($(shell uname -m),x86_64)
+PSYSTEM_CHK=$(LIBS)/psystem_chk.a
+endif
+endif
+
 all: bin/cmach bin/spew $(TESTVIEWER) \
-	$(LIBS)/psystem.a main $(BUILD)/pgen/amd64/main.o $(LIBS)/llvm/main.o \
+	$(LIBS)/psystem.a $(PSYSTEM_CHK) main $(BUILD)/pgen/amd64/main.o $(LIBS)/llvm/main.o \
 	$(LIBS)/services.a \
 	$(LIBS)/terminal.a $(LIBS)/windowc.a $(LIBS)/graphics.a source/graph/graphics.a \
 	$(LIBS)/gnome_widgets.o $(LIBS)/tests/tcapture.a $(LIBS)/tests/tevent.a \
@@ -360,6 +367,27 @@ $(LIBS)/psystem.a: $(SOURCE)/pgen/psystem.c \
 		$(BUILD)/pgen/psystem_mods.o $(BUILD)/pgen/psystem_goto.o \
 		$(BUILD)/pgen/psystem_exc.o $(BUILD)/pgen/psystem_jmp.o \
 		$(BUILD)/pgen/amd64/psystem_asm.o $(PSYSTEM_STDIO)
+
+#
+# psystem with undefined checking (doc/undefined.md). The check replaces the
+# heap manager, so it is a compile time option of psystem.c, CHKDEF, and the
+# result is a library of its own. The other modules of psystem are the same,
+# and are taken as psystem.a built them. Linux only.
+#
+$(LIBS)/psystem_chk.a: $(LIBS)/psystem.a $(SOURCE)/pgen/amd64/psystem_def.asm
+	@echo
+	@echo "Building psystem with undefined checking..."
+	@echo
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) $(PSYSTEM_BYPASS) -DCHKDEF \
+		-o $(BUILD)/pgen/psystem_chk.o -c $(SOURCE)/pgen/psystem.c
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) -o $(BUILD)/pgen/amd64/psystem_def_asm.o \
+		-c -x assembler $(SOURCE)/pgen/amd64/psystem_def.asm
+	rm -f $(LIBS)/psystem_chk.a
+	ar rc $(LIBS)/psystem_chk.a $(BUILD)/pgen/psystem_chk.o \
+		$(BUILD)/pgen/psystem_mods.o $(BUILD)/pgen/psystem_goto.o \
+		$(BUILD)/pgen/psystem_exc.o $(BUILD)/pgen/psystem_jmp.o \
+		$(BUILD)/pgen/amd64/psystem_asm.o \
+		$(BUILD)/pgen/amd64/psystem_def_asm.o $(PSYSTEM_STDIO)
 endif
 
 #

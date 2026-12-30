@@ -75,7 +75,7 @@ const
    ecValueOutOfRange          = 0;
    ecCaseValueNotFound        = 2;
    ecZeroDivide               = 3;
-   ecNilPointerDereference    = 5;
+   ecDereferenceOfNilPointer  = 91;
    ecIntegerValueOverflow     = 19;
    ecRealArgumentTooLarge     = 68;
    ecBooleanOperatorOfNegative = 69;
@@ -188,6 +188,7 @@ var
    vn: integer;      { SSA value counter }
    labn: integer;    { generated label counter }
    declst: nameptr;  { declared external functions }
+   udmrk: nameptr;   { undefined checking markers of the modules called }
    defsyms: nameptr; { global symbols defined here }
    refrtn: nameptr;  { external routines referenced by address }
    refsyms: nameptr; { global symbols referenced }
@@ -913,7 +914,8 @@ end;
 begin
 
    padbot := -(ptrsize*fnlvl+padsize);
-   keep := bi^.sjmp or (ipjlst <> nil);
+   { for undefined checking each variable must have an address }
+   keep := bi^.sjmp or (ipjlst <> nil) or dochkdef;
    sp := bi^.slots;
    while sp <> nil do begin
 
@@ -1168,6 +1170,11 @@ begin
    inpro := true;
    os('  '); ov(v); os(' = alloca [ '); oi(n); os(' x i8 ], align 16 ; '); os(tag); ol;
    os('  call void @llvm.memset.p0.i64(ptr '); ov(v); os(', i8 0, i64 '); oi(n); os(', i1 false)'); ol;
+   { for undefined checking, a temporary is defined: what fills one is the
+     runtime as often as it is a store }
+   if dochkdef then begin
+      os('  call void @psystem_setdef(ptr '); ov(v); os(', i64 '); oi(n); oc(')'); ol
+   end;
    inpro := false;
    alloca := v
 
@@ -1179,6 +1186,134 @@ procedure oline;
 begin
 
    oi(sline)
+
+end;
+
+{******************************************************************************
+
+Undefined checking
+
+The chkundef option (doc/undefined.md). The runtime keeps a bit for each
+location that says if it is defined, and the code here tells it of each store,
+and asks it of each load, as the interpreters do. The option needs the checking
+runtime, psystem_chk, which pc links for it.
+
+The bits go by address, so a variable must have one: with the option on, each
+slot of a frame stays in the frame (see plcslots).
+
+******************************************************************************}
+
+{ check defined the l locations at the pointer value a }
+procedure udchk(a: integer; l: integer);
+
+begin
+
+   if dochkdef then begin
+      oins; os('call void @psystem_chkdefl(ptr '); ov(a); os(', i64 '); oi(l);
+      os(', ptr @modnam, i64 '); oline; oc(')'); ol
+   end
+
+end;
+
+{ set defined the l locations at the pointer value a }
+procedure udset(a: integer; l: integer);
+
+begin
+
+   if dochkdef then begin
+      oins; os('call void @psystem_setdef(ptr '); ov(a); os(', i64 '); oi(l);
+      oc(')'); ol
+   end
+
+end;
+
+{ set defined the locations at the pointer value a, of the number in the
+  value n }
+procedure udsetv(a: integer; n: integer);
+
+begin
+
+   if dochkdef then begin
+      oins; os('call void @psystem_setdef(ptr '); ov(a); os(', i64 '); ov(n);
+      oc(')'); ol
+   end
+
+end;
+
+{ set undefined the l locations at the pointer value a }
+procedure udclr(a: integer; l: integer);
+
+begin
+
+   if dochkdef then begin
+      oins; os('call void @psystem_clrdef(ptr '); ov(a); os(', i64 '); oi(l);
+      oc(')'); ol
+   end
+
+end;
+
+{ copy the defined state for a copy of n bytes, addresses as i64 values }
+procedure udcpy(d, s: integer; n: integer);
+
+var pd, ps: integer;
+
+begin
+
+   if dochkdef then begin
+      pd := i2p(d); ps := i2p(s);
+      oins; os('call void @psystem_cpydef(ptr '); ov(pd); os(', ptr '); ov(ps);
+      os(', i64 '); oi(n); oc(')'); ol
+   end
+
+end;
+
+{ copy the defined state for a copy with a computed length }
+procedure udcpyv(d, s: integer; n: integer);
+
+var pd, ps: integer;
+
+begin
+
+   if dochkdef then begin
+      pd := i2p(d); ps := i2p(s);
+      oins; os('call void @psystem_cpydef(ptr '); ov(pd); os(', ptr '); ov(ps);
+      os(', i64 '); ov(n); oc(')'); ol
+   end
+
+end;
+
+{ After a call out of the module to the routine fn: if the module called does
+  not keep the defined state, a C routine or a module not compiled for
+  undefined checking, then what it stored is not marked, and all is taken as
+  defined. A module compiled for undefined checking defines a marker symbol,
+  the module name and an ending no name can hold, which is referenced weak
+  here, and so is null if the module called has none. }
+procedure udext(fn: pstring);
+
+var b: packed array [1..400] of char; i, k: integer; own, done: boolean;
+    m: pstring; sfx: packed array [1..10] of char;
+
+begin
+
+   if dochkdef then begin
+      { the module of the routine }
+      k := 0; i := 1; done := false;
+      while not done do begin
+         if (i > max(fn^)) or (k >= 380) then done := true
+         else if (fn^[i] = '.') or (fn^[i] = ' ') then done := true
+         else begin k := k+1; b[k] := fn^[i]; i := i+1 end
+      end;
+      { a routine of this module is checked }
+      own := k = max(modnam^);
+      if own then for i := 1 to k do if b[i] <> modnam^[i] then own := false;
+      if not own and (k > 0) then begin
+         sfx := '.chkundef$';
+         for i := 1 to 10 do b[k+i] := sfx[i];
+         m := extract(b, 1, k+10);
+         if not innames(udmrk, m^) then addname(udmrk, m^);
+         oins; os('call void @psystem_extdefm(ptr @"'); os(m^); os('")'); ol
+      end
+   end
 
 end;
 
@@ -1381,6 +1516,14 @@ begin
       writeln(prr, '  store i8 %pt', k:1, ', ptr %lv', -off:1)
    end else begin
       write(prr, '  store '); oty; opar; writeln(prr, ', ptr %lv', -off:1)
+   end;
+   { for undefined checking, a parameter is defined: the caller found it so }
+   if dochkdef then begin
+      write(prr, '  call void @psystem_setdef(ptr ');
+      if kd = ' ' then begin
+         write(prr, '%ps', k:1); if sfx <> ' ' then write(prr, sfx)
+      end else write(prr, '%lv', -off:1);
+      writeln(prr, ', ', iw, ' ', intsize:1, ')')
    end
 
 end;
@@ -1398,6 +1541,13 @@ begin
       { the frame is cleared, as the AMD64 generator clears the locals: file
         variables, among others, rely on it }
       writeln(prr, '  call void @llvm.memset.p0.', iw, '(ptr %frame, i8 0, ', iw, ' ', neg+pos:1, ', i1 false)');
+      if dochkdef then begin
+         { the frame is undefined: its space was used by earlier calls }
+         writeln(prr, '  call void @psystem_clrdef(ptr %frame, ', iw, ' ', neg+pos:1, ')');
+         { tell the runtime to keep disposed blocks, as the program starts }
+         if (dochkrpt or donorecpar) and (fnlvl = 1) then
+            writeln(prr, '  store ', iw, ' 1, ptr @psystem_dochkrpt')
+      end;
       writeln(prr, '  %fb = getelementptr i8, ptr %frame, ', iw, ' ', neg:1);
       { the slots: an alloca each, cleared as the frame is, or the address
         of the frame bytes }
@@ -2046,7 +2196,10 @@ begin
 
    n := gblsiz; if n < 16 then n := 16;
    writeln(prr);
-   writeln(prr, '@globals_start = internal global [ ', n:1, ' x i8 ] zeroinitializer, align 16')
+   writeln(prr, '@globals_start = internal global [ ', n:1, ' x i8 ] zeroinitializer, align 16');
+   { mark the module as keeping the defined state }
+   if dochkdef then
+      writeln(prr, '@"', modnam^, '.chkundef$" = constant i8 1')
 
 end;
 
@@ -2074,6 +2227,20 @@ begin
    writeln(prr, 'declare ', iw, ' @psystem_curvec()');
    writeln(prr, 'declare void @psystem_llvm_ipj(ptr, ', iw, ')');
    writeln(prr, '@psystem_iso7185 = external global ', iw);
+   if dochkdef then begin
+      writeln(prr, 'declare void @psystem_chkdefl(ptr, ', iw, ', ptr, ', iw, ')');
+      writeln(prr, 'declare void @psystem_setdef(ptr, ', iw, ')');
+      writeln(prr, 'declare void @psystem_clrdef(ptr, ', iw, ')');
+      writeln(prr, 'declare void @psystem_cpydef(ptr, ptr, ', iw, ')');
+      writeln(prr, 'declare void @psystem_chkrptl(ptr, ptr, ', iw, ')');
+      writeln(prr, 'declare void @psystem_extdefm(ptr)');
+      writeln(prr, '@psystem_dochkrpt = external global ', iw);
+      np := udmrk;
+      while np <> nil do begin
+         writeln(prr, '@"', np^.name^, '" = extern_weak global i8');
+         np := np^.next
+      end
+   end;
    np := declst;
    while np <> nil do begin
       if not innames(defsyms, np^.name^) then
@@ -2611,6 +2778,7 @@ override procedure assemble;
       orettyp(ep^.rc, ep^.op = 12);
       os(' @'); oq(nm^); os('(ptr nest '); ov(fr);
       oargs(ep^.pl, false, true); oc(')'); ol;
+      udext(ep^.fn);
       if ep^.op = 246{cuf} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
          oins; ov(ep^.r1a); os(' = ptrtoint ptr '); ov(sfr); os(' to i64'); ol
@@ -2764,13 +2932,25 @@ override procedure assemble;
          case ep^.op of
 
             {lodi,loda}
-            0,105: ep^.r1a := ld('i', slotadr(ep^.p, ep^.q, 'i'));
+            0,105: begin
+               a := slotadr(ep^.p, ep^.q, 'i'); udchk(a, intsize);
+               ep^.r1a := ld('i', a)
+            end;
             {lodx,lodb,lodc}
-            193,108,109: ep^.r1a := ld('b', slotadr(ep^.p, ep^.q, 'b'));
+            193,108,109: begin
+               a := slotadr(ep^.p, ep^.q, 'b'); udchk(a, 1);
+               ep^.r1a := ld('b', a)
+            end;
             {lodr}
-            106: ep^.r1a := ld('r', slotadr(ep^.p, ep^.q, 'r'));
+            106: begin
+               a := slotadr(ep^.p, ep^.q, 'r'); udchk(a, realsize);
+               ep^.r1a := ld('r', a)
+            end;
             {lods}
-            107: ep^.r1a := p2i(slotadr(ep^.p, ep^.q, 's'));
+            107: begin
+               a := slotadr(ep^.p, ep^.q, 's'); udchk(a, setsize);
+               ep^.r1a := p2i(a)
+            end;
             {lda}
             4: ep^.r1a := p2i(slotadr(ep^.p, ep^.q, 'a'));
 
@@ -2830,27 +3010,51 @@ override procedure assemble;
             118: ;
 
             {ldoi,ldoa,ltci}
-            1,65,228: if ep^.fl <> nil then ep^.r1a := ld('i', symadr(ep^.fl^))
-                      else ep^.r1a := ld('i', gbladr(ep^.q));
+            1,65,228: begin
+               if ep^.fl <> nil then a := symadr(ep^.fl^) else a := gbladr(ep^.q);
+               if ep^.op <> 228{ltci} then udchk(a, intsize);
+               ep^.r1a := ld('i', a)
+            end;
             {ldob,ldoc,ldox,ltcb,ltcc,ltcx}
-            68,69,194,231,232,233: if ep^.fl <> nil then ep^.r1a := ld('b', symadr(ep^.fl^))
-                                   else ep^.r1a := ld('b', gbladr(ep^.q));
+            68,69,194,231,232,233: begin
+               if ep^.fl <> nil then a := symadr(ep^.fl^) else a := gbladr(ep^.q);
+               if ep^.op in [68{ldob},69{ldoc},194{ldox}] then udchk(a, 1);
+               ep^.r1a := ld('b', a)
+            end;
             {ldor,ltcr}
-            66,229: if ep^.fl <> nil then ep^.r1a := ld('r', symadr(ep^.fl^))
-                    else ep^.r1a := ld('r', gbladr(ep^.q));
+            66,229: begin
+               if ep^.fl <> nil then a := symadr(ep^.fl^) else a := gbladr(ep^.q);
+               if ep^.op = 66{ldor} then udchk(a, realsize);
+               ep^.r1a := ld('r', a)
+            end;
             {ldos,ltcs}
-            67,230: if ep^.fl <> nil then ep^.r1a := p2i(symadr(ep^.fl^))
-                    else ep^.r1a := p2i(gbladr(ep^.q));
+            67,230: begin
+               if ep^.fl <> nil then a := symadr(ep^.fl^) else a := gbladr(ep^.q);
+               if ep^.op = 67{ldos} then udchk(a, setsize);
+               ep^.r1a := p2i(a)
+            end;
 
             {indi,inda}
-            9,85: ep^.r1a := ld('i', gep(i2p(ep^.l^.r1a), ep^.q));
+            9,85: begin
+               a := gep(i2p(ep^.l^.r1a), ep^.q); udchk(a, intsize);
+               ep^.r1a := ld('i', a)
+            end;
             {indr}
-            86: ep^.r1a := ld('r', gep(i2p(ep^.l^.r1a), ep^.q));
+            86: begin
+               a := gep(i2p(ep^.l^.r1a), ep^.q); udchk(a, realsize);
+               ep^.r1a := ld('r', a)
+            end;
             {indb,indc,indx}
-            88,89,198: ep^.r1a := ld('b', gep(i2p(ep^.l^.r1a), ep^.q));
+            88,89,198: begin
+               a := gep(i2p(ep^.l^.r1a), ep^.q); udchk(a, 1);
+               ep^.r1a := ld('b', a)
+            end;
             {inds}
-            87: if ep^.q <> 0 then ep^.r1a := addai(ep^.l^.r1a, ep^.q)
-                else ep^.r1a := ep^.l^.r1a;
+            87: begin
+               if ep^.q <> 0 then ep^.r1a := addai(ep^.l^.r1a, ep^.q)
+               else ep^.r1a := ep^.l^.r1a;
+               if dochkdef then udchk(i2p(ep^.r1a), setsize)
+            end;
 
             {inci,incb,incc,incx}
             10,93,94,201: if dochkovf then ep^.r1a := chkarithi('sadd', ep^.l^.r1a, ep^.q)
@@ -2965,7 +3169,13 @@ override procedure assemble;
             end;
             {chka}
             95: begin
-               errif(icmpi('eq', ep^.l^.r1a, 0), ecNilPointerDereference);
+               errif(icmpi('eq', ep^.l^.r1a, 0), ecDereferenceOfNilPointer);
+               { with disposed blocks kept, find a pointer to one }
+               if dochkdef and (dochkrpt or donorecpar) then begin
+                  a := i2p(ep^.l^.r1a);
+                  oins; os('call void @psystem_chkrptl(ptr '); ov(a);
+                  os(', ptr @modnam, i64 '); oline; oc(')'); ol
+               end;
                ep^.r1a := ep^.l^.r1a; ep^.r2a := ep^.l^.r2a
             end;
             {chks}
@@ -2977,7 +3187,7 @@ override procedure assemble;
             end;
             {ckla}
             190: begin
-               if ep^.q <> 0 then errif(icmpi('eq', ep^.l^.r1a, 0), ecNilPointerDereference);
+               if ep^.q <> 0 then errif(icmpi('eq', ep^.l^.r1a, 0), ecDereferenceOfNilPointer);
                ep^.r1a := ep^.l^.r1a; ep^.r2a := ep^.l^.r2a
             end;
 
@@ -3324,6 +3534,7 @@ override procedure assemble;
                oins; ov(t); os(' = alloca i8, i64 '); ov(a); os(', align 16'); ol;
                ep^.r1a := p2i(t);
                memcpyv(ep^.r1a, ep^.l^.r1a, a);
+               udcpyv(ep^.r1a, ep^.l^.r1a, a);
                ep^.r2a := ep^.l^.r2a
             end;
 
@@ -3358,8 +3569,11 @@ override procedure assemble;
 
    { copy a set to a frame location }
    procedure setlocal(p, q: integer; s: integer);
+   var a: integer;
    begin
-      memcpy(p2i(slotadr(p, q, 's')), s, setsize)
+      a := slotadr(p, q, 's');
+      memcpy(p2i(a), s, setsize);
+      udset(a, setsize)
    end;
 
    { start an initializer strip region at the pending labels }
@@ -3869,21 +4083,21 @@ begin { assemble }
       {stri,stra}
       2,70: begin parpq;
          popstk(ep); attach(ep); genexp(ep);
-         st('i', ep^.r1a, slotadr(p, q, 'i'));
+         v := slotadr(p, q, 'i'); st('i', ep^.r1a, v); udset(v, intsize);
          deltre(ep)
       end;
 
       {strx,strb,strc}
       195,73,74: begin parpq;
          popstk(ep); attach(ep); genexp(ep);
-         st('b', ep^.r1a, slotadr(p, q, 'b'));
+         v := slotadr(p, q, 'b'); st('b', ep^.r1a, v); udset(v, 1);
          deltre(ep)
       end;
 
       {strr}
       71: begin parpq;
          popstk(ep); attach(ep); genexp(ep);
-         st('r', ep^.r1a, slotadr(p, q, 'r'));
+         v := slotadr(p, q, 'r'); st('r', ep^.r1a, v); udset(v, realsize);
          deltre(ep)
       end;
 
@@ -3899,7 +4113,7 @@ begin { assemble }
          { the vector of the current exception frame }
          v := newv;
          oins; ov(v); os(' = call i64 @psystem_curvec()'); ol;
-         st('i', v, slotadr(p, q, 'i'))
+         v2 := slotadr(p, q, 'i'); st('i', v, v2); udset(v2, intsize)
       end;
 
       {mst}
@@ -3924,6 +4138,7 @@ begin { assemble }
       55: begin parq;
          popstk(ep); popstk(ep2); genexp(ep2); genexp(ep);
          memcpy(ep2^.r1a, ep^.r1a, q);
+         udcpy(ep2^.r1a, ep^.r1a, q);
          deltre(ep); deltre(ep2);
          botstk
       end;
@@ -3943,6 +4158,7 @@ begin { assemble }
          if op in [78, 79, 196] then st('b', ep^.r1a, v)
          else if op = 76 then st('r', ep^.r1a, v)
          else st('i', ep^.r1a, v);
+         if op in [78, 79, 196] then udset(v, 1) else udset(v, intsize);
          deltre(ep)
       end;
 
@@ -3954,6 +4170,7 @@ begin { assemble }
          popstk(ep); attach(ep); genexp(ep);
          if sp <> nil then v := symadr(sp^) else v := gbladr(q);
          memcpy(p2i(v), ep^.r1a, setsize);
+         udset(v, setsize);
          deltre(ep)
       end;
 
@@ -3962,6 +4179,7 @@ begin { assemble }
          popstk(ep2); popstk(ep); genexp(ep); genexp(ep2);
          v := binii('mul', ep^.r2a, q);
          memcpyv(ep^.r1a, ep2^.r1a, v);
+         udcpyv(ep^.r1a, ep2^.r1a, v);
          deltre(ep2); deltre(ep);
          botstk
       end;
@@ -4079,9 +4297,15 @@ begin { assemble }
       128,132,204,130,131: begin parq;
          { the result slot, read as it was stored: a byte for the byte
            types }
-         if op in [204, 130, 131] then
-            v := ld('b', slotadr(fnlvl, -(fnlvl*ptrsize+intpad), 'b'))
-         else v := ld('i', slotadr(fnlvl, -(fnlvl*ptrsize+intpad), 'i'));
+         { for undefined checking, a function that ends without assigning its
+           result is an error }
+         if op in [204, 130, 131] then begin
+            v2 := slotadr(fnlvl, -(fnlvl*ptrsize+intpad), 'b'); udchk(v2, 1);
+            v := ld('b', v2)
+         end else begin
+            v2 := slotadr(fnlvl, -(fnlvl*ptrsize+intpad), 'i'); udchk(v2, intsize);
+            v := ld('i', v2)
+         end;
          oins; os('ret i64 '); ov(v); ol; term;
          fndone := true; fnretk := 1;
          botstk; deltmp
@@ -4089,7 +4313,8 @@ begin { assemble }
 
       {retr}
       129: begin parq;
-         v := ld('r', slotadr(fnlvl, -(fnlvl*ptrsize+intpad), 'r'));
+         v2 := slotadr(fnlvl, -(fnlvl*ptrsize+intpad), 'r'); udchk(v2, realsize);
+         v := ld('r', v2);
          oins; os('ret double '); ov(v); ol; term;
          fndone := true; fnretk := 2;
          botstk; deltmp
@@ -4112,6 +4337,7 @@ begin { assemble }
             81: st('r', ep2^.r1a, v);
             83, 84, 197: st('b', ep2^.r1a, v)
          end;
+         if op in [83, 84, 197] then udset(v, 1) else udset(v, intsize);
          deltre(ep); deltre(ep2)
       end;
 
@@ -4120,6 +4346,7 @@ begin { assemble }
          popstk(ep2); popstk(ep); attach(ep);
          genexp(ep); genexp(ep2);
          memcpy(ep^.r1a, ep2^.r1a, setsize);
+         if dochkdef then udset(i2p(ep^.r1a), setsize);
          deltre(ep); deltre(ep2)
       end;
 
@@ -4128,6 +4355,7 @@ begin { assemble }
          popstk(ep2); popstk(ep); attach(ep);
          genexp(ep); genexp(ep2);
          memcpy(ep^.r1a, ep2^.r1a, q);
+         if dochkdef then udset(i2p(ep^.r1a), q);
          deltre(ep); deltre(ep2)
       end;
 
@@ -4136,7 +4364,12 @@ begin { assemble }
 
       {inv}
       189: begin
-         popstk(ep); deltre(ep);
+         popstk(ep);
+         { for undefined checking, set the location undefined. As in the
+           interpreters, it is the first location that is set, which is
+           enough for any load of it to fail. }
+         if dochkdef then begin genexp(ep); udclr(i2p(ep^.r1a), 1) end;
+         deltre(ep);
          botstk
       end;
 
@@ -4222,7 +4455,8 @@ begin { assemble }
          if ch = 'l' then labelsearch(def, val, sp2, blk) else getadr(q1);
          v := newv;
          oins; ov(v); os(' = add i64 '); osymadr(sp^); os(', 0'); ol;
-         if sp2 <> nil then st('i', v, symadr(sp2^)) else st('i', v, gbladr(q1))
+         if sp2 <> nil then v2 := symadr(sp2^) else v2 := gbladr(q1);
+         st('i', v, v2); udset(v2, ptrsize)
       end;
 
       {cal}
@@ -4311,6 +4545,7 @@ begin { assemble }
          v := i2p(ep^.r1a);
          st('i', ep2^.r1a, v);
          st('i', ep2^.r2a, gep(v, intsize));
+         udset(v, 2*intsize);
          deltre(ep); deltre(ep2)
       end;
 
@@ -4334,6 +4569,7 @@ begin { assemble }
          popstk(ep2); popstk(ep); attach(ep);
          genexp(ep); genexp(ep2);
          memcpy(ep2^.r1a, ep^.r1a, q);
+         if dochkdef then udset(i2p(ep2^.r1a), q);
          deltre(ep); deltre(ep2)
       end;
 
@@ -4353,6 +4589,7 @@ begin (* main *)
    proginit; { perform independent init }
    convreq := true; { require the amd64_sysv deck }
    fnopen := false; fndone := false; blkopen := false;
+   udmrk := nil;
    pendlab := nil; declst := nil; defsyms := nil; refsyms := nil; ipjlst := nil;
    refrtn := nil;
    ipjpend := nil;

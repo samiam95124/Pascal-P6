@@ -2529,7 +2529,10 @@ begin { dolink }
       if not exists(main) then { not found }
          error('Support module "%" not found', main);
       { find psystem }
-      copy(psystem, 'psystem');
+      { undefined checking needs the runtime that keeps track of the defined
+        locations, and has the heap manager for that (doc/undefined.md) }
+      if fchkundef then copy(psystem, 'psystem_chk')
+      else copy(psystem, 'psystem');
       fndfil(psystem, true);
       if not exists(psystem) then { not found }
          writeln('*** pc: Error: support module "%"', psystem);
@@ -2799,6 +2802,47 @@ begin
 
 end;
 
+{ find whether an object was compiled for undefined checking (the chkundef
+  option, doc/undefined.md). Such an object carries the marker symbol of its
+  module, which ends in a sequence no other name holds. Checked and unchecked
+  code is different code from the same source, so an object of the other kind
+  is stale whatever its date. }
+
+function chkobj(view fn: string): boolean;
+
+const mrklen = 10; { length of marker ending }
+
+var f:   file of char; { object file }
+    mrk: packed array [1..mrklen] of char; { marker ending }
+    i:   integer; { number of characters matched }
+    c:   char;    { byte holder }
+    r:   boolean; { result holder }
+
+begin
+
+   r := false; { set not found }
+   mrk := '.chkundef$';
+   if exists(fn) then begin
+
+      assign(f, fn); { open the object }
+      reset(f);
+      i := 0; { none matched }
+      while not eof(f) and not r do begin
+
+         read(f, c);
+         if c = mrk[i+1] then i := i+1 { next matches }
+         else if c = mrk[1] then i := 1 { starts over }
+         else i := 0;
+         if i = mrklen then r := true { found }
+
+      end;
+      close(f)
+
+   end;
+   chkobj := r
+
+end;
+
 { find the calling convention an intermediate was compiled with, from the
   flags on its option line: 0 = none (interpreter/package modes),
   1 = amd64_sysv, 2 = win64, 3 = arm64_sysv, -1 = cannot tell }
@@ -2893,7 +2937,11 @@ begin
          { an LLVM built object and a pgen built one do not interoperate
            (frame layout, call conventions), so the object must come from the
            selected code generator }
-         if llvmobj(fp^.obje^.name) <> fllvm then fp^.rebld := true
+         if llvmobj(fp^.obje^.name) <> fllvm then fp^.rebld := true;
+         { the object must be compiled for undefined checking if that is
+           selected, and not if it is not }
+         if not fp^.rebld then
+            if chkobj(fp^.obje^.name) <> fchkundef then fp^.rebld := true
 
       end;
       if fp^.inte <> nil then begin

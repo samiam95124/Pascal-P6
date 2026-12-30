@@ -248,6 +248,136 @@ begin
   if aln then wrtins(' addq $0,%rsp # remove alignment', adrsize)
 end;
 
+{ Undefined checking, the chkundef option (doc/undefined.md). The runtime
+  keeps a bit for each location that says if it is defined, and the code
+  here tells it of each store, and asks it of each load, as the interpreters
+  do. The option needs the checking runtime, psystem_chk, which pc links
+  for it.
+
+  The calls are made in the middle of an expression, with any register in
+  use. They go to entry stubs that take their parameters on the stack, remove
+  them, and keep every register and the flags (psystem_def.asm), so that a
+  call can be placed anywhere. A call is in three parts: defbeg saves rax,
+  the caller loads the address of the location to rax with a leaq, and
+  defend passes that and the length and makes the call. The kinds of call
+  are: c, check defined, s, set defined, and u, set undefined.
+
+  Not implemented for the windows flavor. }
+function defchk: boolean;
+begin
+  defchk := dochkdef and not windows
+end;
+
+procedure defbeg;
+begin
+  wrtins(' pushq %rax # undefined check: save register')
+end;
+
+procedure defend(k: char; l: integer);
+begin
+  wrtins(' xchgq %rax,(%rsp) # pass address and restore register');
+  wrtins(' pushq $0 # pass length', l);
+  if k = 'c' then begin
+    wrtins(' pushq %rax # save register');
+    wrtins(' leaq modnam(%rip),%rax # index module name');
+    wrtins(' xchgq %rax,(%rsp) # pass that and restore register');
+    wrtins(' pushq $0 # pass line number', sline);
+    wrtins(' call psystem_chkdefs # check defined')
+  end else if k = 's' then wrtins(' call psystem_setdefs # set defined')
+  else wrtins(' call psystem_clrdefs # set undefined')
+end;
+
+{ call for a location in a frame, at offset q of level p from the frame
+  base in r }
+procedure deflcl(k: char; l: integer; q, p: integer; r: reg);
+begin
+  if defchk then begin
+    defbeg; wrtins(' leaq @l(%1),%rax # index location', q, p, r); defend(k, l)
+  end
+end;
+
+{ call for a global location, at offset q or at symbol sp }
+procedure defgbl(k: char; l: integer; q: integer; sp: pstring);
+begin
+  if defchk then begin
+    defbeg;
+    if sp <> nil then wrtins(' leaq @s(%rip),%rax # index location', sp^)
+    else wrtins(' leaq @g(%rip),%rax # index location', q);
+    defend(k, l)
+  end
+end;
+
+{ call for a location at offset q from the address in r }
+procedure defadr(k: char; l: integer; q: integer; r: reg);
+begin
+  if defchk then begin
+    defbeg; wrtins(' leaq ^0(%1),%rax # index location', q, r); defend(k, l)
+  end
+end;
+
+{ set defined a run of locations at the address in ra, of the length in rl }
+procedure defrun(ra, rl: reg);
+begin
+  if defchk then begin
+    wrtins(' pushq %1 # undefined check: pass address', ra);
+    wrtins(' pushq %1 # pass length', rl);
+    wrtins(' call psystem_setdefs # set defined')
+  end
+end;
+
+{ copy the defined state for a block copy from rsi to rdi of length l, or of
+  the length in rcx if l is 0 }
+procedure defcpy(l: integer);
+begin
+  if defchk then begin
+    wrtins(' pushq %rdi # undefined check: pass destination');
+    wrtins(' pushq %rsi # pass source');
+    if l <> 0 then wrtins(' pushq $0 # pass length', l)
+    else wrtins(' pushq %rcx # pass length');
+    wrtins(' call psystem_cpydefs # copy defined state')
+  end
+end;
+
+{ Write the marker symbol of a module for undefined checking, from the name
+  of a routine in it. A module compiled for undefined checking defines the
+  symbol, so that a call into a module can tell if it keeps the defined
+  state. The symbol ends in a character no name can hold. }
+procedure wrtdefmrk(sp: pstring);
+var i: integer; done: boolean;
+begin
+  i := 1; done := false;
+  while not done do begin
+    if i > max(sp^) then done := true
+    else if (sp^[i] = '.') or (sp^[i] = ' ') then done := true
+    else begin write(prr, sp^[i]); i := i+1 end
+  end;
+  write(prr, '.chkundef$')
+end;
+
+{ After a call out of the module: if the module called does not keep the
+  defined state, a C routine or a module not compiled for undefined checking,
+  then what it stored is not marked, and all is taken as defined. }
+procedure defext(sp: pstring);
+var i: integer; own: boolean;
+begin
+  { a routine of this module is checked }
+  own := true; i := 1;
+  while own and (i <= max(modnam^)) do begin
+    if i > max(sp^) then own := false
+    else if sp^[i] <> modnam^[i] then own := false;
+    i := i+1
+  end;
+  if own then
+    if max(sp^) > max(modnam^) then own := sp^[max(modnam^)+1] = '.'
+    else own := false;
+  if defchk and not own then begin
+    write(prr, '        .weak   '); wrtdefmrk(sp); writeln(prr);
+    write(prr, '        pushq   '); wrtdefmrk(sp);
+    writeln(prr, '@GOTPCREL(%rip) # undefined check: pass marker of module called');
+    wrtins(' call psystem_extdefs # set all defined if it is not checked')
+  end
+end;
+
 { Write return epilogue: restore the protected registers, undo the frame
   and remove the frame data. The Windows convention adds rsi and rdi to
   the callee saved register set. The .cfi directives are DWARF/ELF
@@ -366,6 +496,11 @@ begin
    writeln(prr, '#');
    writeln(prr, 'globals_start:');
    writeln(prr, '        .zero ', gblsiz:1);
+   if defchk then begin
+     { mark the module as keeping the defined state }
+     write(prr, '        .globl  '); wrtdefmrk(modnam); writeln(prr);
+     write(prr, '        '); wrtdefmrk(modnam); writeln(prr, ' = 1')
+   end;
    if not windows then begin
      writeln(prr, '#');
      writeln(prr, '# Module initialization chain entry');
@@ -1577,9 +1712,12 @@ override procedure assemble; (*translate symbolic code into machine code and sto
             wrtins(' movq ^0(%1),%1 # fetch result qword', roff, ep^.r1)
           end else if ep^.p <> blkstk^.lvl then begin
             wrtins(' movq ^0(%rbp),%1 # get display pointer', ep^.q1, ep^.r1);
+            deflcl('c', intsize, ep^.q, ep^.p, ep^.r1);
             wrtins(' movq @l(%1),%1 # fetch local qword', ep^.q, ep^.p, ep^.r1)
-          end else
+          end else begin
+            deflcl('c', intsize, ep^.q, ep^.p, rgrbp);
             wrtins(' movq @l(%rbp),%1 # fetch local qword', ep^.q, ep^.p, ep^.r1)
+          end
         end;
 
         {lodx,lodb,lodc}
@@ -1589,9 +1727,12 @@ override procedure assemble; (*translate symbolic code into machine code and sto
             wrtins(' movzx ^0(%1),%1 # fetch result byte', roff, ep^.r1)
           end else if ep^.p <> blkstk^.lvl then begin
             wrtins(' movq ^0(%rbp),%1 # get display pointer', ep^.q1, ep^.r1);
+            deflcl('c', 1, ep^.q, ep^.p, ep^.r1);
             wrtins(' movzx @l(%1),%1 # fetch local byte', ep^.q, ep^.p, ep^.r1)
-          end else
+          end else begin
+            deflcl('c', 1, ep^.q, ep^.p, rgrbp);
             wrtins(' movzx @l(%rbp),%1 # fetch local byte', ep^.q, ep^.p, ep^.r1)
+          end
         end;
 
         {lodr}
@@ -1601,9 +1742,12 @@ override procedure assemble; (*translate symbolic code into machine code and sto
             wrtins(' movsd ^0(%1),%2 # fetch result real', roff, ep^.t1, ep^.r1)
           end else if ep^.p <> blkstk^.lvl then begin
             wrtins(' movq ^0(%rbp),%1 # get display pointer', ep^.q1, ep^.t1);
+            deflcl('c', realsize, ep^.q, ep^.p, ep^.t1);
             wrtins(' movsd @l(%1),%2 # fetch local real', ep^.q, ep^.p, ep^.t1, ep^.r1)
-          end else
+          end else begin
+            deflcl('c', realsize, ep^.q, ep^.p, rgrbp);
             wrtins(' movsd @l(%rbp),%1 # fetch local real', ep^.q, ep^.p, ep^.r1)
+          end
         end;
 
         {lods}
@@ -1613,9 +1757,12 @@ override procedure assemble; (*translate symbolic code into machine code and sto
             wrtins(' leaq ^0(%1),%1 # index result set', roff, ep^.r1)
           end else if ep^.p <> blkstk^.lvl then begin
             wrtins(' movq ^0(%rbp),%1 # get display pointer', ep^.q1, ep^.r1);
-            wrtins(' leaq @l(%1),%1 # index local set', ep^.q, ep^.p, ep^.r1)
-          end else
-            wrtins(' leaq @l(%rbp),%1 # index local set', ep^.q, ep^.p, ep^.r1)
+            wrtins(' leaq @l(%1),%1 # index local set', ep^.q, ep^.p, ep^.r1);
+            defadr('c', setsize, 0, ep^.r1)
+          end else begin
+            wrtins(' leaq @l(%rbp),%1 # index local set', ep^.q, ep^.p, ep^.r1);
+            defadr('c', setsize, 0, ep^.r1)
+          end
         end;
 
         {lda}
@@ -1728,28 +1875,36 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         118{swp}: ; { done at top level }
 
         {ldoi,ltci}
-        1,65,228:
+        1,65,228: begin
+          if ep^.op <> 228{ltci} then defgbl('c', intsize, ep^.q, ep^.fl);
           if ep^.fl <> nil then
             wrtins(' movq @s(%rip),%1 # load global quad', ep^.r1, ep^.fl^)
           else
-            wrtins(' movq @g(%rip),%1 # load global quad', ep^.q, ep^.r1);
+            wrtins(' movq @g(%rip),%1 # load global quad', ep^.q, ep^.r1)
+        end;
 
         {ldob,ldoc,ldox,ltcb,ltcc,ltcx}
-        68,69,194,231,232,233:
+        68,69,194,231,232,233: begin
+          if ep^.op in [68{ldob},69{ldoc},194{ldox}] then
+            defgbl('c', 1, ep^.q, ep^.fl);
           if ep^.fl <> nil then
             wrtins(' movzx @s(%rip),%1 # load and zero extend global byte', ep^.r1, ep^.fl^)
           else
-            wrtins(' movzx @g(%rip),%1 # load and zero extend global byte', ep^.q, ep^.r1);
+            wrtins(' movzx @g(%rip),%1 # load and zero extend global byte', ep^.q, ep^.r1)
+        end;
 
         {ldor,ltcr}
-        66,229: 
+        66,229: begin
+          if ep^.op = 66{ldor} then defgbl('c', realsize, ep^.q, ep^.fl);
           if ep^.fl <> nil then
             wrtins(' movsd @s(%rip),%1 # load global real', ep^.r1, ep^.fl^)
           else
-            wrtins(' movsd @g(%rip),%1 # load global real', ep^.q, ep^.r1);
+            wrtins(' movsd @g(%rip),%1 # load global real', ep^.q, ep^.r1)
+        end;
 
         {ldos,ltcs}
         67,230: begin
+          if ep^.op = 67{ldos} then defgbl('c', setsize, ep^.q, ep^.fl);
           if ep^.fl <> nil then
             wrtins(' leaq @s(%rip),%1 # load address of global set', ep^.r1, ep^.fl^)
           else
@@ -1757,20 +1912,28 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         end;
 
         {indi,inda}
-        9,85: 
-          wrtins(' movq ^0(%1),%1 # load qword from address', ep^.q, ep^.l^.r1);
+        9,85: begin
+          defadr('c', intsize, ep^.q, ep^.l^.r1);
+          wrtins(' movq ^0(%1),%1 # load qword from address', ep^.q, ep^.l^.r1)
+        end;
 
         {indr}
-        86: 
-          wrtins(' movsd ^0(%2),%1 # load real from address', ep^.q, ep^.r1, ep^.t1);
+        86: begin
+          defadr('c', realsize, ep^.q, ep^.t1);
+          wrtins(' movsd ^0(%2),%1 # load real from address', ep^.q, ep^.r1, ep^.t1)
+        end;
 
         {indb,indc,indx}
-        88,89,198: wrtins(' movzx ^0(%1),%1 # load byte from address', ep^.q, ep^.l^.r1);
+        88,89,198: begin
+          defadr('c', 1, ep^.q, ep^.l^.r1);
+          wrtins(' movzx ^0(%1),%1 # load byte from address', ep^.q, ep^.l^.r1)
+        end;
 
         {inds}
         87: begin
           if ep^.q <> 0 then
-            wrtins(' addq $0,%1 # offset set address', ep^.q, ep^.r1)
+            wrtins(' addq $0,%1 # offset set address', ep^.q, ep^.r1);
+          defadr('c', setsize, 0, ep^.r1)
         end;
 
         {inci,incb,incc,incx}
@@ -1974,7 +2137,16 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           wrtins(' movq $0,%1 # load line number', sline, argr(2));
           wrtins(' movq $DereferenceOfNilPointer,%1 # load error code', argr(3));
           wrtcps(' call psystem_errore # process error');
-          wrtins('1:')
+          wrtins('1:');
+          { with disposed blocks kept, find a pointer to one }
+          if defchk and (dochkrpt or donorecpar) then begin
+            wrtins(' pushq %1 # undefined check: pass pointer', ep^.r1);
+            wrtins(' pushq %rax # save register');
+            wrtins(' leaq modnam(%rip),%rax # index module name');
+            wrtins(' xchgq %rax,(%rsp) # pass that and restore register');
+            wrtins(' pushq $0 # pass line number', sline);
+            wrtins(' call psystem_chkrpts # check pointer used after dispose')
+          end
         end;
 
         {chks}
@@ -2400,7 +2572,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           end else begin
             write(prr, ' ':opcspc, 'call'); lftjst(parspc-(4+opcspc)); fl := parspc;
             wrtextnam(prr, ep^.fn, fl);
-            lftjst(cmtspc-fl); writeln(prr, '# call user procedure')
+            lftjst(cmtspc-fl); writeln(prr, '# call user procedure');
+            defext(ep^.fn)
           end;
           { remove overflow parameters pushed by caller, and shadow space }
           if windows then
@@ -2418,6 +2591,7 @@ override procedure assemble; (*translate symbolic code into machine code and sto
                 wrtins(' movq %rsp,%rsi # index structure on stack');
                 wrtins(' leaq ^-@s^0(%rbp),%rdi # load temp destination', ep^.r1a, lclspc^);
                 wrtins(' movq $0,%rcx # load size', ep^.q2, lclspc^);
+                defrun(rgrdi, rgrcx);
                 wrtins(' repnz # move');
                 wrtins(' movsb');
                 wrtins(' addq $0,%rsp # remove structure from stack', ep^.q3);
@@ -2494,6 +2668,7 @@ override procedure assemble; (*translate symbolic code into machine code and sto
                 wrtins(' movq %rsp,%rsi # index structure on stack');
                 wrtins(' leaq ^-@s^0(%rbp),%rdi # load temp destination', ep^.r1a, lclspc^);
                 wrtins(' movq $0,%rcx # load size', ep^.q2, lclspc^);
+                defrun(rgrdi, rgrcx);
                 wrtins(' repnz # move');
                 wrtins(' movsb');
                 wrtins(' addq $0,%rsp # remove structure from stack', ep^.q3);
@@ -2568,6 +2743,7 @@ override procedure assemble; (*translate symbolic code into machine code and sto
                 wrtins(' movq %rsp,%rsi # index structure on stack');
                 wrtins(' leaq ^-@s^0(%rbp),%rdi # load temp destination', ep^.r1a, lclspc^);
                 wrtins(' movq $0,%rcx # load size', ep^.q2, lclspc^);
+                defrun(rgrdi, rgrcx);
                 wrtins(' repnz # move');
                 wrtins(' movsb');
                 wrtins(' addq $0,%rsp # remove structure from stack', ep^.q3);
@@ -2747,6 +2923,7 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           wrtins(' movq %1,%rsi # move source', ep^.l^.r1, ep^.t3);
           wrtins(' movq %rsp,%rdi # move dest', ep^.l^.r1, ep^.t3);
           wrtins(' movq %1,%rcx # move source', ep^.t2);
+          defcpy(0);
           wrtins(' repnz # move');
           wrtins(' movsb');
           wrtins(' movq %rsp,%1 # index copy', ep^.r1);
@@ -3420,12 +3597,16 @@ begin { assemble }
       writeln(prr, '# generating: ', op:3, ': ', instab[op].instr);
       if inres(p, q) then begin
         resbase(p, q, r1, roff);
-        wrtins(' movq %1,^0(%2) # store result qword', roff, ep^.r1, r1)
+        wrtins(' movq %1,^0(%2) # store result qword', roff, ep^.r1, r1);
+        defadr('s', intsize, roff, r1)
       end else if p <> blkstk^.lvl then begin
         wrtins(' movq ^0(%rbp),%1 # get display pointer', -p*ptrsize, r1);
-        wrtins(' movq %1,@l(%2) # store qword', q, p, ep^.r1, r1)
-      end else 
+        wrtins(' movq %1,@l(%2) # store qword', q, p, ep^.r1, r1);
+        deflcl('s', intsize, q, p, r1)
+      end else begin
         wrtins(' movq %1,@l(%rbp) # store qword', q, p, ep^.r1);
+        deflcl('s', intsize, q, p, rgrbp)
+      end;
       deltre(ep)
     end;
 
@@ -3438,12 +3619,16 @@ begin { assemble }
       writeln(prr, '# generating: ', op:3, ': ', instab[op].instr);
       if inres(p, q) then begin
         resbase(p, q, r1, roff);
-        wrtins(' movb %1l,^0(%2) # store result byte', roff, ep^.r1, r1)
+        wrtins(' movb %1l,^0(%2) # store result byte', roff, ep^.r1, r1);
+        defadr('s', 1, roff, r1)
       end else if p <> blkstk^.lvl then begin
         wrtins(' movq ^0(%rbp),%1 # get display pointer', -p*ptrsize, r1);
-        wrtins(' movb %1l,@l(%2) # store byte', q, p, ep^.r1, r1)
-      end else
+        wrtins(' movb %1l,@l(%2) # store byte', q, p, ep^.r1, r1);
+        deflcl('s', 1, q, p, r1)
+      end else begin
         wrtins(' movb %1l,@l(%rbp) # store byte', q, p, ep^.r1);
+        deflcl('s', 1, q, p, rgrbp)
+      end;
       deltre(ep)
     end;
 
@@ -3456,12 +3641,16 @@ begin { assemble }
       writeln(prr, '# generating: ', op:3, ': ', instab[op].instr);
       if inres(p, q) then begin
         resbase(p, q, r1, roff);
-        wrtins(' movsd %1,^0(%2) # store result real', roff, ep^.r1, r1)
+        wrtins(' movsd %1,^0(%2) # store result real', roff, ep^.r1, r1);
+        defadr('s', realsize, roff, r1)
       end else if p <> blkstk^.lvl then begin
         wrtins(' movq ^0(%rbp),%1 # get display pointer', -p*ptrsize, r1);
-        wrtins(' movsd %1,@l(%2) # store real', q, p, ep^.r1, r1)
-      end else
+        wrtins(' movsd %1,@l(%2) # store real', q, p, ep^.r1, r1);
+        deflcl('s', realsize, q, p, r1)
+      end else begin
         wrtins(' movsd %1,@l(%rbp) # store real', q, p, ep^.r1);
+        deflcl('s', realsize, q, p, rgrbp)
+      end;
       deltre(ep)
     end;
 
@@ -3480,6 +3669,7 @@ begin { assemble }
           wrtins(' movq %rbp,%rdi # get display pointer', -p*ptrsize);
         wrtins(' leaq @l(%rdi),%rdi # index destination', q, p)
       end;
+      defadr('s', setsize, 0, rgrdi);
       wrtins(' movsq # move set');
       wrtins(' movsq');
       wrtins(' movsq');
@@ -3499,9 +3689,12 @@ begin { assemble }
         wrtcps(' call psystem_curvec # get exception vector');
       if p <> blkstk^.lvl then begin
         wrtins(' movq ^0(%rbp),%1 # get display pointer', -p*ptrsize, r1);
-        wrtins(' movq %rax,@l(%1) # store qword', q, p, r1)
-      end else
-        wrtins(' movq %rax,@l(%rbp) # store qword', q, p)
+        wrtins(' movq %rax,@l(%1) # store qword', q, p, r1);
+        deflcl('s', intsize, q, p, r1)
+      end else begin
+        wrtins(' movq %rax,@l(%rbp) # store qword', q, p);
+        deflcl('s', intsize, q, p, rgrbp)
+      end
     end;
 
     {mst}
@@ -3593,6 +3786,25 @@ begin { assemble }
       wrtins(' pushq $0 # push 0 word for locals');
       wrtins(' jmp 1b # loop', 7);
       wrtins('2:', lclspc^);
+      { tell the runtime to keep disposed blocks, as the program starts }
+      if defchk and (dochkrpt or donorecpar) and (p = 0) then
+        wrtins(' movq $1,psystem_dochkrpt(%rip) # keep disposed blocks');
+      if defchk then begin
+        { The frame is undefined: its space was used by earlier calls. Then
+          the parameters are defined, since the caller found them so: those
+          saved from the registers, integer and real, and those past them on
+          the stack. The function result lies between the two sets of
+          registers, and stays undefined. }
+        wrtins(' movq %rbp,%rax # undefined check: find length of frame');
+        wrtins(' subq %rsp,%rax');
+        wrtins(' pushq %rsp # pass address');
+        wrtins(' pushq %rax # pass length');
+        wrtins(' call psystem_clrdefs # set undefined');
+        defadr('s', 6*intsize, -(p+1)*ptrsize-6*intsize, rgrbp);
+        defadr('s', 6*realsize, -(p+1)*ptrsize-7*intsize-6*realsize, rgrbp);
+        if blkovf(blkstk) > 0 then
+          defadr('s', blkovf(blkstk), ovfbase, rgrbp)
+      end;
       if windows then
         wrtins(' movq %rsp,^0(%rbp) # set bottom of stack', marksb);
       { note there is no way to know locals space in advance }
@@ -3673,6 +3885,7 @@ begin { assemble }
       assreg(ep, frereg, rgrsi, rgnull);
       genexp(ep2); genexp(ep);
       wrtins(' movq $0,%rcx # load the length of move', q);
+      defcpy(q);
       wrtins(' repnz # move/copy');
       wrtins(' movsb');
       deltre(ep); deltre(ep2);
@@ -3710,6 +3923,9 @@ begin { assemble }
         else
           wrtins(' movq %1,@g(%rip) # store quad to global', q, ep^.r1)
       end;
+      if (op = 78{srob}) or (op = 79){sroc} or (op = 196){srox} then
+        defgbl('s', 1, q, sp)
+      else defgbl('s', intsize, q, sp);
       deltre(ep)
     end;
 
@@ -3726,6 +3942,7 @@ begin { assemble }
         wrtins(' leaq @s(%rip),%rdi # index global destination', ep^.r1, sp^)
       else
         wrtins(' leaq @g(%rip),%rdi # index global destination', q, ep^.r1);
+      defadr('s', setsize, 0, rgrdi);
       wrtins(' movsq # move');
       wrtins(' movsq');
       wrtins(' movsq');
@@ -3744,6 +3961,7 @@ begin { assemble }
       wrtins(' movq $0,%rax # get size', q);
       wrtins(' mulq %rcx # find len*size');
       wrtins(' movq %rax,%rcx # place size');
+      defcpy(0);
       wrtins(' repnz # move data  ');
       wrtins(' movsb    ');
       dmptre(ep); deltre(ep2); deltre(ep); 
@@ -3931,6 +4149,10 @@ begin { assemble }
       else
         wrtins(' movq ^0(%rbp),%rax # load function result',
                -(blkstk^.lvl*ptrsize + 7*ptrsize));
+      { a function that ends without assigning its result is an error }
+      if op in [204{retx},130{retc},131{retb}] then
+        defadr('c', 1, -(blkstk^.lvl*ptrsize + 7*ptrsize), rgrbp)
+      else defadr('c', intsize, -(blkstk^.lvl*ptrsize + 7*ptrsize), rgrbp);
       if op in [204{retx},130{retc},131{retb}] then
         wrtins(' andq $0,%rax # mask byte result', 255);
       wrtrestore;
@@ -3957,6 +4179,7 @@ begin { assemble }
       else
         wrtins(' movsd ^0(%rbp),%xmm0 # load float result',
                -(blkstk^.lvl*ptrsize + 7*ptrsize));
+      defadr('c', realsize, -(blkstk^.lvl*ptrsize + 7*ptrsize), rgrbp);
       { restore protected registers }
       wrtrestore;
       wrtins(' popq %rcx # get return address');
@@ -4003,6 +4226,8 @@ begin { assemble }
         83{stob},84{stoc},197{stox}:
           wrtins(' movb %1l,(%2) # store byte to address', q, ep2^.r1, ep^.r1)
       end;
+      if op in [83{stob},84{stoc},197{stox}] then defadr('s', 1, 0, ep^.r1)
+      else defadr('s', intsize, 0, ep^.r1);
       deltre(ep); deltre(ep2)
     end;
 
@@ -4014,6 +4239,7 @@ begin { assemble }
       dmptre(ep); dmptre(ep2);
       genexp(ep); genexp(ep2);
       writeln(prr, '# generating: ', op:3, ': ', instab[op].instr);
+      defadr('s', setsize, 0, rgrdi);
       wrtins(' movsq # store set to address');
       wrtins(' movsq');
       wrtins(' movsq');
@@ -4030,6 +4256,7 @@ begin { assemble }
       genexp(ep); genexp(ep2);
       writeln(prr, '# generating: ', op:3, ': ', instab[op].instr);
       wrtins(' movq $0,%rcx # set length', q);
+      defrun(rgrdi, rgrcx);
       wrtins(' repnz # move structure to address');
       wrtins(' movsb');
       puttmp(ep2^.r1a);
@@ -4039,9 +4266,17 @@ begin { assemble }
     {stp}
     58: ; { unused }
 
-    {inv} { a no-op in pgen }
+    {inv} { a no-op in pgen, but for undefined checking }
     189: begin 
-      frereg := allreg; popstk(ep); dmptre(ep); deltre(ep); 
+      frereg := allreg; popstk(ep);
+      if defchk then begin
+        { set the location undefined. As in the interpreters, it is the first
+          location that is set, which is enough for any load of it to fail. }
+        assreg(ep, frereg, rgnull, rgnull); dmptre(ep); genexp(ep);
+        writeln(prr, '# generating: ', op:3, ': ', instab[op].instr);
+        defadr('u', 1, 0, ep^.r1)
+      end else dmptre(ep);
+      deltre(ep); 
       botstk
     end;
 
@@ -4147,6 +4382,7 @@ begin { assemble }
 
       if sp2 <> nil then wrtins(' movq %rax,@s(%rip) #  place new vector', sp2^)
       else wrtins(' movq %rax,@g(%rip) # place new vector', q1);
+      defgbl('s', ptrsize, q1, sp2)
     end;
 
     {cal}
@@ -4304,6 +4540,7 @@ begin { assemble }
       wrtins(' movq %1,%rdi # index destination', q, ep^.r1);
       wrtins(' movq %rsp,%rsi # index stack data', q);
       wrtins(' movq $0,%rcx # set length', q);
+      defrun(rgrdi, rgrcx);
       wrtins(' repnz # copy to buffer');
       wrtins(' movsb    ');
       wrtins(' addq $0,%rsp # remove from stack', q1)
@@ -4332,6 +4569,7 @@ begin { assemble }
       genexp(ep); genexp(ep2);
       writeln(prr, '# generating: ', op:3, ': ', instab[op].instr);
       wrtins(' movq $0,%rcx # set length', q);
+      defrun(rgrdi, rgrcx);
       wrtins(' repnz # move structure to address');
       wrtins(' movsb');
       deltre(ep); deltre(ep2)
