@@ -169,6 +169,7 @@ var
    lbuf: packed array [1..maxll] of char; { line buffer }
    ll: integer; { line length }
    inpro: boolean; { emitting to the prologue }
+   wintarget: boolean; { the code is for a Windows machine (see padat) }
    prolst, bodylst: linelst; { function prologue and body }
    fnopen: boolean;  { a function is being generated }
    fndone: boolean;  { its return has been seen }
@@ -1361,6 +1362,25 @@ Function open and close
   of bits, whatever its class), and one below the pads is the local copy of
   a structured value parameter, whose address arrives in the next integer
   slot in declaration order. }
+{ The dead word ahead of a fat pointer in a parameter list. A fat pointer is
+  never split between the last parameter register and the stack: where one
+  register is left, the pair goes to the stack whole and the register is not
+  used, which is how the AMD64 generator and the library wrappers written for
+  it have it. A dead word in the list takes the register.
+
+  Under the System V convention the integer registers are counted apart from
+  the real ones and there are six, so the dead word follows five integer
+  words (ic). Under the Windows x64 convention every parameter takes the next
+  of four positions whatever its type, so it follows three parameter words of
+  any kind (pc). }
+function padat(ic, pc: integer): boolean;
+
+begin
+
+   if wintarget then padat := pc = 3 else padat := ic = 5
+
+end;
+
 procedure parparms(bp: pblock);
 
 var n, k, ii, oo, off, ilo, ihi, rlo, rhi: integer; tab: parsymtab; c: parclass;
@@ -1443,31 +1463,31 @@ end;
   type list for an alias }
 procedure oparlist(named: boolean);
 
-var k, ic: integer;
+var k, ic, pc: integer;
 
 begin
 
    { the static link leads: the frame base of the caller }
    if named then os('(ptr nest %sl') else os('(ptr');
    ic := 0; { integer words so far }
+   pc := 0; { parameter words of any kind so far }
    for k := 1 to fnparn do begin
 
       os(', ');
       case fnparc[k] of
          pcint:  begin os('i64'); if named then begin os(' %p'); oi(k) end;
-                       ic := ic+1 end;
-         pcreal: begin os('double'); if named then begin os(' %p'); oi(k) end end;
+                       ic := ic+1; pc := pc+1 end;
+         pcreal: begin os('double'); if named then begin os(' %p'); oi(k) end;
+                       pc := pc+1 end;
          pcpair: begin
-            { a fat pointer is never split between the last integer
-              register and the stack: with one register left the pair goes
-              to the stack whole and the register is left unused, as the
-              AMD64 generator and the library wrappers have it (their
-              r9pad). A dead word takes the register. }
-            if ic = 5 then begin
+            { a fat pointer is never split between the last parameter
+              register and the stack (see padat): a dead word takes the
+              register (the library wrappers' r9pad) }
+            if padat(ic, pc) then begin
                os('i64'); if named then begin os(' %pad'); oi(k) end;
-               os(', '); ic := ic+1
+               os(', '); ic := ic+1; pc := pc+1
             end;
-            ic := ic+2;
+            ic := ic+2; pc := pc+2;
             os('i64');
             if named then begin os(' %p'); oi(k); os('a') end;
             os(', i64');
@@ -2622,6 +2642,13 @@ override procedure assemble;
       else argwords := 1
    end;
 
+   { the parameter words an argument takes, of any kind: two for a fat
+     pointer, one for anything else }
+   function parwords(pp: expptr): integer;
+   begin
+      if instab[pp^.op].insr = 2 then parwords := 2 else parwords := 1
+   end;
+
    { write the argument list of a call from a parameter list, in declaration
      order (the definitions assign slots in the same order). With pad, a fat
      pointer that would be split between the last integer register and the
@@ -2629,15 +2656,15 @@ override procedure assemble;
      oparlist): the calls of routines, as opposed to those of the runtime,
      whose routines are C's own. }
    procedure oargs(pp: expptr; first, pad: boolean);
-   var ic: integer;
+   var ic, pc: integer;
    begin
-      ic := 0;
+      ic := 0; pc := 0;
       while pp <> nil do begin
-         if pad and (argwords(pp) = 2) and (ic = 5) then begin
+         if pad and (argwords(pp) = 2) and padat(ic, pc) then begin
             if not first then os(', ');
-            first := false; os('i64 0'); ic := ic+1
+            first := false; os('i64 0'); ic := ic+1; pc := pc+1
          end;
-         ic := ic+argwords(pp);
+         ic := ic+argwords(pp); pc := pc+parwords(pp);
          oarg(pp, first); pp := pp^.next
       end
    end;
@@ -2653,15 +2680,15 @@ override procedure assemble;
 
    { the type list of a parameter list, for a declaration; pad as oargs }
    procedure otypes(pp: expptr; first, pad: boolean);
-   var ic: integer;
+   var ic, pc: integer;
    begin
-      ic := 0;
+      ic := 0; pc := 0;
       while pp <> nil do begin
-         if pad and (argwords(pp) = 2) and (ic = 5) then begin
+         if pad and (argwords(pp) = 2) and padat(ic, pc) then begin
             if not first then os(', ');
-            first := false; os('i64'); ic := ic+1
+            first := false; os('i64'); ic := ic+1; pc := pc+1
          end;
-         ic := ic+argwords(pp);
+         ic := ic+argwords(pp); pc := pc+parwords(pp);
          otype(pp, first); pp := pp^.next
       end
    end;
@@ -4605,6 +4632,12 @@ begin (* main *)
    writeln;
    writeln;
    parcmdlin; { parse command line }
+   { The deck is the amd64_sysv one on every machine. The win64 option on the
+     command line (pc gives it for a Windows target) does not select another
+     deck here, as it does for the AMD64 generator: it says that the machine
+     is a Windows one, whose convention clang applies to the calls, and is
+     taken out of the way of the deck checks. }
+   wintarget := windows; windows := false;
    rewrite(prr);
    writeln('Generating program');
    write(prr, '; File generated by P6 Pascal LLVM IR code generator vs. ', majorver:1, '.', minorver:1);

@@ -11,6 +11,13 @@
 #ifndef PSYSTEM_EXC_H
 #define PSYSTEM_EXC_H
 
+/* A long is the machine word throughout the shim, as in psystem.c. Windows
+   has a 4 byte long on a 64 bit machine, so there long is made long long,
+   as psystem.c does. System headers must come before this file. */
+#ifdef _WIN32
+#define long long long
+#endif
+
 /* A jump buffer as psystem_setjmp fills it (psystem_jmp.c): the callee
    preserved registers, the stack pointer and the return address of the
    target. 256 bytes on every target, whatever its word size (riscv with D

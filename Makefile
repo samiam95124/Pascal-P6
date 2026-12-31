@@ -240,7 +240,8 @@ default: $(HOSTTARGET)
 
 linux64: all
 
-win64: $(LIBS)/win64/psystem.a $(LIBS)/win64/main.o $(LIBS)/win64/services.a \
+win64: $(LIBS)/win64/psystem.a $(LIBS)/win64/main.o \
+	$(WINCELL)/libs/llvm/psystem.a $(LIBS)/win64/services.a \
 	$(LIBS)/win64/terminal.a $(LIBS)/win64/windowc.a $(LIBS)/win64/graphics.a \
 	source/graph/win64/graphics.a $(LIBS)/win64/gnome_widgets.o \
 	$(LIBS)/win64/tests/tcapture.a $(LIBS)/win64/tests/tevent.a \
@@ -480,6 +481,36 @@ $(LIBS)/win64/main.o: $(SOURCE)/pgen/amd64/main.asm
 	cp $(BUILD)/win64/main.o $(LIBS)/win64
 	mkdir -p $(WINCELL)/libs
 	cp $(BUILD)/win64/main.o $(WINCELL)/libs
+
+#
+# Build the runtime of the LLVM target for win64: psystem with the C shim
+# the target needs in place of the assembly (the exception frames, the
+# non-local goto, the module chain and the register save and restore), and
+# the C program entry. They go to the llvm directory of the windows hosts
+# tree cell, where pc's "begin llvm" windows block finds them ahead of the
+# cell's own runtime (bin/pc.ins). psystem.c and the Ami stdio are compiled
+# as for the win64 psystem above. The other archives of the cell (services,
+# terminal, ...) serve both code generators as they are.
+#
+$(WINCELL)/libs/llvm/psystem.a: $(LLVMRT_SRC) $(AMILIBC)/stdio.c
+	@echo
+	@echo "Building the LLVM runtime for win64..."
+	@echo
+	mkdir -p $(BUILD)/win64/llvm $(WINCELL)/libs/llvm
+	$(WINCC) $(WINCFLAGS) $(CPPFLAGS64LE) $(WIN_STDIO_INC) \
+		-o $(BUILD)/win64/llvm/psystem.o -c $(SOURCE)/pgen/psystem.c
+	for f in psystem_mods psystem_goto psystem_exc psystem_jmp main; do \
+		$(WINCC) $(WINCFLAGS) $(CPPFLAGS64LE) -I$(SOURCE)/pgen \
+			-o $(BUILD)/win64/llvm/$$f.o -c $(SOURCE)/pgen/$$f.c || exit 1; \
+	done
+	$(WINCC) $(WINCFLAGS) $(CPPFLAGS64LE) $(WIN_STDIO_INC) \
+		-o $(BUILD)/win64/llvm/psystem_stdio.o -c $(AMILIBC)/stdio.c
+	rm -f $(WINCELL)/libs/llvm/psystem.a
+	$(WINAR) rc $(WINCELL)/libs/llvm/psystem.a \
+		$(BUILD)/win64/llvm/psystem.o $(BUILD)/win64/llvm/psystem_mods.o \
+		$(BUILD)/win64/llvm/psystem_goto.o $(BUILD)/win64/llvm/psystem_exc.o \
+		$(BUILD)/win64/llvm/psystem_jmp.o $(BUILD)/win64/llvm/psystem_stdio.o
+	cp $(BUILD)/win64/llvm/main.o $(WINCELL)/libs/llvm
 
 #
 # Build services for win64. The Ami services implementation for Windows is

@@ -56,8 +56,22 @@ end
 ! (source/mpb32). The code generator is named first so that the 32 bit
 ! blocks can replace it.
 !
+! A Windows target (a Windows host) links with the GNU linker of
+! the mingw toolchain through clang. Its runtime (psystem.a, main.o) and the
+! library modules built through the target are in the llvm directory of the
+! Windows hosts tree cell, ahead of the cell's own libraries, whose C
+! archives (services.a, terminal.a, ...) serve both code generators.
+!
 begin llvm
    codegen "pgen_llvm"
+   begin windows
+      cc "clang"
+      exeext "exe"
+      modulepath "../hosts/windows/x86/bit64/libs/llvm"
+      exclude "../hosts/windows/x86/bit64/libs/llvm"
+      modulepath "../hosts/windows/x86/bit64/libs"
+      exclude "../hosts/windows/x86/bit64/libs"
+   end
    begin arm
       begin bit64
          cc "clang --target=aarch64-linux-gnu -static"

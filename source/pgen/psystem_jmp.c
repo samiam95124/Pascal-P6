@@ -18,7 +18,70 @@
 
 #include "psystem_exc.h"
 
-#if defined(__x86_64__)
+#if defined(__x86_64__) && defined(_WIN32)
+
+/* The Windows x64 convention: the buffer arrives in rcx and the value in rdx,
+   and the callee preserved set adds rdi, rsi and xmm6 to xmm15.
+   rbx rbp rdi rsi r12 r13 r14 r15 rsp rip: 10 words, then the ten xmm
+   registers at 80: 240 bytes. COFF has no .type directive. */
+__asm__ (
+"    .text\n"
+"    .globl psystem_setjmp\n"
+"psystem_setjmp:\n"
+"    movq %rbx,0(%rcx)\n"
+"    movq %rbp,8(%rcx)\n"
+"    movq %rdi,16(%rcx)\n"
+"    movq %rsi,24(%rcx)\n"
+"    movq %r12,32(%rcx)\n"
+"    movq %r13,40(%rcx)\n"
+"    movq %r14,48(%rcx)\n"
+"    movq %r15,56(%rcx)\n"
+"    leaq 8(%rsp),%rax\n"
+"    movq %rax,64(%rcx)\n"
+"    movq (%rsp),%rax\n"
+"    movq %rax,72(%rcx)\n"
+"    movdqu %xmm6,80(%rcx)\n"
+"    movdqu %xmm7,96(%rcx)\n"
+"    movdqu %xmm8,112(%rcx)\n"
+"    movdqu %xmm9,128(%rcx)\n"
+"    movdqu %xmm10,144(%rcx)\n"
+"    movdqu %xmm11,160(%rcx)\n"
+"    movdqu %xmm12,176(%rcx)\n"
+"    movdqu %xmm13,192(%rcx)\n"
+"    movdqu %xmm14,208(%rcx)\n"
+"    movdqu %xmm15,224(%rcx)\n"
+"    xorl %eax,%eax\n"
+"    ret\n"
+"    .globl psystem_longjmp\n"
+"psystem_longjmp:\n"
+"    movq %rdx,%rax\n"
+"    testq %rax,%rax\n"
+"    jnz 1f\n"
+"    movl $1,%eax\n"
+"1:\n"
+"    movq 0(%rcx),%rbx\n"
+"    movq 8(%rcx),%rbp\n"
+"    movq 16(%rcx),%rdi\n"
+"    movq 24(%rcx),%rsi\n"
+"    movq 32(%rcx),%r12\n"
+"    movq 40(%rcx),%r13\n"
+"    movq 48(%rcx),%r14\n"
+"    movq 56(%rcx),%r15\n"
+"    movdqu 80(%rcx),%xmm6\n"
+"    movdqu 96(%rcx),%xmm7\n"
+"    movdqu 112(%rcx),%xmm8\n"
+"    movdqu 128(%rcx),%xmm9\n"
+"    movdqu 144(%rcx),%xmm10\n"
+"    movdqu 160(%rcx),%xmm11\n"
+"    movdqu 176(%rcx),%xmm12\n"
+"    movdqu 192(%rcx),%xmm13\n"
+"    movdqu 208(%rcx),%xmm14\n"
+"    movdqu 224(%rcx),%xmm15\n"
+"    movq 64(%rcx),%rsp\n"
+"    jmp *72(%rcx)\n"
+);
+
+#elif defined(__x86_64__)
 
 /* rbx rbp r12 r13 r14 r15 rsp rip: 8 words */
 __asm__ (
