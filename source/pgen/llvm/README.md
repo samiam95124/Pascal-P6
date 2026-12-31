@@ -178,6 +178,46 @@ the integer bit length, which the 32 bit machines report as 2147483647 and
 31 against the 64 bit golden file; the script checks those two lines for
 the 32 bit values and sets them aside in the comparison.
 
+## Windows
+
+On a Windows host the target is the default, as on linux, and `-pgen`
+selects the native generator. It builds with the MSYS2 MINGW64 clang
+(`mingw-w64-x86_64-clang`, which configure looks for), which compiles the IR
+and drives the GNU linker of the mingw toolchain. A Windows target built on
+another host (the cross build of the Windows tools on linux) stays with the
+native generator.
+
+The deck is the `amd64_sysv` one, as everywhere. What is particular to
+Windows:
+
+- **The generator is told the machine.** pc passes `-win64+` to `pgen_llvm`,
+  which for this generator names the machine and not the deck. It decides
+  one thing: where the dead word ahead of a fat pointer goes in a parameter
+  list. Under System V it follows five integer words; under the Windows x64
+  convention, where every parameter takes the next of four positions
+  whatever its type, it follows three parameters of any kind. That is the
+  rule the AMD64 generator follows for win64, so the library wrappers of the
+  Windows cell (`services.a`, `terminal.a`, ...) are called as they are.
+- **The runtime is a build of its own.** The win64 `psystem.a` has the
+  assembly exception and entry code of the AMD64 generator, which still
+  uses the older mechanisms on Windows. The target's runtime, `psystem.a`
+  with the C shim and the C entry `main.o`, is built by `make win64` into
+  `hosts/windows/x86/bit64/libs/llvm`, where the Windows block of pc's
+  `begin llvm` finds it ahead of the cell's own libraries. `strings.o` and
+  `parse.o` built through the target go there too (`bin/build`).
+- **The shim.** A `long` is the machine word in the shim, and Windows has a
+  4 byte `long`, so `psystem_exc.h` makes it `long long` there, as
+  `psystem.c` does. `psystem_jmp.c` has a body for the Windows x64
+  convention, which adds rdi, rsi and xmm6 to xmm15 to the preserved set.
+- **The module chain** needs nothing: the GNU linker provides the section
+  bounds for a COFF link as well. lld does not, so the link must not use it.
+- **Objects.** pc compiles the IR with `-fno-addrsig`; the GNU linker does
+  not know clang's address significance section.
+
+An object built here and one built by the AMD64 generator do not
+interoperate on Windows (the five protocols of `unified_native_abi.md`
+still differ there), which pc already enforces per object.
+
 ## Status
 
 Passes the regression in llvm mode: the sample programs, the ISO 7185
@@ -186,8 +226,9 @@ the strings, services and network library tests.
 
 Limits, as of this writing:
 
-- amd64_sysv deck only, linux only (the section bounds `__start_`/`__stop_`
-  are GNU ld's; a `-static` link works as for gcc).
+- amd64_sysv deck only; linux, and windows with the mingw toolchain (the
+  section bounds `__start_`/`__stop_` are GNU ld's; a `-static` link works
+  as for gcc).
 - No debug metadata yet: `emitline` writes line comments, not `!DILocation`.
 - `ctb` is not implemented.
 - The IR carries no target triple; pc passes `-Wno-override-module`.

@@ -220,6 +220,7 @@ flineinfo,   slineinfo:   boolean;
 fmrklin,     smrklin:     boolean;
 famd64sysv,  samd64sysv:  boolean;
 fwindows,    swindows:    boolean;
+{ win64 came from the host, not the user } dwindows: boolean;
 farm64sysv,  sarm64sysv:  boolean;
 { host selection overrides }
 fhlinux,     shlinux:     boolean;
@@ -2132,6 +2133,10 @@ begin
          services.fulnam(fns); { normalize it }
          putfil(fns);
          plcpass(false); { place pass through options }
+         { the LLVM code generator takes the amd64_sysv deck on every
+           machine; for a windows target it is told so with the win64
+           option, which there selects the machine and not the deck }
+         if fllvm and (hostid = 3) then putstr(' -win64+');
          excact(cmdbuf); { execute command buffer action }
 
          i := 1; { set 1st command filename }
@@ -2144,6 +2149,10 @@ begin
            value, which is what LLVM's optimizer is for: unoptimized it runs
            slower than pgen's code, at -O2 about twice as fast. }
          if fllvm then putstr(' -O2 -Wno-override-module');
+         { clang adds an address significance section to each object, which
+           the GNU linker of a windows target does not know and can carry
+           into the executable, where the loader rejects it }
+         if fllvm and (hostid = 3) then putstr(' -fno-addrsig');
          putchr(' ');
          putstr('-c');
          putchr(' ');
@@ -2668,7 +2677,7 @@ begin { dolink }
       fndfil(psystem, true);
       if not exists(psystem) then { not found }
          writeln('*** pc: Error: support module "%"', psystem);
-      if windowed and not fwindows then begin
+      if windowed and (hostid <> 3) then begin
 
          { find the widgets module. It overrides the graphics widget stubs from
            a constructor and exports no symbols, so it cannot be force-linked
@@ -2703,7 +2712,7 @@ begin { dolink }
         which fault when they skip past the guard page. Committing the whole
         stack up front removes the guard mechanism. -Xlinker is used because
         -Wl, would split the reserve,commit pair at the comma. }
-      if fwindows then begin putstr('-Xlinker --stack=');
+      if hostid = 3 then begin putstr('-Xlinker --stack=');
          ints(numstr, stksiz); putstr(numstr);
          putchr(','); putstr(numstr); putchr(' ') end;
       { An I/O library (terminal or graphics) installs its I/O overrides from a
@@ -2732,7 +2741,7 @@ begin { dolink }
         breaks the chain. Its graphics references resolve from the graphics.a
         members the -u anchor has already extracted, and its stdio from
         psystem, later on the line. Not linked on windows (native widgets). }
-      if windowed and not fwindows then begin putfil(widgets); putchr(' ') end;
+      if windowed and (hostid <> 3) then begin putfil(widgets); putchr(' ') end;
       putfil(psystem);
       putchr(' ');
       putstr('-lm -lpthread');
@@ -2740,7 +2749,7 @@ begin { dolink }
         Winsock, and every program links services, so ws2_32 goes on every
         Windows link and not only the networked ones. It is an import library:
         nothing is pulled in unless referenced. }
-      if fwindows then putstr(' -lws2_32');
+      if hostid = 3 then putstr(' -lws2_32');
       { The graphics window library renders through X11/FreeType/FontConfig
         (Linux). A fully static link needs their entire transitive closure;
         the set below is 'pkg-config --static --libs x11 xext xtst freetype2
@@ -2749,7 +2758,7 @@ begin { dolink }
         brings Xi and Xfixes); newer FreeType decompresses through bzip2 and
         brotli. }
       if windowed then begin putchr(' ');
-         if fwindows then
+         if hostid = 3 then
             { The Windows graphics model renders through GDI and picks files
               and colors through the common dialogs; user32/kernel32 link
               implicitly. No X11/FreeType/FontConfig closure. winmm supplies
@@ -2767,7 +2776,7 @@ begin { dolink }
         joystick calls and the multimedia frame timer. Harmless for a
         non-terminal program: they are import libraries with nothing pulled in
         unless referenced. The graphics case already carries both above. }
-      if terminaled and fwindows and not windowed then begin putchr(' ');
+      if terminaled and (hostid = 3) and not windowed then begin putchr(' ');
          putstr('-lgdi32 -lwinmm') end;
       { The sound library plays through ALSA and synthesizes through
         fluidsynth (whose closure adds glib and pcre2). The static libasound
@@ -2779,7 +2788,7 @@ begin { dolink }
         of the link, losing its registration (e.g. the virtual rawmidi
         plugin on a system with virmidi devices). }
       if sounded then begin putchr(' ');
-         if fwindows then
+         if hostid = 3 then
             { The Windows sound model drives the multimedia MIDI/wave API. }
             putstr('-lwinmm')
          else begin
@@ -2795,7 +2804,7 @@ begin { dolink }
          end end;
       { The network library secures connections through OpenSSL. }
       if networked then begin putchr(' ');
-         if fwindows then
+         if hostid = 3 then
             { The Windows network model secures connections through the win64
               build of OpenSSL, whose static libraries pull in Winsock (ws2_32)
               and the certificate/crypto system libraries (crypt32, gdi32). }
@@ -2913,7 +2922,7 @@ function tgtcode: integer;
 begin
 
    tgtcode := 1; { ELF x86-64 }
-   if fwindows then tgtcode := 2 { COFF x86-64 }
+   if hostid = 3 then tgtcode := 2 { COFF x86-64 }
    else if farm64sysv then tgtcode := 3 { ELF aarch64 }
 
 end;
@@ -3647,12 +3656,22 @@ begin
               line chose a mode. The target translates the amd64_sysv
               intermediate, so it implies that convention, as on the command
               line; a block that follows in the file sees the flag set. }
+            { A windows target has the win64 convention set by now, as the
+              default of the native code generator for that host. On a
+              windows host that is not a choice of the user's, and gives way
+              to the convention of the LLVM target; a convention the user
+              named does not. A windows target built on another host (the
+              cross build of the windows tools) stays with the native code
+              generator: the clang of that host does not make windows
+              programs as it stands. }
             if not smode then begin
-               if fwindows or farm64sysv then
+               if (fwindows and not (dwindows and (psystem_host = 3))) or
+                  farm64sysv then
                   inserr('The llvm target requires the amd64_sysv calling convention');
                fpint := false; fpmach := false; fcmach := false; fpack := false;
                fpgen := true; fllvm := true;
-               famd64sysv := true; samd64sysv := true
+               famd64sysv := true; samd64sysv := true;
+               fwindows := false; swindows := false
             end
 
          end else if compp(cmd, 'nllvm') then begin
@@ -3662,7 +3681,13 @@ begin
               set }
             if not smode then begin
                fllvm := false;
-               copy(ccname, 'gcc'); copy(cgname, 'pgen'); copy(cpname, 'pcom')
+               copy(ccname, 'gcc'); copy(cgname, 'pgen'); copy(cpname, 'pcom');
+               { the native code generator of a windows target takes the
+                 win64 convention, which the llvm instruction set aside }
+               if dwindows then begin
+                  fwindows := true; swindows := true;
+                  famd64sysv := false; samd64sysv := false
+               end
             end
 
          end else inserr('No such instruction');
@@ -3869,6 +3894,7 @@ begin
    samd64sysv := false;
    fwindows := false;
    swindows := false;
+   dwindows := false;
    farm64sysv := false;
    sarm64sysv := false;
    fhlinux := false; shlinux := false;
@@ -4018,7 +4044,9 @@ begin
    end;
    if fpgen and not samd64sysv and not swindows and not sarm64sysv then begin
 
-      if hostid = 3 then begin fwindows := true; swindows := true end
+      if hostid = 3 then begin
+         fwindows := true; swindows := true; dwindows := true
+      end
       else if psystem_callcon = 4 then begin
          fwindows := true; swindows := true
       end else if psystem_callcon = 6 then begin
@@ -4027,12 +4055,15 @@ begin
 
    end;
    { validate the host/convention combination: the win64 convention is the
-     windows convention and the only one implemented for windows targets }
+     windows convention and the only one the native code generator implements
+     for windows targets. The LLVM target is the exception: its deck is the
+     amd64_sysv one on every machine, and clang applies the convention of the
+     machine to the calls. }
    if fpgen then begin
 
       if fwindows and (hostid <> 3) then
          error('The win64 calling convention requires the windows host');
-      if (hostid = 3) and not fwindows then
+      if (hostid = 3) and not fwindows and not fllvm then
          error('The windows host requires the win64 calling convention')
 
    end;

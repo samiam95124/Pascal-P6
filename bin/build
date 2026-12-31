@@ -97,7 +97,7 @@ function compwin {
       exit 1
 
    fi
-   cp "$bp/$(basename $1).exe" hosts/windows/x86/bit64/bin
+   cp "$bp/$(basename $1).exe" "hosts/windows/x86/bit64/bin/${2:-$(basename $1)}.exe"
    rm -rf "$bp"
 
 }
@@ -193,7 +193,10 @@ echo ""
 pc libs/source/strings -r
 cp libs/source/strings.o libs
 if [ -n "$WINTREE" ]; then
-   pc libs/source/strings -windows -r
+   # the module of the windows cell for the native code generator, which is
+   # named: on a windows host the LLVM target is pc's default, and its
+   # module is built further on (llvmlib)
+   pc libs/source/strings -windows -pgen -r
    cp libs/source/strings.o hosts/windows/x86/bit64/libs
 fi
 pc libs/source/strings -pint -r
@@ -207,7 +210,7 @@ echo ""
 pc libs/source/parse -r
 cp libs/source/parse.o libs
 if [ -n "$WINTREE" ]; then
-   pc libs/source/parse -windows -r
+   pc libs/source/parse -windows -pgen -r
    cp libs/source/parse.o hosts/windows/x86/bit64/libs
 fi
 pc libs/source/parse -pint -r
@@ -295,7 +298,8 @@ function compmodel {
 for t in terminal_test window_testc widget_testc graphics_test window_test \
          widget_test; do
 
-   # the LLVM target is not served on a windows host (see bin/pc.ins)
+   # on a windows host the LLVM target's tests are built further on, once
+   # its code generator and library modules exist
    if ! command -v cygpath >/dev/null 2>&1; then
 
       compmodel libs/tests/$t llvm ""
@@ -457,14 +461,14 @@ rm -rf "$bp"
 # The prebuilt library modules for the LLVM target go to libs/llvm (pc's
 # llvm module path). Built here, after the generator they need exists.
 # They need clang; without it the LLVM target is not usable and the
-# modules are skipped. They are also skipped on a windows host (cygpath
-# exists only there), where pc does not have the LLVM target whether or not
-# there is a clang.
+# modules are skipped. On a windows host (cygpath exists only there) they go
+# to the llvm directory of the windows hosts tree cell, beside the target's
+# runtime (make win64), where pc looks for them (bin/pc.ins).
 #
-if command -v clang >/dev/null 2>&1 && ! command -v cygpath >/dev/null 2>&1; then
-   LLVMLIBS=1
-else
-   LLVMLIBS=""
+if command -v clang >/dev/null 2>&1; then LLVMLIBS=1; else LLVMLIBS=""; fi
+LLVMLIBDIR="libs/llvm"
+if command -v cygpath >/dev/null 2>&1; then
+   LLVMLIBDIR="hosts/windows/x86/bit64/libs/llvm"
 fi
 #
 # llvmlib <module>: build libs/source/<module> through the LLVM target into
@@ -475,18 +479,34 @@ function llvmlib {
 
    if [ -z "$LLVMLIBS" ]; then return; fi
    local bp="build/llvm/libs"
-   rm -rf "$bp"; mkdir -p "$bp" libs/llvm
+   rm -rf "$bp"; mkdir -p "$bp" "$LLVMLIBDIR"
    pc libs/source/$1 -llvm -bp="$bp" -r
    if [ $? -ne 0 ]; then
       echo "*** Error: compile failed"
       exit 1
    fi
-   cp "$bp/$1.o" libs/llvm
+   cp "$bp/$1.o" "$LLVMLIBDIR"
    rm -rf "$bp"
 
 }
 llvmlib strings
 llvmlib parse
+#
+# The screen tests for the LLVM target on a windows host (see compmodel).
+# They wait until here because the LLVM code generator and the library
+# modules of the target are built just above, and a windows hosts tree cell
+# may not carry them yet for configure to restore.
+#
+if [ -n "$LLVMLIBS" ] && command -v cygpath >/dev/null 2>&1; then
+
+   for t in terminal_test window_testc widget_testc graphics_test window_test \
+            widget_test; do
+
+      compmodel libs/tests/$t llvm "-llvm"
+
+   done
+
+fi
 compprog source/pint
 #
 # pintt is the same source built with the terminal module flavor first on
@@ -638,6 +658,9 @@ fi
 mkdir -p hosts/windows/x86/bit64/bin
 compwin source/pcom
 compwin source/pgen/amd64/pgen
+# the LLVM code generator, pc's default on a windows host: the cell carries
+# it so that configure restores a pc that can build
+compwin source/pgen/llvm/pgen pgen_llvm
 compwin pc/pc
 compwin source/genobj
 compwin source/pint

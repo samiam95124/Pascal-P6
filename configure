@@ -154,6 +154,7 @@ cmd;openbox;openbox;openbox
 WINDEPS="
 cmd;gcc;mingw-w64-x86_64-gcc
 cmd;g++;mingw-w64-x86_64-gcc
+cmd;clang;mingw-w64-x86_64-clang
 cmd;make;make
 cmd;ar;mingw-w64-x86_64-binutils
 cmd;pkg-config;mingw-w64-x86_64-pkgconf
