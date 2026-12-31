@@ -482,13 +482,17 @@ grep -L "\*\*\*" $rd/iso7185prt*.lst > $rd/iso7185prt.norerr
 #
 # Find files with NO errors either at compile time or runtime. This is done
 # by concatenating the files, sorting and finding duplicate filenames. The
-# uniq -d -w 30 relies on the "standard_tests/" prefix (15 chars) padding the
-# name so the differing .err/.lst extension lands past column 30 and the two
-# siblings dedup. Rewrite the real product path to the canonical $sd prefix so
-# this works wherever the products live, and matches the gold listing.
+# comparison of the first 30 characters relies on the "standard_tests/" prefix
+# (15 chars) padding the name so the differing .err/.lst extension lands past
+# column 30 and the two siblings dedup. Rewrite the real product path to the
+# canonical $sd prefix so this works wherever the products live, and matches
+# the gold listing. The first line of each such pair is printed (as GNU uniq
+# -d -w 30 would; awk does it since the uniq of BSD and the Mac has no -w).
 #
 cat $rd/iso7185prt.nocerr $rd/iso7185prt.norerr | sed "s#.*/#$sd/#" > ${tmpd}temp
-sort ${tmpd}temp | uniq -d -w 30 > $rd/iso7185prt.noerr
+sort ${tmpd}temp | awk '{ k = substr($0, 1, 30) }
+    k == p { if (!d) print f; d = 1; next }
+    { p = k; f = $0; d = 0 }' > $rd/iso7185prt.noerr
 #
 # Place in combined listing as report
 #
@@ -503,7 +507,7 @@ cat $rd/iso7185prt.noerr >> $rd/iso7185prt.lst
 #
 echo creating compile time difference list
 echo > $rd/iso7185prt.ecdlst
-for a in `basename --suffix=.err $rd/iso7185prt*.err` ; do
+for a in `basename -s .err $rd/iso7185prt*.err` ; do
     diffnolestrip $rd/$a.err $sd/$a.ecp > $rd/$a.ecd
     if [ -s $rd/$a.ecd ] ; then
         echo "*** compare $sd/$a.err failed" >> $rd/iso7185prt.ecdlst
@@ -527,7 +531,7 @@ cat $rd/iso7185prt.ecdlst >> $rd/iso7185prt.lst
 #
 echo creating runtime difference list
 echo > $rd/iso7185prt.diflst
-for f in `basename --suffix=.dif $rd/iso7185prt????.dif` ; do
+for f in `basename -s .dif $rd/iso7185prt????.dif` ; do
     if [ -s $rd/$f.dif ] ; then
         echo "*** run $sd/$f.dif failed" >> $rd/iso7185prt.diflst
         error=1

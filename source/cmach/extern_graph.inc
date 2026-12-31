@@ -6487,7 +6487,7 @@ void ExecuteExternal(int routine, address* params)
             a2 = getint((*params)+(PTRSIZE+INTSIZE));
             a3 = (*params); /* var string descriptor */
             s[0] = 0;
-            rv = ami_certnet(filtable[a1], a2, s, STRMAX);
+            rv = ami_certnet(wrapper_netfile(filtable[a1]), a2, s, STRMAX);
             putstr(s, a3);
             *params += ADRSIZE+INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
@@ -6500,7 +6500,7 @@ void ExecuteExternal(int routine, address* params)
             a2 = getint((*params)+ADRSIZE); /* which */
             ad2 = getadr(*params);          /* var list result cell */
             cp = NULL;
-            ami_certlistnet(filtable[a1], a2, &cp);
+            ami_certlistnet(wrapper_netfile(filtable[a1]), a2, &cp);
             putadr(ad2, putcertlist(cp));
             *params += ADRSIZE+INTSIZE+ADRSIZE;
         } break;

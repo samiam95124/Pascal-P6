@@ -149,12 +149,12 @@ if [ $? -ne 0 ]; then
 fi
 
 #
-# The OpenSSL link pc uses for native linux programs (#661): the static
+# The OpenSSL link pc uses for native linux and mac programs (#661): the static
 # archives with the dependency set this host's OpenSSL needs. configure
 # writes it too; it is rewritten here so a build always links OpenSSL the
 # way this host can.
 #
-if [ "$(uname -s)" = "Linux" ]; then
+if [ "$(uname -s)" = "Linux" ] || [ "$(uname -s)" = "Darwin" ]; then
    tools/openssllink.sh > libs/openssl.link
    echo "OpenSSL links as: $(cat libs/openssl.link)"
 fi
@@ -305,7 +305,13 @@ for t in terminal_test window_testc widget_testc graphics_test window_test \
       compmodel libs/tests/$t llvm ""
 
    fi
-   compmodel libs/tests/$t gcc "-pgen"
+   # a Mac host has no native code generator: the LLVM target is its one way
+   # to an executable
+   if [ "$(uname -s)" != "Darwin" ]; then
+
+      compmodel libs/tests/$t gcc "-pgen"
+
+   fi
 
 done
 #

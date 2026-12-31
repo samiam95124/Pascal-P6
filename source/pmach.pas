@@ -221,7 +221,7 @@ const
       maxgblfx = 10000;      { maximum global access fixup in intermediate }
       resspc   = 0;          { reserve space in heap (if you want) }
 
-      maxopt   = 32;         { number of options }
+      maxopt   = 33;         { number of options }
       optlen   = 10;         { maximum length of option words }
 
       { locations of header files after program block mark, each header
@@ -3441,6 +3441,7 @@ begin
     setflg('mal', 'mrkasslin', option[28], options[28]);
     setflg('win64', 'win64', option[31], options[31]);
     setflg('arm64_sysv', 'arm64_sysv', option[32], options[32]);
+    setflg('arm64_mac', 'arm64_mac', option[33], options[33]);
     if not optfnd then begin
       writeln('*** Unknown option ', w:*); goto 99
     end;
@@ -3471,7 +3472,7 @@ begin
       31: windows    := option[oi];
       32: arm64_sysv := option[oi];
       2:; 3:; 4:; 12:; 20:; 21:; 22:;
-      24:; 25:; 26:; 10:; 18:; 27:; 28:; 29:; 30:;
+      24:; 25:; 26:; 10:; 18:; 27:; 28:; 29:; 30:; 33:;
     end
 end;
 
@@ -3548,6 +3549,7 @@ begin (* main *)
   opts[30] := 'amdpar    ';
   opts[31] := 'win64     ';
   opts[32] := 'arm64_sysv';
+  opts[33] := 'arm64_mac ';
   optsl[1]  := 'debugflt  ';
   optsl[2]  := 'prtlab    ';
   optsl[3]  := 'lstcod    ';
@@ -3580,6 +3582,7 @@ begin (* main *)
   optsl[30] := 'amdpar    ';
   optsl[31] := 'win64     ';
   optsl[32] := 'arm64_sysv';
+  optsl[33] := 'arm64_mac ';
   { preset options }
   dochkovf := true;  { check arithmetic overflow }
   dosrclin := true;  { add source line sets to code }

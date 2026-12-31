@@ -218,6 +218,51 @@ An object built here and one built by the AMD64 generator do not
 interoperate on Windows (the five protocols of `unified_native_abi.md`
 still differ there), which pc already enforces per object.
 
+## Mac
+
+On a Mac host (Apple arm64) the target is the one way to an executable: the
+AMD64 and arm64 generators do not write Mach-O objects. pc takes it as the
+default there and passes `-arm64_mac+` to `pgen_llvm`, which, like `-win64+`
+on Windows, names the machine and not the deck. It builds with the clang of
+the Xcode command line tools. What is particular to the Mac:
+
+- **The static link.** The Apple arm64 convention has no static chain
+  register: clang passes a `nest` parameter as an ordinary first one, which
+  would put every parameter of a C library wrapper one place on. The static
+  link is the `swiftself` parameter there instead, which travels in x20, a
+  callee saved register that a C routine leaves alone. `pacall` in
+  `libs/source/support.c` loads x20 on a Mac.
+- **No dead word.** The dead word ahead of a fat pointer belongs to the
+  register counts of the x86 conventions. The library wrappers of the Mac
+  take the convention of the machine as it is, so none is passed.
+- **The module chain.** A Mach-O section is named by segment and section, so
+  the entries go to `__DATA,__p6_mods`, and `psystem_mods.c` takes the bounds
+  from the linker's `section$start` and `section$end` names.
+- **The shim.** `psystem_jmp.c` gives its arm64 body the leading underscore
+  of a Mach-O C symbol, and no `.type`.
+- **The runtime and the libraries** are built by `make mac` into `libs`,
+  where pc finds them as on linux. The runtime is on the Ami stdio, as on
+  linux. services, network, terminal and windowc are the linux models of Ami,
+  which the Mac shares; sound (CoreMIDI and AudioToolbox, with no synthesizer
+  plugins) and graphics (Cocoa) are the Mac's own. Their wrapper files are
+  name translations, a jump each: services has an arm64 file, and the
+  makefile turns the x86 files of the others into arm64 Mach-O ones
+  (`MACWRAP`). network links the OpenSSL of Homebrew, which
+  `tools/openssllink.sh` finds.
+- **No register pad.** The widget wrappers that take a string after five
+  integer words declare the dead word as a parameter; not on a Mac.
+- **Callbacks.** The thunks of `support.c` are in `MAP_JIT` memory, made
+  writable for the thread while one is written.
+- **Constructors.** A Mach-O link runs the constructors of different objects
+  in link order, not by priority, so a library that another's constructor
+  calls sets itself up at the first call (the event handler of Ami).
+- **Undefined checking** (`-chkundef`) is there: `psystem_chk.a`.
+
+The regression passes on a Mac in the pint, pmach, cmach, package and llvm
+models, the screen tests included: the character ones in a tmux session, the
+picture ones on the desktop against the C tests' own Mac standards
+(`bin/testscreenprog`). There is no pgen model. Not there yet: an Intel Mac.
+
 ## Status
 
 Passes the regression in llvm mode: the sample programs, the ISO 7185

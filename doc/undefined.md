@@ -180,7 +180,11 @@ generators:
 and links the checking runtime, `libs/psystem_chk.a`, in place of
 `libs/psystem.a`. That library is `psystem.c` compiled with `-DCHKDEF` plus
 the entry stubs of `source/pgen/amd64/psystem_def.asm`; the makefile builds it
-with the rest on a Linux AMD64 host. Both the AMD64 generator and the LLVM
+with the rest on a Linux AMD64 host. On a Mac (Apple arm64, the LLVM
+generator) it is `psystem.c` with `-DCHKDEF` alone: a Mach-O program has no
+linker symbols for its data, so the runtime finds the globals in the data
+segment of the program's header (the zero filled sections last), and the
+stack top from the thread. Both the AMD64 generator and the LLVM
 generator implement the option. A program compiled without it is the same
 code as before.
 
@@ -242,8 +246,8 @@ setting all defined costs only what has changed.
 
 ### Limits
 
-- Linux AMD64 only. The other hosts and the cross machines do not have the
-  checking runtime.
+- Linux AMD64, and a Mac host through the LLVM generator, only. The other
+  hosts and the cross machines do not have the checking runtime.
 - A call through a procedure parameter or a virtual vector does not test for
   an unchecked module. If such a call reaches one that stores through a
   `var` parameter, a false error can follow.

@@ -182,7 +182,7 @@ const
 
    { command line parsing }
    maxlin     = 20000; { size of source line buffer }
-   maxopt     = 32;    { number of options }
+   maxopt     = 33;    { number of options }
    optlen     = 10;    { maximum length of option words }
 
    { standard exceptions. Used for extension routines, this is a subset. }
@@ -1956,6 +1956,7 @@ end;
           30: switch(amdpar);
           31: switch(windows);
           32: switch(arm64_sysv);
+          33: switch(dummy);
         end else begin
           { skip all likely option chars }
           while ch in ['a'..'z','A'..'Z','+','-','0'..'9','_'] do
@@ -11747,6 +11748,7 @@ end;
       setflg('amdpar', 'amdpar', option[30], options[30]);
       setflg('win64', 'win64', option[31], options[31]);
       setflg('arm64_sysv', 'arm64_sysv', option[32], options[32]);
+      setflg('arm64_mac', 'arm64_mac', option[33], options[33]);
       if not optfnd then begin
         writeln('*** Unknown option ', w:*); goto 99
       end;
@@ -11781,7 +11783,7 @@ end;
         32: arm64_sysv := option[oi];
         { these are backend options }
         1:; 5:; 6:; 7:; 8:; 11:; 13:; 14:; 15:; 16:;
-        17:; 23:; 27:; 28:;
+        17:; 23:; 27:; 28:; 33:;
       end
   end;
 
@@ -11809,6 +11811,7 @@ end;
     opts[30] := 'amdpar    ';
     opts[31] := 'win64     ';
     opts[32] := 'arm64_sysv';
+    opts[33] := 'arm64_mac ';
     optsl[1]  := 'debugflt  '; optsl[2]  := 'prtlab    ';
     optsl[3]  := 'lstcod    '; optsl[4]  := 'chk       ';
     optsl[5]  := 'machdeck  '; optsl[6]  := 'debugsrc  ';
@@ -11827,6 +11830,7 @@ end;
     optsl[30] := 'amdpar    ';
     optsl[31] := 'win64     ';
     optsl[32] := 'arm64_sysv';
+    optsl[33] := 'arm64_mac ';
     prtables := false; option[20] := false; list := false; option[12] := false;
     prcode := true; option[3] := true; debug := true; option[4] := true;
     chkvar := true; option[22] := true; chkref := true; option[18] := true;
@@ -12425,7 +12429,7 @@ begin
     write(prr, 'o ');
     for oi := 1 to maxopt do
       { exclude pint options and unused }
-      if not (oi in [7,8,14,15,16,13,17,19,23,1,6,5,18,11,26,27,28,30,31,32]) or
+      if not (oi in [7,8,14,15,16,13,17,19,23,1,6,5,18,11,26,27,28,30,31,32,33]) or
          options[oi] then begin
         for oni :=  1 to optlen do 
           if optsl[oi, oni] <> ' ' then write(prr, optsl[oi, oni]);

@@ -2137,6 +2137,8 @@ begin
            machine; for a windows target it is told so with the win64
            option, which there selects the machine and not the deck }
          if fllvm and (hostid = 3) then putstr(' -win64+');
+         { and for a Mac host, an Apple arm64 machine, with its own option }
+         if fllvm and (hostid = 4) then putstr(' -arm64_mac+');
          excact(cmdbuf); { execute command buffer action }
 
          i := 1; { set 1st command filename }
@@ -2592,7 +2594,12 @@ begin { dolink }
             services.fulnam(sndarch);
             services.maknam(netarch, pgmpath, '../libs/network', 'a');
             services.fulnam(netarch);
-            services.maknam(psstdio, pgmpath, '../build/pgen/psystem_stdio', 'o');
+            { a Mac host builds its runtime, and the stdio with it, apart (the
+              makefile's mac target) }
+            if hostid = 4 then
+               services.maknam(psstdio, pgmpath, '../build/mac/psystem_stdio', 'o')
+            else
+               services.maknam(psstdio, pgmpath, '../build/pgen/psystem_stdio', 'o');
             services.fulnam(psstdio);
             { link the prebuilt externals cmach object with the per-program deck
               (program_code.c, a plain byte array compiled here) and the external
@@ -2602,15 +2609,23 @@ begin { dolink }
             putfil(fns); putchr(' ');
             putfil(fnc); putchr(' ');
             putstr('program_code.c'); putchr(' ');
-            putstr('-Wl,-u,getparamfluid -Wl,-u,getparamdump'); putchr(' ');
+            if hostid <> 4 then begin
+               putstr('-Wl,-u,getparamfluid -Wl,-u,getparamdump'); putchr(' ')
+            end;
             putfil(servarch); putchr(' ');
             putfil(sndarch); putchr(' ');
             putfil(netarch); putchr(' ');
             putfil(psstdio); putchr(' ');
             putssl; { OpenSSL, static }
-            putstr(' -Wl,--whole-archive -lasound');
-            putstr(' -Wl,--no-whole-archive -L/usr/local/lib -lfluidsynth');
-            putstr(' -lglib-2.0 -lpcre2-8 -lstdc++ -lpthread -ldl -lm');
+            if hostid = 4 then begin
+               { the Mac sound model: the system frameworks, no plugins }
+               putstr(' -framework CoreMIDI -framework AudioToolbox');
+               putstr(' -framework CoreFoundation -lpthread -lm')
+            end else begin
+               putstr(' -Wl,--whole-archive -lasound');
+               putstr(' -Wl,--no-whole-archive -L/usr/local/lib -lfluidsynth');
+               putstr(' -lglib-2.0 -lpcre2-8 -lstdc++ -lpthread -ldl -lm')
+            end;
             excact(cmdbuf) { execute command buffer action }
 
             end
@@ -2720,13 +2735,21 @@ begin { dolink }
         its functions (e.g. promoted serial code) would leave that object out
         of the link, so force a reference to pull it in: ami_cursor anchors the
         terminal module, ami_cursorg the graphics module (graphics-only, so it
-        unambiguously selects graphics.o). }
-      if windowed then begin putstr('-Wl,-u,ami_cursorg'); putchr(' ') end
-      else if terminaled then begin putstr('-Wl,-u,ami_cursor'); putchr(' ') end;
+        unambiguously selects graphics.o). A Mach-O object (a Mac host) names
+        a C symbol with a leading underscore. }
+      if windowed then begin
+         if hostid = 4 then putstr('-Wl,-u,_ami_cursorg')
+         else putstr('-Wl,-u,ami_cursorg');
+         putchr(' ') end
+      else if terminaled then begin
+         if hostid = 4 then putstr('-Wl,-u,_ami_cursor')
+         else putstr('-Wl,-u,ami_cursor');
+         putchr(' ') end;
       { The synthesizer plugins register from constructors and export nothing
         the program references, so force their archive members into the link
-        (the same anchoring as the I/O models). }
-      if sounded then begin
+        (the same anchoring as the I/O models). The Mac sound model has no
+        plugins. }
+      if sounded and (hostid <> 4) then begin
          putstr('-Wl,-u,setparamfluid -Wl,-u,setparamdump'); putchr(' ') end;
       putstr('-o');
       putchr(' ');
@@ -2750,6 +2773,9 @@ begin { dolink }
         Windows link and not only the networked ones. It is an import library:
         nothing is pulled in unless referenced. }
       if hostid = 3 then putstr(' -lws2_32');
+      { The Mac services library finds the clock setting through
+        CoreFoundation, and every program links services. }
+      if hostid = 4 then putstr(' -framework CoreFoundation');
       { The graphics window library renders through X11/FreeType/FontConfig
         (Linux). A fully static link needs their entire transitive closure;
         the set below is 'pkg-config --static --libs x11 xext xtst freetype2
@@ -2764,7 +2790,15 @@ begin { dolink }
               implicitly. No X11/FreeType/FontConfig closure. winmm supplies
               the joystick calls and the multimedia frame timer. }
             putstr('-lgdi32 -lcomdlg32 -lwinmm')
-         else begin
+         else if hostid = 4 then begin
+            { The Mac graphics model draws through Cocoa and CoreGraphics,
+              with text by CoreText and pictures by ImageIO, and reads
+              joysticks through IOKit. }
+            putstr('-framework Cocoa -framework CoreGraphics');
+            putstr(' -framework CoreText -framework CoreFoundation');
+            putstr(' -framework ImageIO -framework QuartzCore');
+            putstr(' -framework IOKit')
+         end else begin
             putstr('-lXtst -lXi -lXfixes -lXext -lX11 -lpthread -lxcb -lXau -lXdmcp');
             putchr(' ');
             putstr('-lfontconfig -luuid -lexpat -lfreetype -lpng16 -lbz2');
@@ -2778,6 +2812,10 @@ begin { dolink }
         unless referenced. The graphics case already carries both above. }
       if terminaled and (hostid = 3) and not windowed then begin putchr(' ');
          putstr('-lgdi32 -lwinmm') end;
+      { The Mac terminal model reads joysticks through the HID manager of
+        IOKit. }
+      if terminaled and (hostid = 4) and not windowed then begin putchr(' ');
+         putstr('-framework IOKit -framework CoreFoundation') end;
       { The sound library plays through ALSA and synthesizes through
         fluidsynth (whose closure adds glib and pcre2). The static libasound
         and libfluidsynth are locally built and installed in /usr/local/lib
@@ -2791,7 +2829,12 @@ begin { dolink }
          if hostid = 3 then
             { The Windows sound model drives the multimedia MIDI/wave API. }
             putstr('-lwinmm')
-         else begin
+         else if hostid = 4 then begin
+            { The Mac sound model drives CoreMIDI and the AudioToolbox
+              synthesizer and players. }
+            putstr('-framework CoreMIDI -framework AudioToolbox');
+            putstr(' -framework CoreFoundation')
+         end else begin
             { glib 2.73 and on (Ubuntu 24.04's 2.80) use pcre2; the earlier
               glib of 20.04 carries its own pcre as a shared library, so
               pcre (pcre1, gone in 26.04) is never named. fluidsynth 2.3
@@ -4042,6 +4085,10 @@ begin
       famd64sysv := true; samd64sysv := true
 
    end;
+   { A Mac host is an arm64 machine, but the arm64 code generator does not
+     make its objects (it writes for linux): the LLVM target is the one way
+     to an executable there, and its deck is the amd64_sysv one, so that is
+     the default and not the convention of the machine. }
    if fpgen and not samd64sysv and not swindows and not sarm64sysv then begin
 
       if hostid = 3 then begin
@@ -4049,7 +4096,7 @@ begin
       end
       else if psystem_callcon = 4 then begin
          fwindows := true; swindows := true
-      end else if psystem_callcon = 6 then begin
+      end else if (psystem_callcon = 6) and (hostid <> 4) then begin
          farm64sysv := true; sarm64sysv := true
       end else begin famd64sysv := true; samd64sysv := true end
 

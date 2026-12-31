@@ -85,11 +85,9 @@ The present  version of Pascal-P6 is limited to Linux, and has been run
 extensively on Ubuntu. The Windows and Mac OS/X versions are not runnable at
 this time.
 
-You need the "flip" line ending adapation program. If you don't have it, we
-include a copy you can compile, or you can simply go find it. It is a widely
-available program. You can install it on your Linux via:
-
-sudo apt install flip
+You need the "flip" line ending adaptation program. If you don't have it,
+configure compiles the copy we include (source/flip.c) into the bin
+directory, so there is nothing to install.
 
 ================================== Feedback ====================================
 

@@ -42,6 +42,14 @@
 # tests draw on the desktop itself, in view, and are compared with the
 # standards of libs/tests/compare/windows: those carry the theme, fonts and
 # scale of the desktop they were made on, so they serve a like desktop only.
+#
+# A Mac host has no X server either. A character test runs in a tmux session
+# of its own, sized as the xterm is, and the capture is the Mac one
+# (amitk/macosx/terminal_capture.c), which asks tmux for the pane; the
+# standards are the same. The picture tests draw on the desktop itself, in
+# view, and are compared with the standards of libs/tests/compare/macosx,
+# which serve a like desktop only, as on Windows. Needs tmux, and python3 for
+# the picture tests.
 # What follows describes the other hosts.
 #
 # Every test runs on an X server of its own (Xvfb), so nothing appears on the
@@ -124,6 +132,10 @@ prog="$root/bin/$name.$sfx"
 # and has no X server: the test runs in a console of its own (see below).
 win=0
 if command -v cygpath > /dev/null 2>&1; then win=1; prog="$prog.exe"; fi
+# A Mac has no X server either: a character test runs in a tmux session, and
+# a picture test draws on the desktop (see below).
+mac=0
+if [ "$(uname -s)" = "Darwin" ]; then mac=1; fi
 res="${REGRESS_OUT:-libs/tests/test_results/$model}"
 mkdir -p "$res" || exit 1
 case "$res" in
@@ -152,6 +164,16 @@ if [ "$win" = "1" ]; then
     if [ "$pict" = "1" ] && ! command -v python3 > /dev/null 2>&1; then
 
         echo "$name: skipped, no python3"
+        exit 0
+
+    fi
+
+elif [ "$mac" = "1" ]; then
+
+    if { [ "$pict" = "0" ] && ! command -v tmux > /dev/null 2>&1; } || \
+       { [ "$pict" = "1" ] && ! command -v python3 > /dev/null 2>&1; }; then
+
+        echo "$name: skipped, no tmux or python3"
         exit 0
 
     fi
@@ -192,6 +214,7 @@ mask()
 AUTO_EVENT_FILE=""
 evtdirs="linux/plasma/x11 linux/plasma linux"
 if [ "$win" = "1" ]; then evtdirs="windows"; fi
+if [ "$mac" = "1" ]; then evtdirs="macosx"; fi
 for d in $evtdirs ""; do
 
     if [ -f "amitk/tests/event/$d/$name.evt" ]; then
@@ -262,6 +285,78 @@ if [ "$win" = "1" ]; then
             echo "*** the test was stopped at its time limit" >> "$res/$name.out"
 
         fi
+
+    fi
+    rm -f "$run"
+
+elif [ "$mac" = "1" ]; then
+
+    # The Mac. The test is run under its own name, by a link, as on linux.
+    run="$res/$name"
+    rm -f "$run"
+    ln -s "$prog" "$run"
+    if [ "$pict" = "0" ]; then
+
+        # In a tmux session, a terminal emulator with no display: at each
+        # screen the test asks tmux for the contents of its own pane
+        # (amitk/macosx/terminal_capture.c). The session is on a socket of its
+        # own, apart from any tmux of the user's. The pane is the program's
+        # standard output, so only its standard error is kept. The wait ends
+        # with the session: the limit, in half seconds, only bounds a run
+        # that is stuck.
+        geom=80x24
+        if [ "$name" = "window_testc" ]; then geom=132x50; fi
+        tsock="p6_screen_$$"
+        (cd amitk/tests/terminal && \
+         LANG=en_US.UTF-8 tmux -L "$tsock" new-session -d -s run \
+             -x "${geom%x*}" -y "${geom#*x}" \
+             "exec '$run' auto '$lst' 2> '$res/$name.out'")
+        i=0
+        while tmux -L "$tsock" has-session -t run 2> /dev/null && \
+              [ "$i" -lt 2400 ]; do
+
+            sleep 0.5
+            i=$((i+1))
+
+        done
+        if tmux -L "$tsock" has-session -t run 2> /dev/null; then
+
+            echo "*** the test was stopped at its time limit" >> "$res/$name.out"
+
+        fi
+        tmux -L "$tsock" kill-server 2> /dev/null
+        # the file test of terminal_test leaves its file in the sandbox
+        rm -f amitk/tests/terminal/testfile
+        # blanks at the end of a line are not on the screen (see below)
+        if [ -f "$lst" ]; then
+
+            sed 's/ *$//' "$lst" > "$lst.tmp" && mv "$lst.tmp" "$lst"
+
+        fi
+
+    else
+
+        # A picture test draws its windows on the desktop itself, as on
+        # Windows: the Mac has the one screen, so the run is in view, and the
+        # desktop's appearance, fonts and scale are in the pictures. The Mac
+        # has no timeout command, so the limit is kept here.
+        (cd amitk && exec "$run" auto "$lst" < /dev/null) \
+            > "$res/$name.out" 2>&1 &
+        tpid=$!
+        i=0
+        while kill -0 "$tpid" 2> /dev/null && [ "$i" -lt 1800 ]; do
+
+            sleep 0.5
+            i=$((i+1))
+
+        done
+        if kill -0 "$tpid" 2> /dev/null; then
+
+            kill "$tpid" 2> /dev/null
+            echo "*** the test was stopped at its time limit" >> "$res/$name.out"
+
+        fi
+        wait "$tpid" 2> /dev/null
 
     fi
     rm -f "$run"
@@ -357,8 +452,20 @@ if [ "$pict" = "1" ]; then
     # the pictures are a desktop's own: a standard for each
     picdir="linux/xvfb"
     if [ "$win" = "1" ]; then picdir="windows"; fi
+    if [ "$mac" = "1" ]; then picdir="macosx"; fi
     std="$cmpdir/$picdir/$name.cmp"
     skip="$cmpdir/$picdir/$name.skip"
+    # On a Mac the Pascaline tests draw what the C tests draw, to the byte, so
+    # the C tests' own standards serve where there is none here: they are
+    # tens of megabytes, and are not kept twice. One made here (--update)
+    # takes its place.
+    if [ "$mac" = "1" ] && [ "$update" != "1" ] && [ ! -f "$std" ] && \
+       [ -f "amitk/tests/compare/macosx/$name.cmp" ]; then
+
+        std="amitk/tests/compare/macosx/$name.cmp"
+        skip="amitk/tests/compare/macosx/$name.skip"
+
+    fi
     if [ "$update" = "1" ]; then
 
         # a run the event file did not carry through is no standard

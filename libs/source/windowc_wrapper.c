@@ -251,9 +251,10 @@ void wrapper_buffer(long e)
 }
 
 void wrapper_buttonf(pfile pfp, long x1, long y1, long x2, long y2,
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
     long r9pad, /* SysV only: the string pair straddles slot 6, leaving r9 dead;
-                   on win64 the whole pair is stacked and no slot is skipped */
+                   on win64 the whole pair is stacked and no slot is skipped,
+                   and an Apple arm64 machine has eight slots */
 #endif
     string s, int sl, long id)
 {
@@ -278,9 +279,10 @@ void wrapper_buttonsiz(string s, int sl, long* w, long* h)
 }
 
 void wrapper_checkboxf(pfile pfp, long x1, long y1, long x2, long y2,
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
     long r9pad, /* SysV only: the string pair straddles slot 6, leaving r9 dead;
-                   on win64 the whole pair is stacked and no slot is skipped */
+                   on win64 the whole pair is stacked and no slot is skipped,
+                   and an Apple arm64 machine has eight slots */
 #endif
     string s, int sl, long id)
 {
@@ -505,9 +507,10 @@ void wrapper_getwidgettext(long id, string s, int sl)
 }
 
 void wrapper_groupf(pfile pfp, long x1, long y1, long x2, long y2,
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
     long r9pad, /* SysV only: the string pair straddles slot 6, leaving r9 dead;
-                   on win64 the whole pair is stacked and no slot is skipped */
+                   on win64 the whole pair is stacked and no slot is skipped,
+                   and an Apple arm64 machine has eight slots */
 #endif
     string s, int sl, long id)
 {
@@ -703,9 +706,10 @@ void wrapper_querysave(string s, int sl)
 }
 
 void wrapper_radiobuttonf(pfile pfp, long x1, long y1, long x2, long y2,
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
     long r9pad, /* SysV only: the string pair straddles slot 6, leaving r9 dead;
-                   on win64 the whole pair is stacked and no slot is skipped */
+                   on win64 the whole pair is stacked and no slot is skipped,
+                   and an Apple arm64 machine has eight slots */
 #endif
     string s, int sl, long id)
 {

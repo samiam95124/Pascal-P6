@@ -56,12 +56,14 @@ libs/tests/*.a
 libs/*.o
 libs/win64/
 libs/arm64/
+libs/mac/
 libs/llvm/
 # The OpenSSL link for pc, written for the host by configure and bin/build
 # (tools/openssllink.sh, #661)
 libs/openssl.link
 build/qemu/
 build/llvm/
+build/mac/
 libs/tests/tcapture.pas
 libs/tests/tevent.pas
 libs/tests/gcapture.pas

@@ -88,17 +88,23 @@ static void bindnet(pfile infile, pfile outfile, FILE* gf)
     psystem_libcatcfilset(infile, outfile, af);
 }
 
-/* recover the connection's glibc FILE from a Pascaline file */
-static FILE* netfile(pfile f)
+/* recover the connection's glibc FILE from the Ami-stdio file bound to it.
+   Also for cmach, whose file table holds the Ami-stdio files. */
+FILE* wrapper_netfile(void* af)
 {
-    void* af;
-    int   fd;
+    int fd;
 
-    af = psystem_libcrdfil(f); /* Ami-stdio file bound to the variable */
     fd = stdio_fileno(af); /* shared descriptor */
     if (fd < 0 || fd >= MAXNETFIL || !netfil[fd]) return (NULL);
 
     return (netfil[fd]);
+}
+
+/* recover the connection's glibc FILE from a Pascaline file */
+static FILE* netfile(pfile f)
+{
+    /* the Ami-stdio file bound to the variable */
+    return (wrapper_netfile(psystem_libcrdfil(f)));
 }
 
 void wrapper_opennet(pfile infile, pfile outfile, long addr, int port,

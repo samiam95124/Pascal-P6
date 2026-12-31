@@ -892,6 +892,7 @@ windows: boolean; { use Windows calling convention }
 convreq: boolean; { code generator requires an x86 calling convention selection }
 convarm: boolean; { code generator requires the AAPCS64 calling convention }
 arm64_sysv: boolean; { use the AAPCS64 (ARM64) calling convention }
+arm64_mac: boolean; { the machine is an Apple arm64 one (LLVM target) }
 
 { other flags }
 iso7185: boolean; { iso7185 standard flag }
@@ -2086,7 +2087,7 @@ begin
                         end;
                     32: arm64_sysv := option[oi];
                     2:; 3:; 4:; 12:; 20:; 21:; 22:;
-                    24:; 25:; 26:; 10:; 18:; 27:; 30:;
+                    24:; 25:; 26:; 10:; 18:; 27:; 30:; 33:;
                   end
                 end else error('No valid option found');
                 skpspc
@@ -3849,6 +3850,7 @@ begin
       29: amd64_sysv := option[oi];
       31: windows    := option[oi];
       32: arm64_sysv := option[oi];
+      33: arm64_mac  := option[oi];
       2:; 3:; 4:; 12:; 20:; 21:; 22:;
       24:; 25:; 26:; 10:; 18:; 27:; 30:;
     end
@@ -3905,6 +3907,7 @@ begin
   convreq := false; { plain stack model layout unless the target says else }
   convarm := false; { AAPCS64 required if the target says so }
   arm64_sysv := false; { don't use the AAPCS64 calling convention }
+  arm64_mac := false; { the machine is not an Apple arm64 one }
 
   { supress warnings }
   refer(dochkovf);
