@@ -457,9 +457,15 @@ rm -rf "$bp"
 # The prebuilt library modules for the LLVM target go to libs/llvm (pc's
 # llvm module path). Built here, after the generator they need exists.
 # They need clang; without it the LLVM target is not usable and the
-# modules are skipped.
+# modules are skipped. They are also skipped on a windows host (cygpath
+# exists only there), where pc does not have the LLVM target whether or not
+# there is a clang.
 #
-if command -v clang >/dev/null 2>&1; then LLVMLIBS=1; else LLVMLIBS=""; fi
+if command -v clang >/dev/null 2>&1 && ! command -v cygpath >/dev/null 2>&1; then
+   LLVMLIBS=1
+else
+   LLVMLIBS=""
+fi
 #
 # llvmlib <module>: build libs/source/<module> through the LLVM target into
 # libs/llvm/<module>.o. Built in a scratch build path so the amd64 object

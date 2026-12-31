@@ -454,6 +454,22 @@ if ! command -v clang >/dev/null 2>&1; then
 fi
 
 #
+# A windows host (cygpath exists only there) has no llvm model, with or
+# without a clang: pc does not have the LLVM target there.
+#
+if command -v cygpath >/dev/null 2>&1; then
+
+    if [ "$llvm" = "1" ]; then
+
+        echo "*** Error: the llvm model is not available on a windows host"
+        exit 1
+
+    fi
+    models="${models% llvm}"
+
+fi
+
+#
 # The windows tool set: compile and run pick up REGRESS_WINDOWSEXE (the same
 # way they pick up REGRESS_OUT) and use the windows host cell executables
 # (pcom.exe, pgen.exe, pint.exe, pmach.exe, genobj.exe) through the exe

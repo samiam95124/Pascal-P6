@@ -132,12 +132,13 @@ $(error COMPILER must be gcc or clang, not "$(COMPILER)")
 endif
 
 #
-# Windows x64 toolchain. On a Windows host the native gcc is used; on any
-# other host the mingw-w64 cross toolchain is used (Ubuntu package
+# Windows x64 toolchain. On a Windows host the native compiler is used, the
+# one COMPILER selects (clang, or gcc), as for any other host's own products;
+# on any other host the mingw-w64 cross toolchain is used (Ubuntu package
 # gcc-mingw-w64-x86-64). The products run on Windows, or under Wine.
 #
 ifeq ($(OSTYPE),Windows_NT)
-WINCC=gcc
+WINCC=$(CC)
 WINAR=ar
 else
 WINCC=x86_64-w64-mingw32-gcc
@@ -145,8 +146,16 @@ WINAR=x86_64-w64-mingw32-ar
 endif
 # __USE_MINGW_ANSI_STDIO selects mingw's own C99 compliant printf family
 # over the Microsoft C runtime's (2 digit float exponents like glibc, so
-# real number output matches the linux build)
+# real number output matches the linux build). clang warns of -static on
+# each compile, which -Qunused-arguments silences. -fno-addrsig keeps clang
+# from adding its address significance section (.llvm_addrsig) to each
+# object: the GNU linker does not know it, and after a partial link (-r)
+# carries it into the executable as a section at an address the Windows
+# loader rejects, so that the program does not start.
 WINCFLAGS=-static -g3 -DWRDSIZ64 -D__USE_MINGW_ANSI_STDIO=1
+ifeq ($(WINCC),clang)
+WINCFLAGS+=-Qunused-arguments -fno-addrsig
+endif
 
 #
 # arm64 (aarch64 linux) toolchain. On an arm64 host the native gcc is used;
