@@ -467,7 +467,7 @@ table is all you should need to adapt to any byte addressable machine.
 #define MAXFIL       100  /* maximum number of general (temp) files */
 #define FILLEN       2000 /* maximum length of filenames */
 #define REALEF       8    /* real extra field in floating format -1.0e+00 */
-#define MAXOPT       32   /* number of options */
+#define MAXOPT       33   /* number of options */
 #define OPTLEN       10   /* maximum length of option words */
 
 /* version numbers */
@@ -649,7 +649,8 @@ char* opts[] = {
     "amd64_sysv",
     "amdpar",
     "win64",
-    "arm64_sysv"
+    "arm64_sysv",
+    "arm64_mac"
 };
 
 char* optsl[] = {
@@ -684,7 +685,8 @@ char* optsl[] = {
     "amd64_sysv",
     "amdpar",
     "win64",
-    "arm64_sysv"
+    "arm64_sysv",
+    "arm64_mac"
 };
 
 /**************************** Global Variables ********************************/
@@ -1271,6 +1273,9 @@ void wrapper_opennetv6(unsigned char* infile, unsigned char* outfile,
                        long addrh, long addrl, int port, int secure);
 void wrapper_waitnet(unsigned char* infile, unsigned char* outfile,
                      int port, int secure);
+/* the connection's file as the network library knows it (the system's stdio),
+   from the Ami-stdio file bound to it in the file table */
+FILE* wrapper_netfile(void* af);
 /* the openwin bridge (libs/source/graphics_support.c): opens an Ami window and
    binds its files to a pair of var text files. Declared so the graphics
    executor's call is not implicit. */

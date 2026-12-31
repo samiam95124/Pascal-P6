@@ -34,9 +34,9 @@
 #
 # It can also be set in the environment, which is how to select it for a
 # whole bin/build, since that runs make more than once: COMPILER=gcc build.
-# A host with no clang on its path (configure treats clang as optional)
-# builds with gcc without being told. The cross toolchains (win64, arm64)
-# are not affected.
+# A host with no clang on its path builds with gcc without being told
+# (configure asks for clang, since pc's default mode needs it). The cross
+# toolchains (win64, arm64) are not affected.
 #
 ################################################################################
 
@@ -68,7 +68,7 @@ ifneq ($(filter x86_64 amd64,$(MACHINE)),)
 else ifneq ($(filter i386 i486 i586 i686,$(MACHINE)),)
     ARCH=x86
     BITS=bit32
-else ifeq ($(MACHINE),aarch64)
+else ifneq ($(filter aarch64 arm64,$(MACHINE)),)
     ARCH=arm
     BITS=bit64
 else ifneq ($(findstring armv,$(MACHINE)),)
@@ -110,6 +110,8 @@ ARMCELL=hosts/linux/arm/bit64
 #
 ifeq ($(HOST),windows)
     HOSTTARGET=win64
+else ifeq ($(HOST),mac)
+    HOSTTARGET=mac
 else
     HOSTTARGET=all
 endif
@@ -129,6 +131,11 @@ CC=clang
 CFLAGS=-static-libgcc -static-libstdc++ -g3 -DWRDSIZ64 -Qunused-arguments
 else
 $(error COMPILER must be gcc or clang, not "$(COMPILER)")
+endif
+# The Mac's compiler (clang under either name) has no static compiler
+# libraries to ask for, and refuses the options.
+ifeq ($(HOST),mac)
+CFLAGS=-g3 -DWRDSIZ64
 endif
 
 #
@@ -234,7 +241,8 @@ WIN_PSYSTEM_STDIO=$(BUILD)/win64/psystem_stdio.o
 # The default build is for the current host. all is the standard native
 # build; win64 builds the Windows x64 runtime components (cross compiled via
 # mingw-w64 on non-Windows hosts) and arm64 the aarch64 linux runtime
-# components (cross compiled via the aarch64 toolchain on other hosts).
+# components (cross compiled via the aarch64 toolchain on other hosts). mac
+# builds the runtime components of a Mac host, on that host.
 #
 default: $(HOSTTARGET)
 
@@ -252,6 +260,353 @@ win64: $(LIBS)/win64/psystem.a $(LIBS)/win64/main.o \
 	$(WINCELL)/bin/cmach.exe
 
 arm64: $(LIBS)/arm64/psystem.a $(LIBS)/arm64/main.o $(LIBS)/arm64/services.a
+
+#
+# The Mac host (Apple arm64). The one way to an executable there is the LLVM
+# target, so the runtime is the C one that target uses on every machine:
+# psystem with the C shim (psystem_mods, psystem_goto, psystem_exc,
+# psystem_jmp) and the C program entry. services is the Ami one, which the
+# Mac shares with linux (amitk builds its macosx/services.o from
+# linux/services.c too), behind the arm64 wrappers. The LLVM target calls a
+# library wrapper under the convention of the machine as it is (see the
+# arm64_mac option of the LLVM code generator), so the wrappers are the name
+# translations of services_wrapper_arm64.asm; a Mach-O object names a C
+# symbol with a leading underscore, which is put on the names here.
+#
+# The products are built in libs/mac and copied to where pc looks for them
+# on a host of its own, libs and libs/llvm (bin/pc.ins), from which
+# hostinstall takes them to the hosts tree.
+#
+# psystem runs on the Ami stdio (STDIO_BYPASS above), as on linux, and so
+# does services, which is handed its files.
+#
+# The other libraries have only x86 wrapper files, which are name translations
+# too (a jump each), so MACWRAP makes the arm64 Mach-O file from one: the jump
+# becomes a branch, the names take the underscore, and the Windows only
+# argument shuffles of sound are dropped.
+#
+# Sound is the Mac model of Ami (CoreMIDI and AudioToolbox); network is the
+# linux one, which the Mac shares, against the OpenSSL of Homebrew.
+#
+MACSERVCPP=$(SERVCPP)
+MACCFLAGS=-O2 -g3
+MACSNDNETCPP=$(CPPFLAGS64LE) -I$(AMIINC) -I$(LIBS)/source
+MACSSL=$(shell brew --prefix openssl@3 2>/dev/null)
+MACWRAP=sed -E -e '/^\.ifdef WINDOWS/,/^\.endif/d' \
+	-e 's/^([[:space:]]*\.globa?l[[:space:]]+)/\1_/' \
+	-e 's/^([A-Za-z_][^[:space:]]*:)/_\1/' \
+	-e 's/^([[:space:]]+)jmp([[:space:]]+)([A-Za-z_][^[:space:]]*).*$$/\1b\2_\3/' \
+	-e 's/^([[:space:]]+)jmp([[:space:]]+)([0-9][^[:space:]]*).*$$/\1b\2\3/'
+
+mac: $(LIBS)/mac/psystem.a $(LIBS)/mac/psystem_chk.a $(LIBS)/mac/main.o \
+	$(LIBS)/mac/services.a \
+	$(LIBS)/mac/sound.a $(LIBS)/mac/network.a $(LIBS)/mac/terminal.a \
+	$(LIBS)/mac/windowc.a $(LIBS)/mac/graphics.a \
+	$(LIBS)/mac/gnome_widgets.o $(LIBS)/mac/tests.done \
+	bin/cmach bin/spew \
+	$(BUILD)/cmach/cmach_package.o $(BUILD)/cmach/cmach_package_min.o
+	mkdir -p $(LIBS)/llvm
+	cp $(LIBS)/mac/psystem.a $(LIBS)/mac/services.a $(LIBS)
+	cp $(LIBS)/mac/psystem_chk.a $(LIBS)
+	cp $(LIBS)/mac/sound.a $(LIBS)/mac/network.a $(LIBS)
+	cp $(LIBS)/mac/terminal.a $(LIBS)/mac/windowc.a $(LIBS)
+	cp $(LIBS)/mac/graphics.a $(LIBS)/mac/gnome_widgets.o $(LIBS)
+	mkdir -p $(PASCALP6)/source/graph
+	cp $(LIBS)/mac/graphics_blonde.a $(PASCALP6)/source/graph/graphics.a
+	cp $(LIBS)/mac/main.o $(LIBS)
+	cp $(LIBS)/mac/main.o $(LIBS)/llvm
+
+$(LIBS)/mac/psystem.a: $(SOURCE)/pgen/psystem.c \
+	$(SOURCE)/pgen/psystem_mods.c $(SOURCE)/pgen/psystem_goto.c \
+	$(SOURCE)/pgen/psystem_exc.c $(SOURCE)/pgen/psystem_exc.h \
+	$(SOURCE)/pgen/psystem_jmp.c $(AMILIBC)/stdio.c
+	@echo
+	@echo "Building psystem for the mac..."
+	@echo
+	mkdir -p $(BUILD)/mac $(LIBS)/mac
+	$(CC) $(MACCFLAGS) $(CPPFLAGS64LE) $(PSYSTEM_BYPASS) -I$(SOURCE)/pgen \
+		-o $(BUILD)/mac/psystem.o -c $(SOURCE)/pgen/psystem.c
+	for f in psystem_mods psystem_goto psystem_exc psystem_jmp; do \
+		$(CC) $(MACCFLAGS) $(CPPFLAGS64LE) -I$(SOURCE)/pgen \
+			-o $(BUILD)/mac/$$f.o -c $(SOURCE)/pgen/$$f.c || exit 1; \
+	done
+	$(CC) $(MACCFLAGS) $(CPPFLAGS64LE) -DSTDIO_BYPASS -I$(AMILIBC) -I$(AMIINC) \
+		-o $(BUILD)/mac/psystem_stdio.o -c $(AMILIBC)/stdio.c
+	rm -f $(LIBS)/mac/psystem.a
+	ar rc $(LIBS)/mac/psystem.a \
+		$(BUILD)/mac/psystem.o $(BUILD)/mac/psystem_mods.o \
+		$(BUILD)/mac/psystem_goto.o $(BUILD)/mac/psystem_exc.o \
+		$(BUILD)/mac/psystem_jmp.o $(BUILD)/mac/psystem_stdio.o
+
+# psystem with undefined checking (doc/undefined.md), as on linux: psystem.c
+# with CHKDEF, and the other modules as psystem.a built them.
+$(LIBS)/mac/psystem_chk.a: $(LIBS)/mac/psystem.a
+	@echo
+	@echo "Building psystem with undefined checking for the mac..."
+	@echo
+	$(CC) $(MACCFLAGS) $(CPPFLAGS64LE) $(PSYSTEM_BYPASS) -I$(SOURCE)/pgen \
+		-DCHKDEF -o $(BUILD)/mac/psystem_chk.o -c $(SOURCE)/pgen/psystem.c
+	rm -f $(LIBS)/mac/psystem_chk.a
+	ar rc $(LIBS)/mac/psystem_chk.a \
+		$(BUILD)/mac/psystem_chk.o $(BUILD)/mac/psystem_mods.o \
+		$(BUILD)/mac/psystem_goto.o $(BUILD)/mac/psystem_exc.o \
+		$(BUILD)/mac/psystem_jmp.o $(BUILD)/mac/psystem_stdio.o
+
+$(LIBS)/mac/main.o: $(SOURCE)/pgen/main.c
+	mkdir -p $(BUILD)/mac $(LIBS)/mac
+	$(CC) $(MACCFLAGS) $(CPPFLAGS64LE) -I$(SOURCE)/pgen \
+		-o $(LIBS)/mac/main.o -c $(SOURCE)/pgen/main.c
+
+ifneq ($(AMITK),)
+$(LIBS)/mac/services.a: $(AMI)/services.c $(PASCALP6)/amitk/utils/config.c \
+	$(LIBS)/source/services_wrapper_arm64.asm \
+	$(LIBS)/source/services_wrapper.c \
+	$(LIBS)/source/services_support.c \
+	$(LIBS)/source/support.c \
+	$(LIBS)/source/services_wrapper.h \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building services for the mac..."
+	@echo
+	mkdir -p $(BUILD)/mac $(LIBS)/mac
+	$(CC) $(MACCFLAGS) $(MACSERVCPP) \
+		-o $(BUILD)/mac/support.o -c $(LIBS)/source/support.c
+	$(CC) $(MACCFLAGS) $(MACSERVCPP) \
+		-o $(BUILD)/mac/services_support.o -c $(LIBS)/source/services_support.c
+	sed -E -e 's/^([[:space:]]*\.globa?l[[:space:]]+)/\1_/' \
+		-e 's/^([A-Za-z_][^[:space:]]*:)/_\1/' \
+		-e 's/^([[:space:]]+b[[:space:]]+)([A-Za-z_])/\1_\2/' \
+		$(LIBS)/source/services_wrapper_arm64.asm \
+		> $(BUILD)/mac/services_wrapper_mac.s
+	$(CC) -o $(BUILD)/mac/services_wrapper_asm.o \
+		-c -x assembler $(BUILD)/mac/services_wrapper_mac.s
+	$(CC) $(MACCFLAGS) $(MACSERVCPP) \
+		-o $(BUILD)/mac/services_wrapper.o -c $(LIBS)/source/services_wrapper.c
+	$(CC) $(MACCFLAGS) $(MACSERVCPP) \
+		-o $(BUILD)/mac/services.o -c $(AMI)/services.c
+	$(CC) $(MACCFLAGS) $(MACSERVCPP) \
+		-o $(BUILD)/mac/services_config.o -c $(PASCALP6)/amitk/utils/config.c
+	rm -f $(LIBS)/mac/services.a
+	ar rc $(LIBS)/mac/services.a $(BUILD)/mac/services_wrapper_asm.o \
+		$(BUILD)/mac/services_wrapper.o $(BUILD)/mac/services.o \
+		$(BUILD)/mac/services_config.o \
+		$(BUILD)/mac/services_support.o $(BUILD)/mac/support.o
+
+$(LIBS)/mac/sound.a: $(PASCALP6)/amitk/macosx/sound.c \
+	$(LIBS)/source/sound_wrapper.asm \
+	$(LIBS)/source/sound_wrapper.c \
+	$(LIBS)/mac/services.a
+	@echo
+	@echo "Building sound for the mac..."
+	@echo
+	mkdir -p $(BUILD)/mac $(LIBS)/mac
+	$(MACWRAP) $(LIBS)/source/sound_wrapper.asm \
+		> $(BUILD)/mac/sound_wrapper_mac.s
+	$(CC) -o $(BUILD)/mac/sound_wrapper_asm.o \
+		-c -x assembler $(BUILD)/mac/sound_wrapper_mac.s
+	$(CC) $(MACCFLAGS) $(MACSNDNETCPP) \
+		-o $(BUILD)/mac/sound_wrapper.o -c $(LIBS)/source/sound_wrapper.c
+	$(CC) $(MACCFLAGS) $(MACSNDNETCPP) \
+		-o $(BUILD)/mac/sound.o -c $(PASCALP6)/amitk/macosx/sound.c
+	rm -f $(LIBS)/mac/sound.a
+	ar rc $(LIBS)/mac/sound.a $(BUILD)/mac/sound_wrapper_asm.o \
+		$(BUILD)/mac/sound_wrapper.o $(BUILD)/mac/sound.o \
+		$(BUILD)/mac/support.o
+
+$(LIBS)/mac/network.a: $(AMI)/network.c \
+	$(LIBS)/source/network_wrapper.asm \
+	$(LIBS)/source/network_wrapper.c \
+	$(LIBS)/source/network_support.c \
+	$(LIBS)/mac/services.a
+	@echo
+	@echo "Building network for the mac..."
+	@echo
+	mkdir -p $(BUILD)/mac $(LIBS)/mac
+	$(MACWRAP) $(LIBS)/source/network_wrapper.asm \
+		> $(BUILD)/mac/network_wrapper_mac.s
+	$(CC) -o $(BUILD)/mac/network_wrapper_asm.o \
+		-c -x assembler $(BUILD)/mac/network_wrapper_mac.s
+	$(CC) $(MACCFLAGS) $(MACSNDNETCPP) \
+		-o $(BUILD)/mac/network_wrapper.o -c $(LIBS)/source/network_wrapper.c
+	$(CC) $(MACCFLAGS) $(MACSNDNETCPP) \
+		-o $(BUILD)/mac/network_support.o -c $(LIBS)/source/network_support.c
+	$(CC) $(MACCFLAGS) $(MACSNDNETCPP) -I$(MACSSL)/include \
+		-o $(BUILD)/mac/network.o -c $(AMI)/network.c
+	rm -f $(LIBS)/mac/network.a
+	ar rc $(LIBS)/mac/network.a $(BUILD)/mac/network_wrapper_asm.o \
+		$(BUILD)/mac/network_wrapper.o $(BUILD)/mac/network_support.o \
+		$(BUILD)/mac/network.o $(BUILD)/mac/support.o
+
+# Terminal is the linux model of Ami, which the Mac shares, with the Mac's
+# event handler (macosx/system_event.c, on kqueue) and joysticks (the HID
+# manager of IOKit).
+$(LIBS)/mac/terminal.a: $(AMI)/terminal.c \
+	$(PASCALP6)/amitk/macosx/system_event.c \
+	$(PASCALP6)/amitk/macosx/joystick_hid.c \
+	$(LIBS)/source/terminal_wrapper.asm \
+	$(LIBS)/source/terminal_wrapper.c \
+	$(LIBS)/source/terminal_support.c \
+	$(LIBS)/source/support.h \
+	$(LIBS)/mac/services.a
+	@echo
+	@echo "Building terminal for the mac..."
+	@echo
+	mkdir -p $(BUILD)/mac $(LIBS)/mac
+	$(MACWRAP) $(LIBS)/source/terminal_wrapper.asm \
+		> $(BUILD)/mac/terminal_wrapper_mac.s
+	$(CC) -o $(BUILD)/mac/terminal_wrapper_asm.o \
+		-c -x assembler $(BUILD)/mac/terminal_wrapper_mac.s
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/terminal_support.o -c $(LIBS)/source/terminal_support.c
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/terminal_wrapper.o -c $(LIBS)/source/terminal_wrapper.c
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/terminal.o -c $(AMI)/terminal.c
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/term_services.o -c $(AMI)/services.c
+	$(CC) $(MACCFLAGS) $(TERMCPP) -I$(AMI) \
+		-o $(BUILD)/mac/system_event.o \
+		-c $(PASCALP6)/amitk/macosx/system_event.c
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/config.o -c $(PASCALP6)/amitk/utils/config.c
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/joystick_hid.o \
+		-c $(PASCALP6)/amitk/macosx/joystick_hid.c
+	rm -f $(LIBS)/mac/terminal.a
+	ar rc $(LIBS)/mac/terminal.a $(BUILD)/mac/terminal_wrapper_asm.o \
+		$(BUILD)/mac/terminal_wrapper.o $(BUILD)/mac/terminal_support.o \
+		$(BUILD)/mac/terminal.o $(BUILD)/mac/term_services.o \
+		$(BUILD)/mac/system_event.o $(BUILD)/mac/config.o \
+		$(BUILD)/mac/joystick_hid.o $(BUILD)/mac/support.o
+
+# windowc, the window manager in character mode, over the terminal model, as
+# on linux: one object of the two, so that terminal's names bind within it.
+$(LIBS)/mac/windowc.a: $(LIBS)/mac/terminal.a \
+	$(PASCALP6)/amitk/portable/windowc.c \
+	$(LIBS)/source/windowc_wrapper.asm \
+	$(LIBS)/source/windowc_wrapper.c \
+	$(LIBS)/source/windowc_support.c \
+	$(LIBS)/source/graphics_support.c \
+	$(LIBS)/source/support.h
+	@echo
+	@echo "Building windowc for the mac..."
+	@echo
+	$(MACWRAP) $(LIBS)/source/windowc_wrapper.asm \
+		> $(BUILD)/mac/windowc_wrapper_mac.s
+	$(CC) -o $(BUILD)/mac/windowc_wrapper_asm.o \
+		-c -x assembler $(BUILD)/mac/windowc_wrapper_mac.s
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/windowc_support.o -c $(LIBS)/source/windowc_support.c
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/windowc_wrapper.o -c $(LIBS)/source/windowc_wrapper.c
+	$(CC) $(MACCFLAGS) $(TERMCPP) \
+		-o $(BUILD)/mac/windowc.o -c $(PASCALP6)/amitk/portable/windowc.c
+	ld -r -o $(BUILD)/mac/windowc_terminal.o \
+		$(BUILD)/mac/terminal.o $(BUILD)/mac/windowc.o
+	ar rc $(LIBS)/mac/windowc.a $(BUILD)/mac/windowc_wrapper_asm.o \
+		$(BUILD)/mac/windowc_wrapper.o $(BUILD)/mac/windowc_support.o \
+		$(BUILD)/mac/windowc_terminal.o $(BUILD)/mac/term_services.o \
+		$(BUILD)/mac/system_event.o $(BUILD)/mac/config.o \
+		$(BUILD)/mac/joystick_hid.o $(BUILD)/mac/support.o
+
+# Graphics is the Mac model of Ami: graphics.c over the Cocoa layer of
+# graphics_cocoa.m, which is Objective-C under automatic reference counting.
+# It keeps its own events and joysticks. The second archive is the same
+# without the standard window (NOSTDWIN), for the graphical interpreters; it
+# is installed as source/graph/graphics.a.
+MACGRAPHCPP=$(CPPFLAGS64LE) -DSTDIO_BYPASS -I$(AMILIBC) -I$(AMIINC) \
+	-I$(LIBS)/source -I$(PASCALP6)/amitk/macosx -I$(AMI)
+MACGRAPHOBJ=$(BUILD)/mac/graphics_wrapper_asm.o \
+	$(BUILD)/mac/graphics_wrapper.o $(BUILD)/mac/graphics_support.o \
+	$(BUILD)/mac/graphics_cocoa.o $(BUILD)/mac/graph_services.o \
+	$(BUILD)/mac/graph_config.o $(BUILD)/mac/joystick_hid.o \
+	$(BUILD)/mac/support.o
+$(LIBS)/mac/graphics.a: $(PASCALP6)/amitk/macosx/graphics.c \
+	$(PASCALP6)/amitk/macosx/graphics_cocoa.m \
+	$(PASCALP6)/amitk/macosx/pa_cocoa.h \
+	$(LIBS)/source/graphics_wrapper.asm \
+	$(LIBS)/source/graphics_wrapper.c \
+	$(LIBS)/source/graphics_support.c \
+	$(LIBS)/source/support.h \
+	$(LIBS)/mac/terminal.a
+	@echo
+	@echo "Building graphics for the mac..."
+	@echo
+	$(MACWRAP) $(LIBS)/source/graphics_wrapper.asm \
+		> $(BUILD)/mac/graphics_wrapper_mac.s
+	$(CC) -o $(BUILD)/mac/graphics_wrapper_asm.o \
+		-c -x assembler $(BUILD)/mac/graphics_wrapper_mac.s
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) \
+		-o $(BUILD)/mac/graphics_support.o -c $(LIBS)/source/graphics_support.c
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) \
+		-o $(BUILD)/mac/graphics_wrapper.o -c $(LIBS)/source/graphics_wrapper.c
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) \
+		-o $(BUILD)/mac/graphics.o -c $(PASCALP6)/amitk/macosx/graphics.c
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) -DNOSTDWIN \
+		-o $(BUILD)/mac/graphics_blonde.o \
+		-c $(PASCALP6)/amitk/macosx/graphics.c
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) -fobjc-arc \
+		-o $(BUILD)/mac/graphics_cocoa.o \
+		-c $(PASCALP6)/amitk/macosx/graphics_cocoa.m
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) \
+		-o $(BUILD)/mac/graph_services.o -c $(AMI)/services.c
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) \
+		-o $(BUILD)/mac/graph_config.o -c $(PASCALP6)/amitk/utils/config.c
+	ar rc $(LIBS)/mac/graphics.a $(BUILD)/mac/graphics.o $(MACGRAPHOBJ)
+	ar rc $(LIBS)/mac/graphics_blonde.a $(BUILD)/mac/graphics_blonde.o \
+		$(MACGRAPHOBJ)
+
+# the widgets, drawn through graphics, as on linux
+$(LIBS)/mac/gnome_widgets.o: $(PASCALP6)/amitk/portable/gnome_widgets.c \
+	$(PASCALP6)/amitk/portable/plasma_widgets.c \
+	$(PASCALP6)/amitk/portable/widget_base.c $(LIBS)/mac/graphics.a
+	for f in gnome_widgets plasma_widgets widget_base; do \
+		$(CC) $(MACCFLAGS) $(MACGRAPHCPP) -o $(BUILD)/mac/$$f.o \
+			-c $(PASCALP6)/amitk/portable/$$f.c || exit 1; \
+	done
+	ld -r -o $(LIBS)/mac/gnome_widgets.o \
+		$(BUILD)/mac/gnome_widgets.o $(BUILD)/mac/plasma_widgets.o \
+		$(BUILD)/mac/widget_base.o
+
+# The capture and event libraries of the screen tests. The terminal capture
+# of the Mac reads the pane of the tmux session the test runs in, and the
+# screen capture reads the window through CoreGraphics.
+$(LIBS)/mac/tests.done: $(PASCALP6)/amitk/macosx/terminal_capture.c \
+	$(PASCALP6)/amitk/macosx/screen_capture.c \
+	$(PASCALP6)/amitk/tests/source/auto_event.c \
+	$(wildcard $(LIBS)/tests/support/*) $(LIBS)/mac/graphics.a
+	@echo
+	@echo "Building the screen test libraries for the mac..."
+	@echo
+	mkdir -p $(LIBS)/tests
+	for f in tcapture tevent gcapture gevent; do \
+		$(MACWRAP) $(LIBS)/tests/support/$${f}_wrapper.asm \
+			> $(BUILD)/mac/$${f}_wrapper_mac.s || exit 1; \
+		$(CC) -o $(BUILD)/mac/$${f}_wrapper_asm.o \
+			-c -x assembler $(BUILD)/mac/$${f}_wrapper_mac.s || exit 1; \
+		$(CC) $(MACCFLAGS) $(MACGRAPHCPP) -o $(BUILD)/mac/$${f}_wrapper.o \
+			-c $(LIBS)/tests/support/$${f}_wrapper.c || exit 1; \
+		cp $(LIBS)/tests/support/$$f.pas $(LIBS)/tests/$$f.pas; \
+	done
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) -o $(BUILD)/mac/terminal_capture.o \
+		-c $(PASCALP6)/amitk/macosx/terminal_capture.c
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) -o $(BUILD)/mac/screen_capture.o \
+		-c $(PASCALP6)/amitk/macosx/screen_capture.c
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) -DAUTO_EVENT_TERMINAL \
+		-o $(BUILD)/mac/auto_eventt.o \
+		-c $(PASCALP6)/amitk/tests/source/auto_event.c
+	$(CC) $(MACCFLAGS) $(MACGRAPHCPP) -o $(BUILD)/mac/auto_eventg.o \
+		-c $(PASCALP6)/amitk/tests/source/auto_event.c
+	ar rc $(LIBS)/tests/tcapture.a $(BUILD)/mac/tcapture_wrapper_asm.o \
+		$(BUILD)/mac/tcapture_wrapper.o $(BUILD)/mac/terminal_capture.o
+	ar rc $(LIBS)/tests/tevent.a $(BUILD)/mac/tevent_wrapper_asm.o \
+		$(BUILD)/mac/tevent_wrapper.o $(BUILD)/mac/auto_eventt.o
+	ar rc $(LIBS)/tests/gcapture.a $(BUILD)/mac/gcapture_wrapper_asm.o \
+		$(BUILD)/mac/gcapture_wrapper.o $(BUILD)/mac/screen_capture.o
+	ar rc $(LIBS)/tests/gevent.a $(BUILD)/mac/gevent_wrapper_asm.o \
+		$(BUILD)/mac/gevent_wrapper.o $(BUILD)/mac/auto_eventg.o
+	touch $(LIBS)/mac/tests.done
+endif
 
 #
 # The runtimes of the LLVM target's cross machines: psystem and the program
@@ -1509,10 +1864,19 @@ CMACHSYNTH=-Wl,-u,getparamfluid -Wl,-u,getparamdump
 SSLLIBS=$(shell CC=$(CC) $(PASCALP6)/tools/openssllink.sh)
 CMACHEXTLIBS=$(CMACHSYNTH) $(LIBS)/services.a $(LIBS)/sound.a $(LIBS)/network.a $(PSYSTEM_STDIO) \
 	$(SSLLIBS) -Wl,--whole-archive -lasound -Wl,--no-whole-archive -L/usr/local/lib -lfluidsynth -lglib-2.0 -lpcre2-8 -lstdc++ -lpthread -ldl -lm
+CMACHDEPS=$(LIBS)/services.a $(LIBS)/sound.a $(LIBS)/network.a $(LIBS)/psystem.a
+# A Mac host links its own archives (see the mac target): the sound model is
+# the one of the system frameworks, with no synthesizer plugins to anchor.
+ifeq ($(HOST),mac)
+CMACHDEPS=$(LIBS)/mac/services.a $(LIBS)/mac/sound.a $(LIBS)/mac/network.a \
+	$(LIBS)/mac/psystem.a
+CMACHEXTLIBS=$(LIBS)/mac/services.a $(LIBS)/mac/sound.a $(LIBS)/mac/network.a \
+	$(BUILD)/mac/psystem_stdio.o $(SSLLIBS) -framework CoreMIDI \
+	-framework AudioToolbox -framework CoreFoundation -lpthread -lm
+endif
 
 cmach: bin/cmach
-bin/cmach: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern.inc \
-		$(LIBS)/services.a $(LIBS)/sound.a $(LIBS)/network.a $(LIBS)/psystem.a
+bin/cmach: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern.inc $(CMACHDEPS)
 	@echo
 	@echo "Building cmach..."
 	@echo
@@ -1585,6 +1949,19 @@ bin/cmacht: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern_term.inc \
 		$(LIBS)/win64/terminal.a $(WINCMACHLIBS) -lgdi32
 	cp $(BUILD)/win64/cmacht.exe $(PASCALP6)/bin/cmacht
 	cp $(BUILD)/win64/cmacht.exe $(WINCELL)/bin/cmacht.exe
+else ifeq ($(HOST),mac)
+# Mac host: the Mac's archives (see the mac target) and frameworks. services
+# is terminal's own copy, so services.a follows it for what is left.
+bin/cmacht: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern_term.inc \
+		$(CMACHDEPS) $(LIBS)/mac/terminal.a
+	@echo
+	@echo "Building cmacht (terminal flavor) for the mac..."
+	@echo
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) $(CMACHEXT) -DTERMINAL -o $(BUILD)/cmacht64le \
+		$(SOURCE)/cmach/cmach.c $(LIBS)/mac/terminal.a $(CMACHEXTLIBS) \
+		-framework IOKit
+	cp $(BUILD)/cmacht64le $(PASCALP6)/bin/cmacht
 else
 bin/cmacht: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern_term.inc \
 		$(LIBS)/services.a $(LIBS)/terminal.a $(LIBS)/sound.a $(LIBS)/network.a \
@@ -1625,6 +2002,21 @@ bin/cmachg: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern_graph.inc \
 		source/graph/win64/graphics.a $(WINCMACHLIBS) -lgdi32 -lcomdlg32
 	cp $(BUILD)/win64/cmachg.exe $(PASCALP6)/bin/cmachg
 	cp $(BUILD)/win64/cmachg.exe $(WINCELL)/bin/cmachg.exe
+else ifeq ($(HOST),mac)
+# Mac host: the graphics archive without the standard window, the widgets
+# and the frameworks of the Mac graphics model.
+bin/cmachg: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern_graph.inc \
+		$(CMACHDEPS) $(LIBS)/mac/graphics.a $(LIBS)/mac/gnome_widgets.o
+	@echo
+	@echo "Building cmachg (graphics flavor) for the mac..."
+	@echo
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(CPPFLAGS64LE) $(CMACHEXT) -DGRAPHICS -o $(BUILD)/cmachg64le \
+		$(SOURCE)/cmach/cmach.c $(LIBS)/mac/graphics_blonde.a \
+		$(LIBS)/mac/gnome_widgets.o $(CMACHEXTLIBS) \
+		-framework Cocoa -framework CoreGraphics -framework CoreText \
+		-framework ImageIO -framework QuartzCore -framework IOKit
+	cp $(BUILD)/cmachg64le $(PASCALP6)/bin/cmachg
 else
 bin/cmachg: $(SOURCE)/cmach/cmach.c $(SOURCE)/cmach/extern_graph.inc \
 		$(LIBS)/services.a source/graph/graphics.a $(LIBS)/gnome_widgets.o \

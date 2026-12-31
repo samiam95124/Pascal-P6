@@ -130,11 +130,16 @@ policies, either expressed or implied, of the Pascal-P6 project.
 #include <string.h>
 #include <stdint.h>
 #ifdef CHKDEF
-#ifndef __linux__
-#error CHKDEF, undefined checking, is implemented for Linux hosts only
+#if !defined(__linux__) && !defined(__APPLE__)
+#error CHKDEF, undefined checking, is implemented for Linux and Mac hosts only
 #endif
 #include <sys/mman.h>
 #include <sys/resource.h>
+#ifdef __APPLE__
+#include <mach-o/getsect.h>
+#include <mach-o/ldsyms.h>
+#include <pthread.h>
+#endif
 #endif
 
 /*
@@ -2602,10 +2607,46 @@ static unsigned char* heapsfl[HEAPSML/HEAPBAL+1];
 /** Disposed blocks are never used again */
 long psystem_dochkrpt = DOCHKRPT;
 
+#ifdef __APPLE__
+/* The initialized data and the bss of the program on a Mac. A Mach-O program
+   has no symbols for them, so they are found in the data segment of the
+   program's header: the zero filled sections (the bss and the commons) are
+   the last of the segment, and the initialized data is what precedes them.
+   The addresses are those of the program as loaded. */
+static unsigned char *__data_start, *_edata, *_end;
+
+static void defdat(void)
+
+{
+
+    static const char* zf[] = { "__bss", "__common" };
+    unsigned long      l;
+    unsigned char*     p;
+    int                i;
+
+    __data_start = getsegmentdata(&_mh_execute_header, "__DATA", &l);
+    if (!__data_start) { /* no data at all */
+
+        __data_start = (unsigned char*)&__data_start;
+        l = 0;
+
+    }
+    _end = __data_start+l;
+    _edata = _end;
+    for (i = 0; i < 2; i++) {
+
+        p = getsectiondata(&_mh_execute_header, "__DATA", zf[i], &l);
+        if (p && p < _edata) _edata = p;
+
+    }
+
+}
+#else
 /* the initialized data and the bss of the program, from the linker */
 extern char __data_start[], _edata[], _end[];
 /* the stack as the program was entered, from glibc */
 extern void* __libc_stack_end __attribute__((weak));
+#endif
 
 /* Header of the heap block at the given address. The header is a single word
    holding the length of the block, including the header. The blocks lie end
@@ -2679,12 +2720,20 @@ static void definit(void)
 
     /* The globals. The Pascal globals lie in the bss, and start undefined. The
        initialized data is constants and the globals of C, and is defined. */
+#ifdef __APPLE__
+    defdat(); /* find the data of the program */
+#endif
     defrgn(&defglb, (unsigned char*)__data_start, (unsigned char*)_end);
 
     /* The stack. It grows down from its top to the limit the system sets. */
+#ifdef __APPLE__
+    top = (unsigned long)pthread_get_stackaddr_np(pthread_self());
+    if (!top) top = (unsigned long)&loc;
+#else
     if (&__libc_stack_end && __libc_stack_end)
         top = (unsigned long)__libc_stack_end;
     else top = (unsigned long)&loc; /* no better is known, use where we are */
+#endif
     top = (top+4095) & ~4095UL; /* round up to a page */
     ss = DEFSTACKSIZE;
     if (!getrlimit(RLIMIT_STACK, &rl) && rl.rlim_cur != RLIM_INFINITY &&

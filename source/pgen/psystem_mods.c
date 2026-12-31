@@ -15,22 +15,39 @@
 * identifier) are a GNU ld feature, also provided by gold and lld. They are    *
 * weak, so a link without any entry resolves to an empty chain.                *
 *                                                                              *
+* On a Mac the object format is Mach-O, where a section is named by segment    *
+* and section (__DATA,__p6_mods, as the LLVM target names it there) and the    *
+* linker provides its bounds under the section$start and section$end names,    *
+* empty where no object has the section.                                       *
+*                                                                              *
 *******************************************************************************/
 
 #include <stdio.h>
 #include <stdlib.h>
 
+#if defined(__APPLE__)
+extern void (*__start_psystem_llvm_mods[])(void)
+    __asm__("section$start$__DATA$__p6_mods");
+extern void (*__stop_psystem_llvm_mods[])(void)
+    __asm__("section$end$__DATA$__p6_mods");
+#else
 extern void (*__start_psystem_llvm_mods[])(void) __attribute__((weak));
 extern void (*__stop_psystem_llvm_mods[])(void) __attribute__((weak));
+#endif
 
 static int modidx = 0; /* next entry to call */
 
 /* call the next module in the initialization chain */
 void psystem_llvm_nextmod(void)
 {
+    /* The bounds are read through volatile pointers: they are two symbols
+       to the compiler, which may otherwise take them never to be equal and
+       drop the test for an empty chain. */
+    void (**volatile lo)(void) = __start_psystem_llvm_mods;
+    void (**volatile hi)(void) = __stop_psystem_llvm_mods;
     void (*f)(void);
 
-    if (modidx == 0 && __start_psystem_llvm_mods == __stop_psystem_llvm_mods) {
+    if (modidx == 0 && lo == hi) {
 
         /* nothing registered: the program's objects were built by a generator
            that chained the modules by falling through, before the section.
@@ -40,8 +57,8 @@ void psystem_llvm_nextmod(void)
         exit(1);
 
     }
-    if (&__start_psystem_llvm_mods[modidx] < __stop_psystem_llvm_mods) {
-        f = __start_psystem_llvm_mods[modidx];
+    if (&lo[modidx] < hi) {
+        f = lo[modidx];
         modidx++;
         f();
     }

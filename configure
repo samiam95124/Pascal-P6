@@ -16,6 +16,9 @@
 # which the toolchain supplies, so only the tools and OpenSSL are checked, and
 # nothing is installed: MSYS2 packages are installed by hand with pacman.
 #
+# On a Mac (Apple arm64) the build is through the LLVM target with the clang
+# of the Xcode command line tools, which is all that is checked.
+#
 ################################################################################
 
 #
@@ -85,9 +88,16 @@ function checkexists {
 # shared objects only. A static build also needs tools/staticdeps/build.sh,
 # which builds the archives; --static runs it.
 #
+# clang is needed as gcc is: the LLVM target is pc's default mode (the llvm
+# instruction of bin/pc.ins), so pc assembles and links with clang unless
+# told otherwise (-pgen), which is how bin/build compiles the tools. The
+# makefile also builds the C sources with it. The version it has to be is
+# checked further down.
+#
 DEPS="
 cmd;gcc;build-essential;gcc
 cmd;g++;build-essential;gcc-c++
+cmd;clang;clang;clang
 cmd;make;build-essential;make
 cmd;ar;binutils;binutils
 cmd;pkg-config;pkg-config;pkgconf-pkg-config
@@ -144,6 +154,27 @@ cmd;openbox;openbox;openbox
 "
 
 #
+# The Windows host equivalent of TDEPS, in the format of WINDEPS below. The
+# character tests there run in a console and need nothing more; the picture
+# tests are compared by bin/piccmp as on Linux, and are skipped without
+# python3.
+#
+WINTDEPS="
+cmd;python3;mingw-w64-x86_64-python
+"
+
+#
+# The Mac host equivalent of TDEPS, with the Homebrew package in the third
+# field. The character tests run in a tmux session, and the picture tests,
+# which draw on the desktop itself, are compared by bin/piccmp, which is
+# python3.
+#
+MACTDEPS="
+cmd;tmux;tmux
+cmd;python3;python3
+"
+
+#
 # The Windows host equivalent of DEPS, in the same format, with the MSYS2
 # pacman package in the third field. The compiler, binutils and pkg-config
 # are the mingw64 ones (the products are native Windows executables); make
@@ -159,6 +190,23 @@ cmd;make;make
 cmd;ar;mingw-w64-x86_64-binutils
 cmd;pkg-config;mingw-w64-x86_64-pkgconf
 pkg;openssl;mingw-w64-x86_64-openssl
+"
+
+#
+# The Mac host equivalent of DEPS, in the same format. The compiler is the
+# clang of the Xcode command line tools, which supply every tool named here
+# (gcc there is clang under another name), so the third field is that one
+# install and not a package. No library is named: the one way to an
+# executable on a Mac is the LLVM target, whose runtime is C, and the Ami
+# models built there so far need nothing beyond the system, but for network,
+# which links the OpenSSL of Homebrew: tools/openssllink.sh, run below, warns
+# if that is absent.
+#
+MACDEPS="
+cmd;clang;xcode-select
+cmd;gcc;xcode-select
+cmd;make;xcode-select
+cmd;ar;xcode-select
 "
 
 #
@@ -235,6 +283,19 @@ function installdeps {
         if [ "$host" = "windows" ] ; then
 
             echo "Install these from an MSYS2 shell with: pacman -S --needed$missing"
+            return 1
+
+        fi
+        if [ "$host" = "mac" ] ; then
+
+            # what the system does not carry is Homebrew's
+            case "$missing" in
+
+                *xcode-select*) echo "Install the Xcode command line tools" \
+                                     "with: xcode-select --install" ;;
+                *)              echo "Install these with: brew install$missing" ;;
+
+            esac
             return 1
 
         fi
@@ -329,7 +390,7 @@ case `uname -m` in
 
     x86_64|amd64)        arch="x86";   bits="64" ;;
     i386|i486|i586|i686) arch="x86";   bits="32" ;;
-    aarch64)             arch="arm";   bits="64" ;;
+    aarch64|arm64)       arch="arm";   bits="64" ;;
     armv*)               arch="arm";   bits="32" ;;
     riscv64)             arch="riscv"; bits="64" ;;
     riscv32)             arch="riscv"; bits="32" ;;
@@ -427,7 +488,8 @@ checkexists ls
 #
 # On Windows the table is WINDEPS, there is no package manager to run (MSYS2
 # packages are installed by hand with pacman, which needs no root), and the
-# Linux library list does not apply.
+# Linux library list does not apply. Nor does it on a Mac, where the table
+# is MACDEPS and the tools come with the Xcode command line tools.
 #
 pkgmgr=
 pkgfmt="deb"
@@ -435,6 +497,11 @@ deps="$DEPS"
 if [ "$host" = "windows" ] ; then
 
     deps="$WINDEPS"
+    noinstall="1"
+
+elif [ "$host" = "mac" ] ; then
+
+    deps="$MACDEPS"
     noinstall="1"
 
 elif command -v apt-get >/dev/null ; then
@@ -475,7 +542,12 @@ installdeps || softfail="1"
 # The library checks ask pkg-config, so they only mean anything once it is
 # there.
 #
-if command -v pkg-config >/dev/null ; then
+if [ "$host" = "mac" ] ; then
+
+    # no library is asked for on a Mac (see MACDEPS), so nor is pkg-config
+    :
+
+elif command -v pkg-config >/dev/null ; then
 
     checkdeps lib "$deps"
     installdeps || softfail="1"
@@ -489,15 +561,29 @@ fi
 
 #
 # The tools of the regression's screen tests. A build does not need them, so
-# one that cannot be installed is reported and no more: the screen tests are
-# then skipped.
+# one that cannot be installed is reported and no more: the screen tests
+# that need it are then skipped.
 #
+tdeps=
 if [ "$host" = "linux" ] ; then
 
-    checkdeps cmd "$TDEPS"
+    tdeps="$TDEPS"
+
+elif [ "$host" = "windows" ] ; then
+
+    tdeps="$WINTDEPS"
+
+elif [ "$host" = "mac" ] ; then
+
+    tdeps="$MACTDEPS"
+
+fi
+if [ -n "$tdeps" ] ; then
+
+    checkdeps cmd "$tdeps"
     if ! installdeps ; then
 
-        echo "*** The regression's screen tests will be skipped without these"
+        echo "*** The regression's screen tests that need these will be skipped"
 
     fi
 
@@ -533,11 +619,11 @@ fi
 #
 # The LLVM target (pc -llvm) writes textual LLVM IR with opaque pointers,
 # which clang 15 and later read; an older clang rejects every module it is
-# handed ("expected type"). clang is optional: with none on the path the
-# LLVM target is unavailable, bin/build and regress leave it out, and
-# nothing is asked. With one that is too old the build would fail partway
-# through instead, so the newest clang the host has installed, or failing
-# that the newest its package lists carry, is offered as an upgrade:
+# handed ("expected type"). clang itself is one of the dependencies above,
+# and one that is missing has been reported there. With one that is too old
+# the build would fail partway through, so the newest clang the host has
+# installed, or failing that the newest its package lists carry, is offered
+# as an upgrade:
 # installed if need be, and made the default clang through
 # update-alternatives (bin/pc.ins names the driver "clang"). Declining ends
 # configure, since the tree does not build with that clang on the path.
@@ -660,10 +746,6 @@ if [ "$host" = "linux" ] && command -v clang >/dev/null ; then
         fi
 
     fi
-
-elif [ "$host" = "linux" ] ; then
-
-    echo "No clang: the LLVM target (pc -llvm) will not be available"
 
 fi
 
@@ -845,11 +927,14 @@ rm -f bin/.gitkeep libs/.gitkeep
 # set this host's OpenSSL needs, found by tools/openssllink.sh. It depends on
 # the host, not the leaf, so it is written here rather than restored. If the
 # static link cannot be made, the script warns and gives the shared
-# libraries, and programs then depend on this host's OpenSSL soname.
+# libraries, and programs then depend on this host's OpenSSL soname. The
+# script's probe links with the compiler the makefile will use: the one
+# COMPILER names if it is set (see the makefile), else the script's own
+# choice, which is the makefile's default.
 #
-if [ "$host" = "linux" ] ; then
+if [ "$host" = "linux" ] || [ "$host" = "mac" ] ; then
 
-    tools/openssllink.sh > libs/openssl.link
+    CC="$COMPILER" tools/openssllink.sh > libs/openssl.link
     if [ ! -s libs/openssl.link ] ; then
 
         #

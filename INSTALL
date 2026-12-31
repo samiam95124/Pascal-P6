@@ -22,24 +22,52 @@ environment of the shell that called it, and it has to come before make.
 Note that you can copy the path set within the setpath or setpath.bat batch
 file to your startup environment to prevent the need to execute this again.
 
-configure checks the external tools and libraries the build needs and, on a
-Debian or Ubuntu host, installs the missing ones with apt-get. These are the
-libraries the Ami models bind to -- OpenSSL for network, ALSA and fluidsynth
-for sound, X11 with XTest for graphics, FreeType and FontConfig for its
-fonts -- along with the static closure of those, because Pascaline links
-fully static.
+configure checks the external tools and libraries the build needs and
+installs the missing ones, with apt-get on a Debian or Ubuntu host and with
+dnf on a RHEL, Rocky or Fedora host. The tools are gcc, clang (version 15 or
+later), make, binutils and pkg-config. clang is needed because the LLVM
+target is the default mode of pc, which assembles and links with it. The
+libraries are the ones the Ami models bind to -- OpenSSL for network, ALSA
+and fluidsynth for sound, X11 with XTest for graphics, FreeType and
+FontConfig for its fonts -- along with the static closure of those, for a
+static build.
 
-The static ALSA and fluidsynth archives are not carried by any distribution,
-so configure builds them from source with tools/staticdeps/build.sh when they
-are absent. That takes some minutes and fetches both sources from the
-network.
+Programs link dynamically by default, with OpenSSL linked in statically. A
+fully static build (pc -static) also needs static ALSA and fluidsynth
+archives, which no distribution carries. To have configure build them from
+source with tools/staticdeps/build.sh, run:
+
+> ./configure --static
+
+That takes some minutes and fetches both sources from the network.
 
 To see what is missing without installing or building anything, run:
 
 > ./configure --no-install
 
-The packages it names are Debian and Ubuntu names. On another distribution,
-install the equivalents by hand and run configure again.
+On a host with neither apt-get nor dnf the packages it names are the Debian
+and Ubuntu names. Install the equivalents by hand and run configure again.
+
+On Windows the build runs in an MSYS2 shell with the mingw64 toolchain.
+configure installs nothing there: it names the missing packages, which are
+installed by hand with pacman.
+
+On a Mac (Apple arm64) the build is through the LLVM target with the clang
+of the Xcode command line tools (xcode-select --install), which is all that
+configure checks there. The network library links the OpenSSL of Homebrew
+(brew install openssl@3); configure warns if it is absent, and only programs
+that use the network library need it. The regression's screen tests need
+tmux (brew install tmux) for the character tests and python3 for the picture
+tests, which draw on the desktop itself. The native code generators do not
+write Mac objects, so -pgen and the regression's pgen model do not apply
+there. After configure, run make once before using the package mode
+(pc -package): its interpreter objects are kept in build, not in the hosts
+tree.
+
+configure also builds the "flip" line ending program if the host does not
+have it, and it checks the tools the regression's screen tests run with
+(Xvfb, xterm, openbox and python3). Those are not needed to build: without
+them the screen tests are skipped.
 
 You can then compile and run single Pascal sources with the command:
 

@@ -28,6 +28,27 @@ fi
 
 dynamic="-lssl -lcrypto"
 
+# The Mac has no OpenSSL of its own: it is the one of Homebrew, which is not
+# on the linker's path, so its archives are named whole. They need nothing
+# besides the system library.
+if [ "$(uname -s)" = "Darwin" ]; then
+
+    prefix=$(brew --prefix openssl@3 2>/dev/null)
+    if [ -f "$prefix/lib/libssl.a" ] && [ -f "$prefix/lib/libcrypto.a" ]; then
+
+        echo "$prefix/lib/libssl.a $prefix/lib/libcrypto.a"
+
+    else
+
+        echo "*** Warning: no OpenSSL of Homebrew (brew install openssl@3):" \
+             "programs that use the network library will not link" >&2
+        echo "$dynamic"
+
+    fi
+    exit 0
+
+fi
+
 libs=$(pkg-config --static --libs libssl libcrypto 2>/dev/null)
 if [ -z "$libs" ]; then
 

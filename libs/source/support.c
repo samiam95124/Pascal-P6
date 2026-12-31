@@ -19,6 +19,9 @@
 #else
 #include <sys/mman.h>
 #endif
+#ifdef __APPLE__
+#include <pthread.h> /* pthread_jit_write_protect_np */
+#endif
 #include <support.h>
 
 /********************************************************************************
@@ -133,7 +136,28 @@ linked any more.
 
 ********************************************************************************/
 
-#if defined(__aarch64__)
+#if defined(__aarch64__) && defined(__APPLE__)
+
+/* On a Mac the code is LLVM built for an Apple arm64 machine, which takes
+   the display as its swiftself parameter, in x20 (see the LLVM code
+   generator). x20 is callee saved, so it is preserved for the C caller. A
+   Mach-O object names a C symbol with a leading underscore. */
+__asm__ (
+"    .text\n"
+"    .globl _pacall\n"
+"_pacall:\n"                /* void pacall(code=x0, display=x1, arg=x2) */
+"    stp  x29, x30, [sp, #-32]!\n" /* preserve C frame pointer and link */
+"    str  x20, [sp, #16]\n" /* and the register the display travels in */
+"    mov  x9, x0\n"         /* x9 = code address */
+"    mov  x20, x1\n"        /* x20 = display (static link) */
+"    mov  x0, x2\n"         /* x0 = argument (Pascaline param 1) */
+"    blr  x9\n"             /* enter the Pascaline procedure */
+"    ldr  x20, [sp, #16]\n"
+"    ldp  x29, x30, [sp], #32\n" /* restore C frame pointer and link */
+"    ret\n"
+);
+
+#elif defined(__aarch64__)
 
 /* Under arm64_sysv the display travels in the frame pointer (x29), which the
    callee's prologue stores as its caller frame pointer and pulls the display
@@ -221,6 +245,13 @@ static unsigned char* thunkalloc(void)
     if (!thunkpool)
         thunkpool = VirtualAlloc(NULL, THUNKSZ*NTHUNK, MEM_COMMIT|MEM_RESERVE,
                                  PAGE_EXECUTE_READWRITE);
+#elif defined(__APPLE__)
+    /* An Apple arm64 machine gives writable and executable memory only as
+       MAP_JIT, which is one or the other at a time, by thread: see the
+       write protection calls around the writing of a thunk. */
+    if (!thunkpool)
+        thunkpool = mmap(0, THUNKSZ*NTHUNK, PROT_READ|PROT_WRITE|PROT_EXEC,
+                         MAP_PRIVATE|MAP_ANONYMOUS|MAP_JIT, -1, 0);
 #else
     if (!thunkpool)
         thunkpool = mmap(0, THUNKSZ*NTHUNK, PROT_READ|PROT_WRITE|PROT_EXEC,
@@ -241,6 +272,9 @@ void* mkevtthunk(void* code, void* display, void* dispatch)
     unsigned int* i = (unsigned int*)t;
     void** lit = (void**)(t+24);
 
+#ifdef __APPLE__
+    pthread_jit_write_protect_np(0); /* make the pool writable for this thread */
+#endif
     i[0] = 0xaa0003e2;                       /* mov x2, x0     (arg -> arg3)  */
     i[1] = 0x58000000 | (5<<5) | 0;          /* ldr x0, lit[0] (code, arg1)   */
     i[2] = 0x58000000 | (6<<5) | 1;          /* ldr x1, lit[1] (display, arg2)*/
@@ -249,6 +283,9 @@ void* mkevtthunk(void* code, void* display, void* dispatch)
     lit[0] = code;
     lit[1] = display;
     lit[2] = dispatch;
+#ifdef __APPLE__
+    pthread_jit_write_protect_np(1); /* and executable again */
+#endif
     __builtin___clear_cache((char*)t, (char*)(t+THUNKSZ));
 
     return t;

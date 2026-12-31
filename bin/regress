@@ -460,6 +460,15 @@ fi
 # emulation. cmach has no windows build, so it drops from the default model
 # list and cannot be selected explicitly.
 #
+# a Mac host has no native code generator (its one way to an executable is
+# the LLVM target), so the pgen model is not run there
+if [ "$(uname -s)" = "Darwin" ]; then
+    if [ "$pgen" = "1" ]; then
+        echo "*** Error: the pgen model has no code generator for a Mac host"
+        exit 1
+    fi
+    models="${models/ pgen/}"
+fi
 if [ "$windowsexe" = "1" ]; then
 
     if [ "$cmach" = "1" ]; then

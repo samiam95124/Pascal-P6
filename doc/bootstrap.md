@@ -261,6 +261,36 @@ For the record, the faults that surfaced, apart from the stale cell itself:
 The stages took about two and a half minutes each on that machine, and the
 full build twenty.
 
+## A host with no executables: the seed from another host
+
+A host that has never been built has no stage 0, and the tree carries no
+deck of the compiler to interpret. The LLVM target gets round that, because
+what it generates is not tied to the machine that generated it: on a host
+that works, compile the tools through the target and keep the IR, then
+compile and link that IR on the new host. The Mac (Apple arm64) cell was
+made this way from a linux host in December 2026.
+
+On the working host, with the option that names the new machine given to the
+code generator (`-arm64_mac+` for the Mac; pc gives it by itself only on a
+Mac, so there the generator is run again by hand on the decks pc left):
+
+    pc libs/source/strings -llvm -bp=<dir> -r -a
+    pc libs/source/parse -llvm -bp=<dir> -r -a
+    pc source/pgen/llvm/pgen -llvm -bp=<dir> -r -a
+    pc source/pcom -llvm -bp=<dir> -r -a
+    pc pc/pc -llvm -bp=<dir> -r -a
+
+    <each "pgen_llvm <deck> <ll> ..." line pc listed, with -arm64_mac+ added>
+
+On the new host, build the runtime and services with make (`make mac`),
+compile each `.ll` with clang as pc does (`clang -g3 -O2
+-Wno-override-module -c`), and link each program in the order pc listed:
+`main.o`, the objects leaves first and the program last, `services.a`,
+`psystem.a`, `-lm -lpthread`. That is stage 1. Put it in a stage directory
+with `bin/pc.ins` and go on from "Stages 2 and 3" above, comparing the `.ll`
+files in place of the assembly. On the Mac stage 2 and stage 3 were
+identical, and identical to the IR from linux but for the source path.
+
 ## If the old toolchain cannot be used at all
 
 When no native `pc` or `pgen` works but `pcom` does, the code generator can

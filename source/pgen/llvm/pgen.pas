@@ -170,6 +170,7 @@ var
    ll: integer; { line length }
    inpro: boolean; { emitting to the prologue }
    wintarget: boolean; { the code is for a Windows machine (see padat) }
+   mactarget: boolean; { the code is for an Apple arm64 machine (see osl) }
    prolst, bodylst: linelst; { function prologue and body }
    fnopen: boolean;  { a function is being generated }
    fndone: boolean;  { its return has been seen }
@@ -312,6 +313,22 @@ begin
       if f then begin oc(iw[1]); oc(iw[2]); oc(iw[3]); i := i+3 end
       else begin oc(s[i]); i := i+1 end
    end
+
+end;
+
+{ The static link parameter, as a type with its attribute. It is the nest
+  parameter, which travels in the static chain register of the machine and
+  so takes none of the parameter registers: a C routine called with one is
+  unaffected. The Apple arm64 convention has no such register and passes a
+  nest parameter as an ordinary first one, which would put every parameter
+  of a library wrapper one place on. There the link is the swiftself
+  parameter instead, which has a register of its own (x20), a callee saved
+  one that a C routine leaves alone. }
+procedure osl;
+
+begin
+
+   if mactarget then os('ptr swiftself') else os('ptr nest')
 
 end;
 
@@ -1372,12 +1389,15 @@ Function open and close
   the real ones and there are six, so the dead word follows five integer
   words (ic). Under the Windows x64 convention every parameter takes the next
   of four positions whatever its type, so it follows three parameter words of
-  any kind (pc). }
+  any kind (pc). On an Apple arm64 machine there is none: the library
+  wrappers there take the convention of the machine as it is, under which
+  the two words are two parameters, each going where it falls. }
 function padat(ic, pc: integer): boolean;
 
 begin
 
-   if wintarget then padat := pc = 3 else padat := ic = 5
+   if mactarget then padat := false
+   else if wintarget then padat := pc = 3 else padat := ic = 5
 
 end;
 
@@ -1468,7 +1488,7 @@ var k, ic, pc: integer;
 begin
 
    { the static link leads: the frame base of the caller }
-   if named then os('(ptr nest %sl') else os('(ptr');
+   if named then begin oc('('); osl; os(' %sl') end else os('(ptr');
    ic := 0; { integer words so far }
    pc := 0; { parameter words of any kind so far }
    for k := 1 to fnparn do begin
@@ -2151,8 +2171,14 @@ begin
    { the module's entry in the initialization chain: the runtime walks the
      psystem_llvm_mods section in link order, which is the initialization
      order pc established, calling each entry in turn }
-   writeln(prr, '@"psystem_llvm_mod.', modnam^, '" = global ptr @"', modnam^,
-                '", section "psystem_llvm_mods", align 8');
+   { a Mach-O section is named by segment and section, the section in 16
+     characters; the runtime finds its bounds by that name
+     (psystem_mods.c) }
+   write(prr, '@"psystem_llvm_mod.', modnam^, '" = global ptr @"', modnam^,
+              '", section "');
+   if mactarget then write(prr, '__DATA,__p6_mods')
+   else write(prr, 'psystem_llvm_mods');
+   writeln(prr, '", align 8');
    cp := csttbl;
    while cp <> nil do begin
 
@@ -2791,7 +2817,7 @@ override procedure assemble;
          ll := 0;
          orettyp(ep^.rc, ep^.op = 12);
          rt := lbstr; ll := 0;
-         os('(ptr nest');
+         oc('('); osl;
          otypes(ep^.pl, false, true);
          oc(')');
          tmps := lbstr; declfn(nm^, rt^, tmps^); ll := 0
@@ -2803,7 +2829,7 @@ override procedure assemble;
          oins; ov(v); os(' = call ')
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 12);
-      os(' @'); oq(nm^); os('(ptr nest '); ov(fr);
+      os(' @'); oq(nm^); oc('('); osl; oc(' '); ov(fr);
       oargs(ep^.pl, false, true); oc(')'); ol;
       udext(ep^.fn);
       if ep^.op = 246{cuf} then if ep^.rc in [2, 3] then begin
@@ -2840,7 +2866,7 @@ override procedure assemble;
          oins; ov(v); os(' = call ')
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 113);
-      oc(' '); ov(f); os('(ptr nest '); ov(fr);
+      oc(' '); ov(f); oc('('); osl; oc(' '); ov(fr);
       oargs(ep^.pl, false, true); oc(')'); ol;
       if ep^.op = 247{cif} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
@@ -2871,7 +2897,7 @@ override procedure assemble;
          oins; ov(v); os(' = call ')
       end else begin oins; os('call ') end;
       orettyp(ep^.rc, ep^.op = 27);
-      oc(' '); ov(f); os('(ptr nest '); ov(fr);
+      oc(' '); ov(f); oc('('); osl; oc(' '); ov(fr);
       oargs(ep^.pl, false, true); oc(')'); ol;
       if ep^.op = 249{cvf} then if ep^.rc in [2, 3] then begin
          if ep^.t2a <> 1 then ep^.r1a := newv;
@@ -4638,6 +4664,9 @@ begin (* main *)
      is a Windows one, whose convention clang applies to the calls, and is
      taken out of the way of the deck checks. }
    wintarget := windows; windows := false;
+   { The arm64_mac option (pc gives it on a Mac host) likewise names the
+     machine, an Apple arm64 one. }
+   mactarget := arm64_mac;
    rewrite(prr);
    writeln('Generating program');
    write(prr, '; File generated by P6 Pascal LLVM IR code generator vs. ', majorver:1, '.', minorver:1);

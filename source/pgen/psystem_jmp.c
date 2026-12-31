@@ -158,12 +158,21 @@ __asm__ (
 
 #elif defined(__aarch64__)
 
-/* x19-x28, x29 (fp), x30 (lr), sp, d8-d15: 21 words */
+/* x19-x28, x29 (fp), x30 (lr), sp, d8-d15: 21 words. A Mach-O object (a
+   Mac) names a C symbol with a leading underscore and has no .type
+   directive. */
+#if defined(__APPLE__)
+#define JSYM(n) "_" n
+#define JTYPE(n)
+#else
+#define JSYM(n) n
+#define JTYPE(n) "    .type  " n ", %function\n"
+#endif
 __asm__ (
 "    .text\n"
-"    .globl psystem_setjmp\n"
-"    .type  psystem_setjmp, %function\n"
-"psystem_setjmp:\n"
+"    .globl " JSYM("psystem_setjmp") "\n"
+JTYPE("psystem_setjmp")
+JSYM("psystem_setjmp") ":\n"
 "    stp x19, x20, [x0, #0]\n"
 "    stp x21, x22, [x0, #16]\n"
 "    stp x23, x24, [x0, #32]\n"
@@ -178,9 +187,9 @@ __asm__ (
 "    stp d14, d15, [x0, #152]\n"
 "    mov w0, #0\n"
 "    ret\n"
-"    .globl psystem_longjmp\n"
-"    .type  psystem_longjmp, %function\n"
-"psystem_longjmp:\n"
+"    .globl " JSYM("psystem_longjmp") "\n"
+JTYPE("psystem_longjmp")
+JSYM("psystem_longjmp") ":\n"
 "    ldp x19, x20, [x0, #0]\n"
 "    ldp x21, x22, [x0, #16]\n"
 "    ldp x23, x24, [x0, #32]\n"

@@ -303,7 +303,13 @@ class CGen(Gen):
                     pre.append('            ad = getadr(%s); valfil(ad); fn = getbyt(ad);' % off)
                     pre.append('            if (fn <= COMMANDFN) errore(FILEMODEINCORRECT);')
                     pre.append('            %s = fn;' % v)
-                    args.append('filtable[%s]' % v)
+                    # network is built on the system's stdio and knows a
+                    # connection by its file there, not by the Ami-stdio
+                    # file the connection is bound to in filtable
+                    if self.module == 'network':
+                        args.append('wrapper_netfile(filtable[%s])' % v)
+                    else:
+                        args.append('filtable[%s]' % v)
                     filevars.append(v)
             elif typ == 'evtrec':
                 # the event record: event() fills the native record then putevt
@@ -749,7 +755,7 @@ class CGen(Gen):
             '            a2 = getint((*params)+ADRSIZE); /* which */',
             '            ad2 = getadr(*params);          /* var list result cell */',
             '            cp = NULL;',
-            '            ami_certlistnet(filtable[a1], a2, &cp);',
+            '            ami_certlistnet(wrapper_netfile(filtable[a1]), a2, &cp);',
             '            putadr(ad2, putcertlist(cp));',
             '            *params += ADRSIZE+INTSIZE+ADRSIZE;',
             '        } break;',

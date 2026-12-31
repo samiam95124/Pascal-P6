@@ -107,9 +107,10 @@ def emit(ret, name, params):
         # whole string pair is stacked and no slot is skipped
         if R9PAD not in ps: return ', '.join(ps)
         k = ps.index(R9PAD)
-        return (', '.join(ps[:k]) + ',\n#ifndef _WIN32\n'
+        return (', '.join(ps[:k]) + ',\n#if !defined(_WIN32) && !defined(__APPLE__)\n'
                 '    long r9pad, /* SysV only: the string pair straddles slot 6, leaving r9 dead;\n'
-                '                   on win64 the whole pair is stacked and no slot is skipped */\n'
+                '                   on win64 the whole pair is stacked and no slot is skipped,\n'
+                '                   and an Apple arm64 machine has eight slots */\n'
                 '#endif\n    ' + ', '.join(ps[k+1:]))
 
     def body(fileexpr):
