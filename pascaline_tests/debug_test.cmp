@@ -1262,7 +1262,7 @@ debug> lc debug_test 5 100
     000AA7: AE mrkl*          0000000000000042
     000AB0: 7F ldcc           0000000000000036
     000AB2: 1A chki           0000000000003677
-    000ABB: 4A strc        02,FFFFFFFFFFFFFFE7
+    000ABB: C3 strx        02,FFFFFFFFFFFFFFE7
     000AC5: AE mrkl*          0000000000000043
   67:      0:    
     000AC5: AE mrkl*          0000000000000043
@@ -1794,7 +1794,7 @@ debug> lc debug_test 5:100
     000AA7: AE mrkl*          0000000000000042
     000AB0: 7F ldcc           0000000000000036
     000AB2: 1A chki           0000000000003677
-    000ABB: 4A strc        02,FFFFFFFFFFFFFFE7
+    000ABB: C3 strx        02,FFFFFFFFFFFFFFE7
     000AC5: AE mrkl*          0000000000000043
   67:      0:    
     000AC5: AE mrkl*          0000000000000043

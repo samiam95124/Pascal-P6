@@ -2293,6 +2293,10 @@ begin
    writeln(prr, 'declare { ', iw, ', i1 } @llvm.uadd.with.overflow.', iw, '(', iw, ', ', iw, ')');
    writeln(prr, 'declare { ', iw, ', i1 } @llvm.usub.with.overflow.', iw, '(', iw, ', ', iw, ')');
    writeln(prr, 'declare { ', iw, ', i1 } @llvm.umul.with.overflow.', iw, '(', iw, ', ', iw, ')');
+   writeln(prr, 'declare ', iw, ' @llvm.sadd.sat.', iw, '(', iw, ', ', iw, ')');
+   writeln(prr, 'declare ', iw, ' @llvm.ssub.sat.', iw, '(', iw, ', ', iw, ')');
+   writeln(prr, 'declare ', iw, ' @llvm.uadd.sat.', iw, '(', iw, ', ', iw, ')');
+   writeln(prr, 'declare ', iw, ' @llvm.usub.sat.', iw, '(', iw, ', ', iw, ')');
    writeln(prr, 'declare double @llvm.fabs.f64(double)');
    writeln(prr, 'declare ', iw, ' @llvm.lrint.', iw, '.f64(double)');
    writeln(prr, 'declare i32 @psystem_setjmp(ptr) returns_twice');
@@ -2626,6 +2630,48 @@ override procedure assemble;
       oins; ov(f); os(' = extractvalue { i64, i1 } '); ov(t); os(', 1'); ol;
       errif(f, ecIntegerValueOverflow);
       chkarith := v
+   end;
+
+   { Saturated add and subtract: the intrinsic of the target, which gives
+     the limit of the word in place of a result that overflowed. }
+   function satarith(view intr: string; a, b: integer): integer;
+   var v: integer;
+   begin
+      v := newv;
+      oins; ov(v); os(' = call i64 @llvm.'); os(intr); os('.sat.i64(i64 ');
+      ov(a); os(', i64 '); ov(b); oc(')'); ol;
+      satarith := v
+   end;
+
+   { Saturated multiply, for which there is no intrinsic: the multiply with
+     overflow, and the limit of the word in place of a result that
+     overflowed. For integer (sgn) that is maxint or -maxint-1 by the signs
+     of the operands, and for cardinal the maximum. }
+   function satmul(view intr: string; a, b: integer; sgn: boolean): integer;
+   var t, v, f, c, l, r, x: integer;
+   begin
+      t := newv;
+      oins; ov(t); os(' = call { i64, i1 } @llvm.'); os(intr); os('.with.overflow.i64(i64 ');
+      ov(a); os(', i64 '); ov(b); oc(')'); ol;
+      v := newv;
+      oins; ov(v); os(' = extractvalue { i64, i1 } '); ov(t); os(', 0'); ol;
+      f := newv;
+      oins; ov(f); os(' = extractvalue { i64, i1 } '); ov(t); os(', 1'); ol;
+      r := newv;
+      if sgn then begin
+         x := newv;
+         oins; ov(x); os(' = xor i64 '); ov(a); os(', '); ov(b); ol;
+         c := newv;
+         oins; ov(c); os(' = icmp slt i64 '); ov(x); os(', 0'); ol;
+         l := newv;
+         oins; ov(l); os(' = select i1 '); ov(c); os(', i64 '); oi(-maxint-1);
+         os(', i64 '); oi(maxint); ol;
+         oins; ov(r); os(' = select i1 '); ov(f); os(', i64 '); ov(l);
+         os(', i64 '); ov(v); ol
+      end else begin
+         oins; ov(r); os(' = select i1 '); ov(f); os(', i64 -1, i64 '); ov(v); ol
+      end;
+      satmul := r
    end;
 
    function chkarithi(view intr: string; a: integer; b: integer): integer;
@@ -3048,6 +3094,18 @@ override procedure assemble;
             {adi}
             28: if dochkovf then ep^.r1a := chkarith('sadd', ep^.l^.r1a, ep^.r^.r1a)
                 else ep^.r1a := bini('add', ep^.l^.r1a, ep^.r^.r1a);
+            {adsi}
+            309: ep^.r1a := satarith('sadd', ep^.l^.r1a, ep^.r^.r1a);
+            {sbsi}
+            310: ep^.r1a := satarith('ssub', ep^.l^.r1a, ep^.r^.r1a);
+            {mpsi}
+            311: ep^.r1a := satmul('smul', ep^.l^.r1a, ep^.r^.r1a, true);
+            {adsu}
+            312: ep^.r1a := satarith('uadd', ep^.l^.r1a, ep^.r^.r1a);
+            {sbsu}
+            313: ep^.r1a := satarith('usub', ep^.l^.r1a, ep^.r^.r1a);
+            {mpsu}
+            314: ep^.r1a := satmul('umul', ep^.l^.r1a, ep^.r^.r1a, false);
             {adu}
             256: if dochkovf then ep^.r1a := chkarith('uadd', ep^.l^.r1a, ep^.r^.r1a)
                  else ep^.r1a := bini('add', ep^.l^.r1a, ep^.r^.r1a);
@@ -3809,8 +3867,8 @@ begin { assemble }
          q1 := -p*ptrsize; getexp(ep); attach(ep); pshstk(ep)
       end;
 
-      {adi,adr,sbi,sbr,adu,sbu}
-      28, 29, 30, 31, 256, 257: begin
+      {adi,adr,sbi,sbr,adu,sbu,adsi,sbsi,adsu,sbsu}
+      28, 29, 30, 31, 256, 257, 309, 310, 312, 313: begin
          getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 
@@ -4058,7 +4116,8 @@ begin { assemble }
       end;
 
       {and,ior,xor,inn,mod,mpi,mpr,dvi,dvr,mpu,dvu,mdu,andu,ioru,xoru}
-      43,44,48,49,51,52,53,54,206,258,259,260,268,269,270: begin
+      43,44,48,49,51,52,53,54,206,258,259,260,268,269,270,
+      311{mpsi},314{mpsu}: begin
          getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 

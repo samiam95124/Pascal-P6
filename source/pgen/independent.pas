@@ -254,7 +254,7 @@ privexceptiontop                   = 121;
 
 strlen      = 1000;    { longest string length we can buffer }
 maxsp       = 153;     { number of predefined procedures/functions }
-maxins      = 309;     { maximum instruction code. Note that there is no
+maxins      = 315;     { maximum instruction code. Note that there is no
                          limit of a byte here as there is in the
                          interpreters, and the cardinal and long
                          instructions are placed above that. The last
@@ -789,7 +789,15 @@ instab: inspar = array
   record 'nrrs      ', 1, true  end, { 306 }
   record 'flts      ', 1, true  end, { 307 }
   record 'flos      ', 2, true  end, { 308 }
-  record '---       ', 0, false end { 309 }
+  { The saturated add, subtract and multiply of integer and cardinal. A
+    result that would overflow is the limit of the type on that side. }
+  record 'adsi      ', 1, false end, { 309 }
+  record 'sbsi      ', 1, false end, { 310 }
+  record 'mpsi      ', 1, false end, { 311 }
+  record 'adsu      ', 1, false end, { 312 }
+  record 'sbsu      ', 1, false end, { 313 }
+  record 'mpsu      ', 1, false end, { 314 }
+  record '---       ', 0, false end { 315 }
 end;
 
 { 
@@ -1608,7 +1616,11 @@ begin
     '+': insert('$plus ');;
     '-': insert('$minus');
     ':': if sn[2] = '=' then insert('$bcms ');
-    '/': insert('$rdiv ');
+    '/':
+      if sn[2] = '+' then insert('$sadd ')
+      else if sn[2] = '-' then insert('$ssub ')
+      else if sn[2] = '*' then insert('$smul ')
+      else insert('$rdiv ');
     '*': insert('$times');
   end
 end;

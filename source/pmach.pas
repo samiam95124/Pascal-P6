@@ -397,28 +397,28 @@ type
                      pi_deci,    {  57 } pi_stp,     {  58 } pi_ordi,    {  59 }
                      pi_chr,     {  60 } pi_ujc,     {  61 } pi_rnd,     {  62 }
                      pi_pck,     {  63 } pi_upk,     {  64 } pi_ldoa,    {  65 }
-                     pi_ldor,    {  66 } pi_ldos,    {  67 } pi_ldob,    {  68 }
+                     pi_ldor,    {  66 } pi_ldos,    {  67 } pi_sbsu,    {  68 }
                      pi_flos,    {  69 } pi_stra,    {  70 } pi_strr,    {  71 }
-                     pi_strs,    {  72 } pi_strb,    {  73 } pi_strc,    {  74 }
+                     pi_strs,    {  72 } pi_strb,    {  73 } pi_adsi,    {  74 }
                      pi_sroa,    {  75 } pi_sror,    {  76 } pi_sros,    {  77 }
                      pi_srob,    {  78 } pi_srors,   {  79 } pi_stoa,    {  80 }
                      pi_stor,    {  81 } pi_stos,    {  82 } pi_stob,    {  83 }
-                     pi_stoc,    {  84 } pi_inda,    {  85 } pi_indr,    {  86 }
-                     pi_inds,    {  87 } pi_indb,    {  88 } pi_adrs,    {  89 }
+                     pi_sbsi,    {  84 } pi_inda,    {  85 } pi_indr,    {  86 }
+                     pi_inds,    {  87 } pi_mpsu,    {  88 } pi_adrs,    {  89 }
                      pi_inca,    {  90 } pi_suv,     {  91 } pi_vbs,     {  92 }
                      pi_sbl,     {  93 } pi_mpl,     {  94 } pi_chka,    {  95 }
                      pi_vbe,     {  96 } pi_chks,    {  97 } pi_dvl,     {  98 }
                      pi_mdl,     {  99 } pi_cvbi,    { 100 } pi_ivtx,    { 101 }
                      pi_indrs,    { 102 } pi_adk,     { 103 } pi_sbk,     { 104 }
                      pi_loda,    { 105 } pi_lodr,    { 106 } pi_lods,    { 107 }
-                     pi_lodb,    { 108 } pi_flts,    { 109 } pi_rgs,     { 110 }
+                     pi_adsu,    { 108 } pi_flts,    { 109 } pi_rgs,     { 110 }
                      pi_stors,    { 111 } pi_ipj,     { 112 } pi_cip,     { 113 }
                      pi_lpa,     { 114 } pi_cvbx,    { 115 } pi_sbrs,    { 116 }
                      pi_dmp,     { 117 } pi_swp,     { 118 } pi_tjp,     { 119 }
                      pi_lip,     { 120 } pi_mprs,    { 121 } pi_vis,     { 122 }
                      pi_ldci,    { 123 } pi_ldcr,    { 124 } pi_ldcn,    { 125 }
                      pi_ldcb,    { 126 } pi_ldcc,    { 127 } pi_mpk,     { 128 }
-                     pi_dvk,     { 129 } pi_retc,    { 130 } pi_retb,    { 131 }
+                     pi_dvk,     { 129 } pi_retc,    { 130 } pi_mpsi,    { 131 }
                      pi_reta,    { 132 } pi_vip,     { 133 } pi_mdk,     { 134 }
                      pi_lcp,     { 135 } pi_anl,     { 136 } pi_equi,    { 137 }
                      pi_equr,    { 138 } pi_orl,     { 139 } pi_equs,    { 140 }
@@ -3155,14 +3155,12 @@ begin
     pi_loda: begin getp; getq; pshadr(getadr(getadr(mp-p*ptrsize)+q)) end;
     pi_lodr: begin getp; getq; pshrel(getrel(getadr(mp-p*ptrsize)+ q)) end;
     pi_lods: begin getp; getq; pshadr(getadr(mp-p*ptrsize)+q) end;
-    pi_lodb: begin getp; getq; pshint(ord(getbol(getadr(mp-p*ptrsize)+q))) end;
 
     pi_ldoi: begin getq; pshint(getint(q)) end;
     pi_ldox: begin getq; pshint(getbyt(q)) end;
     pi_ldoa: begin getq; pshadr(getadr(q)) end;
     pi_ldor: begin getq; pshrel(getrel(q)) end;
     pi_ldos: begin getq; pshadr(q) end;
-    pi_ldob: begin getq; pshint(ord(getbol(q))) end;
 
     pi_stri: begin getp; getq; popint(i); putint(getadr(mp-p*ptrsize)+q, i) end;
     pi_strx: begin getp; getq; popint(i); putbyt(getadr(mp-p*ptrsize)+q, i) end;
@@ -3171,8 +3169,6 @@ begin
     pi_strs: begin getp; getq; popadr(ad); getset(ad, s1); putset(getadr(mp-p*ptrsize)+q, s1) end;
     pi_strb: begin getp; getq; popint(i1); b1 := i1 <> 0;
                         putbol(getadr(mp-p*ptrsize)+q, b1) end;
-    pi_strc: begin getp; getq; popint(i1); c1 := chr(i1);
-                        putchr(getadr(mp-p*ptrsize)+q, c1) end;
 
     pi_sroi: begin getq; popint(i); putint(q, i) end;
     pi_srox: begin getq; popint(i); putbyt(q, i) end;
@@ -3190,8 +3186,6 @@ begin
     pi_stor: begin poprel(r1); popadr(ad); putrel(ad, r1) end;
     pi_stos: begin popadr(ad); getset(ad, s1); popadr(ad1); putset(ad1, s1) end;
     pi_stob: begin popint(i1); b1 := i1 <> 0; popadr(ad); putbol(ad, b1)
-                  end;
-    pi_stoc: begin popint(i1); c1 := chr(i1); popadr(ad); putchr(ad, c1)
                   end;
 
     pi_stom: begin getq; getq1; ad1 := getadr(sp+q1); ad2 := sp;
@@ -3227,7 +3221,6 @@ begin
                         pshadr(ad1) end;
     pi_indr: begin getq; popadr(ad); pshrel(getrel(ad+q)) end;
     pi_inds: begin getq; popadr(ad); pshadr(ad+q) end;
-    pi_indb: begin getq; popadr(ad); pshint(ord(getbol(ad+q))) end;
 
     pi_inci: begin getq; popint(i1);
                    if dochkovf then if (i1<0) = (q<0) then
@@ -3286,16 +3279,6 @@ begin
                    sp := sp+q; { remove parameters }
                    { clean result }
                    putint(sp, ord(getchr(sp)))
-                 end;
-    pi_retb: begin getq;
-                   ep := getadr(mp+markep);
-                   sp := mp; { index old mp }
-                   popadr(mp); { restore old mp }
-                   sp := sp+marksize; { skip mark }
-                   popadr(pc); { load return address }
-                   sp := sp+q; { remove parameters }
-                   { clean result }
-                   putint(sp, ord(getbol(sp)))
                  end;
     pi_rets,
     pi_reta: begin getq;
@@ -3700,6 +3683,37 @@ begin
     pi_flos: begin poprel(r1); popint(i1); pshrel(fltsrl(i1)); pshrel(r1) end;
     pi_nrrs: begin poprel(r1); pshrel(rndsrl(r1)) end;
 
+    { Saturated add, subtract and multiply. A result that would overflow
+      is the limit of the word on that side: maxint or -maxint-1 for
+      integer, the maximum or 0 for cardinal. }
+    pi_adsi: begin popint(i2); popint(i1); b1 := false;
+                   if (i1<0) = (i2<0) then b1 := maxint-abs(i1) < abs(i2);
+                   if b1 then begin
+                     if i1 < 0 then pshint(-maxint-1) else pshint(maxint)
+                   end else pshint(i1+i2) end;
+    pi_sbsi: begin popint(i2); popint(i1); b1 := false;
+                   if (i1<0) <> (i2<0) then b1 := maxint-abs(i1) < abs(i2);
+                   if b1 then begin
+                     if i1 < 0 then pshint(-maxint-1) else pshint(maxint)
+                   end else pshint(i1-i2) end;
+    pi_mpsi: begin popint(i2); popint(i1); b1 := false;
+                   if (i1 <> 0) and (i2 <> 0) then
+                     b1 := abs(i1) > maxint div abs(i2);
+                   if b1 then begin
+                     if (i1<0) = (i2<0) then pshint(maxint) else pshint(-maxint-1)
+                   end else pshint(i1*i2) end;
+    pi_adsu: begin popint(i2); popint(i1);
+                   uadd(i2u(i1), i2u(i2), u1, b1);
+                   if b1 then u1 := umax;
+                   pshint(u2i(u1)) end;
+    pi_sbsu: begin popint(i2); popint(i1);
+                   usub(i2u(i1), i2u(i2), u1, b1);
+                   if b1 then u1 := 0;
+                   pshint(u2i(u1)) end;
+    pi_mpsu: begin popint(i2); popint(i1); u1 := i2u(i1); u2 := i2u(i2);
+                   b1 := false;
+                   if u1 <> 0 then b1 := u2 > umax div u1;
+                   if b1 then pshint(u2i(umax)) else pshint(u2i(u1*u2)) end;
     pi_ordi: ; { ord is a no-op }
 
     pi_chr: ; { chr is a no-op }

@@ -1219,6 +1219,37 @@ xreal23:  1.4285715e-01 s/b  1.4285715e-01
 xreal24:  1.0000000e+00 s/b  1.0000000e+00
 xreal25:  true s/b  true
 xreal26:  1.0000001e+00 s/b  1.0000001e+00
+sat1: 54 30 504 -30 s/b 54 30 504 -30
+sat2:  true  true  true  true s/b  true  true  true  true
+sat3:  true s/b  true
+sat4:  true  true  true s/b  true  true  true
+sat5:  true  true  true s/b  true  true  true
+sat6: 0  true  true s/b 0  true  true
+sat7:  true  true s/b  true  true
+sat8:  true  true s/b  true  true
+sat9: 9223372030926249001 s/b 9223372030926249001
+sat10: 0 0 3037000499 s/b 0 0 3037000499
+sat11:  true  true s/b  true  true
+sat12:  true s/b  true
+sat13:  true s/b  true
+sat14: 14 10 -5 s/b 14 10 -5
+sat15: 13 20 1 s/b 13 20 1
+sat16: 90 -1000 -110 s/b 90 -1000 -110
+sat17: 54 30 504 0 s/b 54 30 504 0
+sat18:  true  true  true  true s/b  true  true  true  true
+sat19:  true 0 s/b  true 0
+sat20:  true s/b  true
+sat21: 18446744065119617025 s/b 18446744065119617025
+sat22:  true  true s/b  true  true
+sat23: 0 0 s/b 0 0
+sat24: 8 -2 15 s/b 8 -2 15
+sat25: 3 6 s/b 3 6
+sat26: 2 0 s/b 2 0
+sat27: 2 6 s/b 2 6
+sat28: 3 s/b 3
+sat29:  true  true  true  true s/b  true  true  true  true
+sat30: 11 -2 s/b 11 -2
+sat31: -2 8 0 s/b -2 8 0
 um1:
 This is the used module: 87
 s/b
