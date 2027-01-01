@@ -352,7 +352,7 @@ const
       ExternalsNotEnabled                = 121;
       privexceptiontop                   = 121;
 
-      maxsp       = 123;  { number of predefined procedures/functions }
+      maxsp       = 125;  { number of predefined procedures/functions }
       maxins      = 255;  { maximum instruction code, 0-255 or byte }
       fillen      = 2000; { maximum length of filenames }
       maxsym      = 20;   { maximum length of symbol/module name }
@@ -380,8 +380,8 @@ type
                      pi_stoi,    {   6 } pi_ldcs,    {   7 } pi_cjp,     {   8 }
                      pi_indi,    {   9 } pi_inci,    {  10 } pi_mst,     {  11 }
                      pi_cup,     {  12 } pi_rip,     {  13 } pi_adl,     {  14 }
-                     pi_csp,     {  15 } pi_ixa,     {  16 } pi_equa,    {  17 }
-                     pi_neqa,    {  18 } pi_brk,     {  19 } pi_lnp,     {  20 }
+                     pi_csp,     {  15 } pi_ixa,     {  16 } pi_dvrs,    {  17 }
+                     pi_sqrs,    {  18 } pi_brk,     {  19 } pi_lnp,     {  20 }
                      pi_cal,     {  21 } pi_ret,     {  22 } pi_ujp,     {  23 }
                      pi_fjp,     {  24 } pi_xjp,     {  25 } pi_chki,    {  26 }
                      pi_cuv,     {  27 } pi_adi,     {  28 } pi_adr,     {  29 }
@@ -398,24 +398,24 @@ type
                      pi_chr,     {  60 } pi_ujc,     {  61 } pi_rnd,     {  62 }
                      pi_pck,     {  63 } pi_upk,     {  64 } pi_ldoa,    {  65 }
                      pi_ldor,    {  66 } pi_ldos,    {  67 } pi_ldob,    {  68 }
-                     pi_ldoc,    {  69 } pi_stra,    {  70 } pi_strr,    {  71 }
+                     pi_flos,    {  69 } pi_stra,    {  70 } pi_strr,    {  71 }
                      pi_strs,    {  72 } pi_strb,    {  73 } pi_strc,    {  74 }
                      pi_sroa,    {  75 } pi_sror,    {  76 } pi_sros,    {  77 }
-                     pi_srob,    {  78 } pi_sroc,    {  79 } pi_stoa,    {  80 }
+                     pi_srob,    {  78 } pi_srors,   {  79 } pi_stoa,    {  80 }
                      pi_stor,    {  81 } pi_stos,    {  82 } pi_stob,    {  83 }
                      pi_stoc,    {  84 } pi_inda,    {  85 } pi_indr,    {  86 }
-                     pi_inds,    {  87 } pi_indb,    {  88 } pi_indc,    {  89 }
+                     pi_inds,    {  87 } pi_indb,    {  88 } pi_adrs,    {  89 }
                      pi_inca,    {  90 } pi_suv,     {  91 } pi_vbs,     {  92 }
                      pi_sbl,     {  93 } pi_mpl,     {  94 } pi_chka,    {  95 }
                      pi_vbe,     {  96 } pi_chks,    {  97 } pi_dvl,     {  98 }
                      pi_mdl,     {  99 } pi_cvbi,    { 100 } pi_ivtx,    { 101 }
-                     pi_ivtb,    { 102 } pi_adk,     { 103 } pi_sbk,     { 104 }
+                     pi_indrs,    { 102 } pi_adk,     { 103 } pi_sbk,     { 104 }
                      pi_loda,    { 105 } pi_lodr,    { 106 } pi_lods,    { 107 }
-                     pi_lodb,    { 108 } pi_lodc,    { 109 } pi_rgs,     { 110 }
-                     pi_ivtc,    { 111 } pi_ipj,     { 112 } pi_cip,     { 113 }
-                     pi_lpa,     { 114 } pi_cvbx,    { 115 } pi_cvbb,    { 116 }
+                     pi_lodb,    { 108 } pi_flts,    { 109 } pi_rgs,     { 110 }
+                     pi_stors,    { 111 } pi_ipj,     { 112 } pi_cip,     { 113 }
+                     pi_lpa,     { 114 } pi_cvbx,    { 115 } pi_sbrs,    { 116 }
                      pi_dmp,     { 117 } pi_swp,     { 118 } pi_tjp,     { 119 }
-                     pi_lip,     { 120 } pi_cvbc,    { 121 } pi_vis,     { 122 }
+                     pi_lip,     { 120 } pi_mprs,    { 121 } pi_vis,     { 122 }
                      pi_ldci,    { 123 } pi_ldcr,    { 124 } pi_ldcn,    { 125 }
                      pi_ldcb,    { 126 } pi_ldcc,    { 127 } pi_mpk,     { 128 }
                      pi_dvk,     { 129 } pi_retc,    { 130 } pi_retb,    { 131 }
@@ -434,15 +434,15 @@ type
                      pi_lesr,    { 168 } pi_ltu,     { 169 } pi_less,    { 170 }
                      pi_kti,     { 171 } pi_lesm,    { 172 } pi_chku,    { 173 }
                      pi_mrkl,    { 174 } pi_ckvi,    { 175 } pi_cps,     { 176 }
-                     pi_cpc,     { 177 } pi_aps,     { 178 } pi_ckvb,    { 179 }
-                     pi_ckvc,    { 180 } pi_adu,     { 181 } pi_sbu,     { 182 }
+                     pi_cpc,     { 177 } pi_aps,     { 178 } pi_ldors,    { 179 }
+                     pi_strrs,    { 180 } pi_adu,     { 181 } pi_sbu,     { 182 }
                      pi_mpu,     { 183 } pi_dvu,     { 184 } pi_mdu,     { 185 }
                      pi_fltu,    { 186 } pi_cks,     { 187 } pi_cke,     { 188 }
                      pi_inv,     { 189 } pi_ckla,    { 190 } pi_cta,     { 191 }
                      pi_ivti,    { 192 } pi_lodx,    { 193 } pi_ldox,    { 194 }
                      pi_strx,    { 195 } pi_srox,    { 196 } pi_stox,    { 197 }
                      pi_indx,    { 198 } pi_ktu,     { 199 } pi_ltk,     { 200 }
-                     pi_fll,     { 201 } pi_flk,     { 202 } pi_ckvx,    { 203 }
+                     pi_fll,     { 201 } pi_flk,     { 202 } pi_lodrs,    { 203 }
                      pi_mkl,     { 204 } pi_noti,    { 205 } pi_xor,     { 206 }
                      pi_bge,     { 207 } pi_ede,     { 208 } pi_mse,     { 209 }
                      pi_apc,     { 210 } pi_cxs,     { 211 } pi_cxc,     { 212 }
@@ -460,7 +460,7 @@ type
                      pi_cuf,     { 246 } pi_cif,     { 247 } pi_mpc,     { 248 }
                      pi_cvf,     { 249 } pi_xoru,    { 250 } pi_cpl,     { 251 }
                      pi_sfs,     { 252 } pi_sev,     { 253 } pi_mdc,     { 254 }
-                     pi_ph2,     { 255 }
+                     pi_nrrs,     { 255 }
                      { past the 255 instruction, these instructions don't fit
                        into a single byte. Thus after this, these are pseudo
                        instructions that don't end up as machine instructions. }
@@ -1428,6 +1428,46 @@ begin
     if abs(a) > lngmax div abs(b) then errore(IntegerValueOverflow);
   lngmul := a*b
 end;
+
+{ The sreal is four bytes in store, and is a real on the stack. These get it
+  from store widened to real, and put it narrowed from real. }
+function getsrl(a: address): real;
+var r: record case boolean of
+          true:  (r: sreal);
+          false: (b: packed array [1..srealsize] of ibyte);
+       end;
+    i: 1..srealsize;
+begin
+   if dochkdef then chkdef(a);
+   if flipend then
+     for i := srealsize downto 1 do r.b[i] := store[a+(srealsize-i)]
+   else for i := 1 to srealsize do r.b[i] := store[a+i-1];
+   getsrl := r.r
+end;
+
+procedure putsrl(a: address; f: real);
+var r: record case boolean of
+          true:  (r: sreal);
+          false: (b: packed array [1..srealsize] of ibyte);
+       end;
+    i: 1..srealsize;
+begin
+   r.r := f;
+   if flipend then for i := srealsize downto 1 do
+     begin store[a+(srealsize-i)] := r.b[i]; putdef(a+(srealsize-i), true) end
+   else for i := 1 to srealsize do
+     begin store[a+i-1] := r.b[i]; putdef(a+i-1, true) end
+end;
+
+{ round real to the value an sreal holds }
+function rndsrl(f: real): real;
+var s: sreal;
+begin s := f; rndsrl := s end;
+
+{ convert integer to the value an sreal holds }
+function fltsrl(i: integer): real;
+var s: sreal;
+begin s := i; fltsrl := s end;
 
 procedure popint(var i: integer); begin i := getint(sp); sp := sp+intsize end;
 procedure pshint(i: integer); begin sp := sp-intsize; putint(sp, i) end;
@@ -3075,6 +3115,12 @@ begin (*callsp*)
                              putlng(ad1, ll)
                            end else putlcd(ad1, lk)
                       end;
+           124(*rsr*),
+           125(*rsrf*): begin w := maxint; fld := q = 125; if fld then popint(w);
+                           popadr(ad1); popadr(ad); 
+                           valfil(ad); fn := store[ad];
+                           readr(fn, r, w, fld); putsrl(ad1, r)
+                      end;
                        
       end;(*case q*)
 end;(*callsp*)
@@ -3110,7 +3156,6 @@ begin
     pi_lodr: begin getp; getq; pshrel(getrel(getadr(mp-p*ptrsize)+ q)) end;
     pi_lods: begin getp; getq; pshadr(getadr(mp-p*ptrsize)+q) end;
     pi_lodb: begin getp; getq; pshint(ord(getbol(getadr(mp-p*ptrsize)+q))) end;
-    pi_lodc: begin getp; getq; pshint(ord(getchr(getadr(mp-p*ptrsize)+q))) end;
 
     pi_ldoi: begin getq; pshint(getint(q)) end;
     pi_ldox: begin getq; pshint(getbyt(q)) end;
@@ -3118,7 +3163,6 @@ begin
     pi_ldor: begin getq; pshrel(getrel(q)) end;
     pi_ldos: begin getq; pshadr(q) end;
     pi_ldob: begin getq; pshint(ord(getbol(q))) end;
-    pi_ldoc: begin getq; pshint(ord(getchr(q))) end;
 
     pi_stri: begin getp; getq; popint(i); putint(getadr(mp-p*ptrsize)+q, i) end;
     pi_strx: begin getp; getq; popint(i); putbyt(getadr(mp-p*ptrsize)+q, i) end;
@@ -3136,7 +3180,6 @@ begin
     pi_sror: begin getq; poprel(r1); putrel(q, r1) end;
     pi_sros: begin getq; popadr(ad); getset(ad, s1); putset(q, s1) end;
     pi_srob: begin getq; popint(i1); b1 := i1 <> 0; putbol(q, b1) end;
-    pi_sroc: begin getq; popint(i1); c1 := chr(i1); putchr(q, c1) end;
 
     pi_lda: begin getp; getq; pshadr(getadr(mp-p*ptrsize)+q) end;
     pi_lao: begin getq; pshadr(q) end;
@@ -3185,7 +3228,6 @@ begin
     pi_indr: begin getq; popadr(ad); pshrel(getrel(ad+q)) end;
     pi_inds: begin getq; popadr(ad); pshadr(ad+q) end;
     pi_indb: begin getq; popadr(ad); pshint(ord(getbol(ad+q))) end;
-    pi_indc: begin getq; popadr(ad); pshint(ord(getchr(ad+q))) end;
 
     pi_inci: begin getq; popint(i1);
                    if dochkovf then if (i1<0) = (q<0) then
@@ -3278,7 +3320,6 @@ begin
 
     pi_ixa: begin getq; popint(i); popadr(a1); pshadr(q*i+a1) end;
 
-    pi_equa: begin popadr(a2); popadr(a1); pshint(ord(a1=a2)) end;
     pi_equi: begin popint(i2); popint(i1); pshint(ord(i1=i2)) end;
     pi_equr: begin poprel(r2); poprel(r1); pshint(ord(r1=r2)) end;
     pi_equs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
@@ -3288,7 +3329,6 @@ begin
     pi_equv: begin popadr(a2); popint(i); q := i; popadr(a1); popint(i1);
                         compare(b, a1, a2); pshint(ord(b)) end;
 
-    pi_neqa: begin popadr(a2); popadr(a1); pshint(ord(a1<>a2)) end;
     pi_neqi: begin popint(i2); popint(i1); pshint(ord(i1<>i2)) end;
     pi_neqr: begin poprel(r2); poprel(r1); pshint(ord(r1<>r2)) end;
     pi_neqs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
@@ -3424,10 +3464,7 @@ begin
                    pshint(u2i(uxor(i2u(i1), i2u(i2)))) end;
 
     pi_cks: pshint(0);
-    pi_ckvi,
-    pi_ckvx,
-    pi_ckvb,
-    pi_ckvc: begin getq; popint(i2); popint(i1);
+    pi_ckvi: begin getq; popint(i2); popint(i1);
                     pshint(i1); pshint(ord((i1 = q) or (i2 <> 0)));
                   end;
     pi_cke: begin popint(i2); popint(i1);
@@ -3644,6 +3681,25 @@ begin
     pi_mkl: begin popadr(ad1); popint(i2); popint(i1); putint(ad1, i1);
                   putint(ad1+intsize, i2); pshadr(ad1) end;
 
+    { sreal: four bytes in store, a real on the stack. The results are
+      rounded to the value an sreal holds. }
+    pi_lodrs: begin getp; getq; pshrel(getsrl(getadr(mp-p*ptrsize)+ q)) end;
+    pi_ldors: begin getq; pshrel(getsrl(q)) end;
+    pi_strrs: begin getp; getq; poprel(r1); putsrl(getadr(mp-p*ptrsize)+q, r1) end;
+    pi_srors: begin getq; poprel(r1); putsrl(q, r1) end;
+    pi_indrs: begin getq; popadr(ad); pshrel(getsrl(ad+q)) end;
+    pi_stors: begin poprel(r1); popadr(ad); putsrl(ad, r1) end;
+    pi_adrs: begin poprel(r2); poprel(r1); pshrel(rndsrl(r1+r2)) end;
+    pi_sbrs: begin poprel(r2); poprel(r1); pshrel(rndsrl(r1-r2)) end;
+    pi_mprs: begin poprel(r2); poprel(r1); pshrel(rndsrl(r1*r2)) end;
+    pi_dvrs: begin poprel(r2); poprel(r1);
+                      if dochkovf then if r2 = 0.0 then errore(ZeroDivide);
+                      pshrel(rndsrl(r1/r2)) end;
+    pi_sqrs: begin poprel(r1); pshrel(rndsrl(sqr(r1))) end;
+    pi_flts: begin popint(i1); pshrel(fltsrl(i1)) end;
+    pi_flos: begin poprel(r1); popint(i1); pshrel(fltsrl(i1)); pshrel(r1) end;
+    pi_nrrs: begin poprel(r1); pshrel(rndsrl(r1)) end;
+
     pi_ordi: ; { ord is a no-op }
 
     pi_chr: ; { chr is a no-op }
@@ -3717,9 +3773,7 @@ begin
                  end;
 
     pi_ivti,
-    pi_ivtx,
-    pi_ivtb,
-    pi_ivtc: begin getq; getq1; getq2; popint(i); popadr(ad);
+    pi_ivtx: begin getq; getq1; getq2; popint(i); popadr(ad);
                       pshadr(ad); pshint(i);
                       if (i < 0) or (i >= getint(q2)) then
                         errorv(ValueOutOfRange);
@@ -3739,9 +3793,7 @@ begin
                 end;
 
     pi_cvbi,
-    pi_cvbx,
-    pi_cvbb,
-    pi_cvbc: begin getq; getq1; getq2; popint(i); popadr(ad);
+    pi_cvbx: begin getq; getq1; getq2; popint(i); popadr(ad);
                       pshadr(ad); pshint(i);
                       if (i < 0) or (i >= getint(q2)) then
                         errorv(ValueOutOfRange);
@@ -3913,7 +3965,7 @@ begin
                   end;
 
     { illegal instructions }
-    pi_mpc, pi_ph2: errorv(InvalidInstruction)
+    pi_mpc: errorv(InvalidInstruction)
 
   end
 end;

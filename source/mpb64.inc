@@ -15,6 +15,8 @@
       inthex      =        16;  { number of hex digits of integer }
       realsize    =        8;   { size of real }
       realal      =        4;   { alignment of real }
+      srealsize   =        4;   { size of sreal }
+      srealal     =        4;   { alignment of sreal }
       charsize    =        1;   { size of char }
       charal      =        1;   { alignment of char }
       charmax     =        1;

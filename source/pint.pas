@@ -346,9 +346,9 @@ const
       privexceptiontop                   = 121;
 
       stringlgth  = 1000; { longest string length we can buffer }
-      maxsp       = 123;  { number of predefined procedures/functions }
+      maxsp       = 125;  { number of predefined procedures/functions }
       maxinsm     = 255;  { maximum machine instruction code, 0-255 or byte }
-      maxins      = 292;  { maximum instruction code including pseudo-instructions }
+      maxins      = 349;  { maximum instruction code including pseudo-instructions }
       maxalfa     = 10;   { maximum number of characters in alfa type }
       fillen      = 20000; { maximum length of filenames }
       maxbrk      = 10;   { maximum number of breakpoints }
@@ -393,8 +393,8 @@ type
                      pi_stoi,    {   6 } pi_ldcs,    {   7 } pi_cjp,     {   8 }
                      pi_indi,    {   9 } pi_inci,    {  10 } pi_mst,     {  11 }
                      pi_cup,     {  12 } pi_rip,     {  13 } pi_adl,     {  14 }
-                     pi_csp,     {  15 } pi_ixa,     {  16 } pi_equa,    {  17 }
-                     pi_neqa,    {  18 } pi_brk,     {  19 } pi_lnp,     {  20 }
+                     pi_csp,     {  15 } pi_ixa,     {  16 } pi_dvrs,    {  17 }
+                     pi_sqrs,    {  18 } pi_brk,     {  19 } pi_lnp,     {  20 }
                      pi_cal,     {  21 } pi_ret,     {  22 } pi_ujp,     {  23 }
                      pi_fjp,     {  24 } pi_xjp,     {  25 } pi_chki,    {  26 }
                      pi_cuv,     {  27 } pi_adi,     {  28 } pi_adr,     {  29 }
@@ -411,24 +411,24 @@ type
                      pi_chr,     {  60 } pi_ujc,     {  61 } pi_rnd,     {  62 }
                      pi_pck,     {  63 } pi_upk,     {  64 } pi_ldoa,    {  65 }
                      pi_ldor,    {  66 } pi_ldos,    {  67 } pi_ldob,    {  68 }
-                     pi_ldoc,    {  69 } pi_stra,    {  70 } pi_strr,    {  71 }
+                     pi_flos,    {  69 } pi_stra,    {  70 } pi_strr,    {  71 }
                      pi_strs,    {  72 } pi_strb,    {  73 } pi_strc,    {  74 }
                      pi_sroa,    {  75 } pi_sror,    {  76 } pi_sros,    {  77 }
-                     pi_srob,    {  78 } pi_sroc,    {  79 } pi_stoa,    {  80 }
+                     pi_srob,    {  78 } pi_srors,   {  79 } pi_stoa,    {  80 }
                      pi_stor,    {  81 } pi_stos,    {  82 } pi_stob,    {  83 }
                      pi_stoc,    {  84 } pi_inda,    {  85 } pi_indr,    {  86 }
-                     pi_inds,    {  87 } pi_indb,    {  88 } pi_indc,    {  89 }
+                     pi_inds,    {  87 } pi_indb,    {  88 } pi_adrs,    {  89 }
                      pi_inca,    {  90 } pi_suv,     {  91 } pi_vbs,     {  92 }
                      pi_sbl,     {  93 } pi_mpl,     {  94 } pi_chka,    {  95 }
                      pi_vbe,     {  96 } pi_chks,    {  97 } pi_dvl,     {  98 }
                      pi_mdl,     {  99 } pi_cvbi,    { 100 } pi_ivtx,    { 101 }
-                     pi_ivtb,    { 102 } pi_adk,     { 103 } pi_sbk,     { 104 }
+                     pi_indrs,    { 102 } pi_adk,     { 103 } pi_sbk,     { 104 }
                      pi_loda,    { 105 } pi_lodr,    { 106 } pi_lods,    { 107 }
-                     pi_lodb,    { 108 } pi_lodc,    { 109 } pi_rgs,     { 110 }
-                     pi_ivtc,    { 111 } pi_ipj,     { 112 } pi_cip,     { 113 }
-                     pi_lpa,     { 114 } pi_cvbx,    { 115 } pi_cvbb,    { 116 }
+                     pi_lodb,    { 108 } pi_flts,    { 109 } pi_rgs,     { 110 }
+                     pi_stors,    { 111 } pi_ipj,     { 112 } pi_cip,     { 113 }
+                     pi_lpa,     { 114 } pi_cvbx,    { 115 } pi_sbrs,    { 116 }
                      pi_dmp,     { 117 } pi_swp,     { 118 } pi_tjp,     { 119 }
-                     pi_lip,     { 120 } pi_cvbc,    { 121 } pi_vis,     { 122 }
+                     pi_lip,     { 120 } pi_mprs,    { 121 } pi_vis,     { 122 }
                      pi_ldci,    { 123 } pi_ldcr,    { 124 } pi_ldcn,    { 125 }
                      pi_ldcb,    { 126 } pi_ldcc,    { 127 } pi_mpk,     { 128 }
                      pi_dvk,     { 129 } pi_retc,    { 130 } pi_retb,    { 131 }
@@ -447,15 +447,15 @@ type
                      pi_lesr,    { 168 } pi_ltu,     { 169 } pi_less,    { 170 }
                      pi_kti,     { 171 } pi_lesm,    { 172 } pi_chku,    { 173 }
                      pi_mrkl,    { 174 } pi_ckvi,    { 175 } pi_cps,     { 176 }
-                     pi_cpc,     { 177 } pi_aps,     { 178 } pi_ckvb,    { 179 }
-                     pi_ckvc,    { 180 } pi_adu,     { 181 } pi_sbu,     { 182 }
+                     pi_cpc,     { 177 } pi_aps,     { 178 } pi_ldors,    { 179 }
+                     pi_strrs,    { 180 } pi_adu,     { 181 } pi_sbu,     { 182 }
                      pi_mpu,     { 183 } pi_dvu,     { 184 } pi_mdu,     { 185 }
                      pi_fltu,    { 186 } pi_cks,     { 187 } pi_cke,     { 188 }
                      pi_inv,     { 189 } pi_ckla,    { 190 } pi_cta,     { 191 }
                      pi_ivti,    { 192 } pi_lodx,    { 193 } pi_ldox,    { 194 }
                      pi_strx,    { 195 } pi_srox,    { 196 } pi_stox,    { 197 }
                      pi_indx,    { 198 } pi_ktu,     { 199 } pi_ltk,     { 200 }
-                     pi_fll,     { 201 } pi_flk,     { 202 } pi_ckvx,    { 203 }
+                     pi_fll,     { 201 } pi_flk,     { 202 } pi_lodrs,    { 203 }
                      pi_mkl,     { 204 } pi_noti,    { 205 } pi_xor,     { 206 }
                      pi_bge,     { 207 } pi_ede,     { 208 } pi_mse,     { 209 }
                      pi_apc,     { 210 } pi_cxs,     { 211 } pi_cxc,     { 212 }
@@ -473,14 +473,15 @@ type
                      pi_cuf,     { 246 } pi_cif,     { 247 } pi_mpc,     { 248 }
                      pi_cvf,     { 249 } pi_xoru,    { 250 } pi_cpl,     { 251 }
                      pi_sfs,     { 252 } pi_sev,     { 253 } pi_mdc,     { 254 }
-                     pi_ph2,     { 255 }
+                     pi_nrrs,     { 255 }
                      { past the 255 instruction, these instructions don't fit
                        into a single byte. Thus after this, these are pseudo
                        instructions that don't end up as machine instructions. }
                      pi_ltci,    { 256 } pi_ltcr,    { 257 } pi_ltcs,    { 258 }
                      pi_ltcb,    { 259 } pi_ltcc,    { 260 } pi_ltcx,    { 261 }
                      pi_lto,     { 262 } pi_lsp,     { 263 }
-                     pi_s2c      { 264 }
+                     pi_s2c,     { 264 }
+                     pi_ldcrs,   { 265 } pi_ltcrs    { 266 }
                     );
       beta        = packed array[1..25] of char; (*error message*)
       alfainx     = 1..maxalfa; { index for alfa type }
@@ -588,8 +589,8 @@ fixed
         record 'adl       ', false, 0, pi_adl end,
         record 'csp       ', false, 1, pi_csp end,
         record 'ixa       ', false, intsize, pi_ixa end,
-        record 'equa      ', false, 0, pi_equa end,
-        record 'neqa      ', false, 0, pi_neqa end,
+        record 'dvrs      ', false, 0, pi_dvrs end,
+        record 'sqrs      ', false, 0, pi_sqrs end,
         record 'brk*      ', false, 0, pi_brk end,
         record 'lnp*      ', false, intsize, pi_lnp end,
         record 'cal       ', false, intsize, pi_cal end,
@@ -640,7 +641,7 @@ fixed
         record 'ldor      ', false, intsize, pi_ldor end,
         record 'ldos      ', false, intsize, pi_ldos end,
         record 'ldob      ', false, intsize, pi_ldob end,
-        record 'ldoc      ', false, intsize, pi_ldoc end,
+        record 'flos      ', false, 0, pi_flos end,
         record 'stra      ', true , intsize, pi_stra end,
         record 'strr      ', true , intsize, pi_strr end,
         record 'strs      ', true , intsize, pi_strs end,
@@ -650,7 +651,7 @@ fixed
         record 'sror      ', false, intsize, pi_sror end,
         record 'sros      ', false, intsize, pi_sros end,
         record 'srob      ', false, intsize, pi_srob end,
-        record 'sroc      ', false, intsize, pi_sroc end,
+        record 'srors     ', false, intsize, pi_srors end,
         record 'stoa      ', false, 0, pi_stoa end,
         record 'stor      ', false, 0, pi_stor end,
         record 'stos      ', false, 0, pi_stos end,
@@ -660,7 +661,7 @@ fixed
         record 'indr      ', false, intsize, pi_indr end,
         record 'inds      ', false, intsize, pi_inds end,
         record 'indb      ', false, intsize, pi_indb end,
-        record 'indc      ', false, intsize, pi_indc end,
+        record 'adrs      ', false, 0, pi_adrs end,
         record 'inca      ', false, intsize, pi_inca end,
         record 'suv       ', false, intsize*2, pi_suv end,
         record 'vbs       ', false, intsize, pi_vbs end,
@@ -673,26 +674,26 @@ fixed
         record 'mdl       ', false, 0, pi_mdl end,
         record 'cvbi      ', false, intsize*3, pi_cvbi end,
         record 'ivtx      ', false, intsize*3, pi_ivtx end,
-        record 'ivtb      ', false, intsize*3, pi_ivtb end,
+        record 'indrs     ', false, intsize, pi_indrs end,
         record 'adk       ', false, 0, pi_adk end,
         record 'sbk       ', false, 0, pi_sbk end,
         record 'loda      ', true , intsize, pi_loda end,
         record 'lodr      ', true , intsize, pi_lodr end,
         record 'lods      ', true , intsize, pi_lods end,
         record 'lodb      ', true , intsize, pi_lodb end,
-        record 'lodc      ', true , intsize, pi_lodc end,
+        record 'flts      ', false, 0, pi_flts end,
         record 'rgs       ', false, 0, pi_rgs end,
-        record 'ivtc      ', false, intsize*3, pi_ivtc end,
+        record 'stors     ', false, 0, pi_stors end,
         record 'ipj       ', true , intsize, pi_ipj end,
         record 'cip       ', false, 0, pi_cip end,
         record 'lpa       ', true , intsize, pi_lpa end,
         record 'cvbx      ', false, intsize*3, pi_cvbx end,
-        record 'cvbb      ', false, intsize*3, pi_cvbb end,
+        record 'sbrs      ', false, 0, pi_sbrs end,
         record 'dmp       ', false, intsize, pi_dmp end,
         record 'swp       ', false, intsize, pi_swp end,
         record 'tjp       ', false, intsize, pi_tjp end,
         record 'lip       ', true , intsize, pi_lip end,
-        record 'cvbc      ', false, intsize*3, pi_cvbc end,
+        record 'mprs      ', false, 0, pi_mprs end,
         record 'vis       ', false, intsize*2, pi_vis end,
         record 'ldci      ', false, intsize, pi_ldci end,
         record 'ldcr      ', false, intsize, pi_ldcr end,
@@ -750,8 +751,8 @@ fixed
         record 'cps       ', false, 0, pi_cps end,
         record 'cpc       ', false, intsize, pi_cpc end,
         record 'aps       ', false, intsize, pi_aps end,
-        record 'ckvb      ', false, intsize, pi_ckvb end,
-        record 'ckvc      ', false, intsize, pi_ckvc end,
+        record 'ldors     ', false, intsize, pi_ldors end,
+        record 'strrs     ', true , intsize, pi_strrs end,
         record 'adu       ', false, 0, pi_adu end,
         record 'sbu       ', false, 0, pi_sbu end,
         record 'mpu       ', false, 0, pi_mpu end,
@@ -774,7 +775,7 @@ fixed
         record 'ltk       ', false, 0, pi_ltk end,
         record 'fll       ', false, 0, pi_fll end,
         record 'flk       ', false, 0, pi_flk end,
-        record 'ckvx      ', false, intsize, pi_ckvx end,
+        record 'lodrs     ', true , intsize, pi_lodrs end,
         record 'mkl       ', false, 0, pi_mkl end,
         record 'noti      ', false, 0, pi_noti end,
         record 'xor       ', false, 0, pi_xor end,
@@ -826,7 +827,7 @@ fixed
         record 'sfs       ', false, intsize*2, pi_sfs end,
         record 'sev       ', true , intsize, pi_sev end,
         record 'mdc       ', false, intsize, pi_mdc end,
-        record '---       ', false, 0, pi_ph2 end,
+        record 'nrrs      ', false, 0, pi_nrrs end,
         { pseudo-instructions, not machine executable }
         record 'ltci      ', false, intsize, pi_ltci end,
         record 'ltcr      ', false, intsize, pi_ltcr end,
@@ -867,7 +868,65 @@ fixed
         record 'ordx      ', false, 0, pi_ordi end,
         record 'incx      ', false, intsize, pi_inci end,
         record 'decx      ', false, intsize, pi_deci end,
-        record 'retx      ', false, intsize, pi_reta end
+        record 'retx      ', false, intsize, pi_reta end,
+        { the sreal and lreal forms that are the same as another }
+        record 'ckvx      ', false, intsize, pi_ckvi end,
+        record 'ckvb      ', false, intsize, pi_ckvi end,
+        record 'ckvc      ', false, intsize, pi_ckvi end,
+        record 'sroc      ', false, intsize, pi_srox end,
+        record 'ivtb      ', false, intsize*3, pi_ivtx end,
+        record 'ivtc      ', false, intsize*3, pi_ivtx end,
+        record 'indc      ', false, intsize, pi_indx end,
+        record 'cvbb      ', false, intsize*3, pi_cvbx end,
+        record 'cvbc      ', false, intsize*3, pi_cvbx end,
+        record 'equa      ', false, 0, pi_equi end,
+        record 'neqa      ', false, 0, pi_neqi end,
+        record 'lodc      ', true , intsize, pi_lodx end,
+        record 'ldoc      ', false, intsize, pi_ldox end,
+        record 'ldorl     ', false, intsize, pi_ldor end,
+        record 'strrl     ', true , intsize, pi_strr end,
+        record 'srorl     ', false, intsize, pi_sror end,
+        record 'storl     ', false, 0, pi_stor end,
+        record 'indrl     ', false, intsize, pi_indr end,
+        record 'lodrl     ', true , intsize, pi_lodr end,
+        record 'ldcrl     ', false, intsize, pi_ldcr end,
+        record 'equrl     ', false, 0, pi_equr end,
+        record 'neqrl     ', false, 0, pi_neqr end,
+        record 'geqrl     ', false, 0, pi_geqr end,
+        record 'grtrl     ', false, 0, pi_grtr end,
+        record 'leqrl     ', false, 0, pi_leqr end,
+        record 'lesrl     ', false, 0, pi_lesr end,
+        record 'ltcrl     ', false, intsize, pi_ltcr end,
+        record 'adrl      ', false, 0, pi_adr end,
+        record 'sbrl      ', false, 0, pi_sbr end,
+        record 'ngrl      ', false, 0, pi_ngr end,
+        record 'sqrl      ', false, 0, pi_sqr end,
+        record 'abrl      ', false, 0, pi_abr end,
+        record 'mprl      ', false, 0, pi_mpr end,
+        record 'dvrl      ', false, 0, pi_dvr end,
+        record 'fltl      ', false, 0, pi_flt end,
+        record 'flol      ', false, 0, pi_flo end,
+        record 'trcl      ', false, 0, pi_trc end,
+        record 'rndl      ', false, 0, pi_rnd end,
+        record 'wdrl      ', false, 0, pi_ordi end,
+        record 'wdol      ', false, 0, pi_ordi end,
+        record 'nrrl      ', false, 0, pi_ordi end,
+        record 'equrs     ', false, 0, pi_equr end,
+        record 'neqrs     ', false, 0, pi_neqr end,
+        record 'geqrs     ', false, 0, pi_geqr end,
+        record 'grtrs     ', false, 0, pi_grtr end,
+        record 'leqrs     ', false, 0, pi_leqr end,
+        record 'lesrs     ', false, 0, pi_lesr end,
+        record 'ngrs      ', false, 0, pi_ngr end,
+        record 'abrs      ', false, 0, pi_abr end,
+        record 'trcs      ', false, 0, pi_trc end,
+        record 'rnds      ', false, 0, pi_rnd end,
+        record 'wdrs      ', false, 0, pi_ordi end,
+        record 'wdos      ', false, 0, pi_ordi end,
+        record 'ldcrs     ', false, intsize, pi_ldcrs end,
+        record 'ltcrs     ', false, intsize, pi_ltcrs end,
+        record 'retrs     ', false, intsize, pi_reta end,
+        record 'retrl     ', false, intsize, pi_reta end
       end;
 
 var   pc, pcs     : address;   (*program address register*)
@@ -2084,6 +2143,46 @@ begin
   lngmul := a*b
 end;
 
+{ The sreal is four bytes in store, and is a real on the stack. These get it
+  from store widened to real, and put it narrowed from real. }
+function getsrl(a: address): real;
+var r: record case boolean of
+          true:  (r: sreal);
+          false: (b: packed array [1..srealsize] of ibyte);
+       end;
+    i: 1..srealsize;
+begin
+   if dochkdef then chkdef(a);
+   if flipend then
+     for i := srealsize downto 1 do r.b[i] := store[a+(srealsize-i)]
+   else for i := 1 to srealsize do r.b[i] := store[a+i-1];
+   getsrl := r.r
+end;
+
+procedure putsrl(a: address; f: real);
+var r: record case boolean of
+          true:  (r: sreal);
+          false: (b: packed array [1..srealsize] of ibyte);
+       end;
+    i: 1..srealsize;
+begin
+   r.r := f;
+   if flipend then for i := srealsize downto 1 do
+     begin store[a+(srealsize-i)] := r.b[i]; putdef(a+(srealsize-i), true) end
+   else for i := 1 to srealsize do
+     begin store[a+i-1] := r.b[i]; putdef(a+i-1, true) end
+end;
+
+{ round real to the value an sreal holds }
+function rndsrl(f: real): real;
+var s: sreal;
+begin s := f; rndsrl := s end;
+
+{ convert integer to the value an sreal holds }
+function fltsrl(i: integer): real;
+var s: sreal;
+begin s := i; fltsrl := s end;
+
 procedure popint(var i: integer); begin i := getint(sp); sp := sp+intsize end;
 procedure pshint(i: integer); begin sp := sp-intsize; putint(sp, i) end;
 procedure poprel(var r: real); begin r := getrel(sp); sp := sp+realsize end;
@@ -2386,6 +2485,7 @@ procedure load;
          sptable[118] :='wrk       ';     sptable[119] :='wkz       ';
          sptable[120] :='rdl       ';     sptable[121] :='rdlf      ';
          sptable[122] :='rdk       ';     sptable[123] :='rdkf      ';
+         sptable[124] :='rsr       ';     sptable[125] :='rsrf      ';
 
          { constants are stored at top of memory, but relocated to the top of
            the code deck }
@@ -2959,7 +3059,7 @@ procedure load;
          'c': begin
                 if not csttab then errorl('No constant table active ');
                 getnxt; skpspc;
-                if not (ch in ['i','r','p','s','c','b','x'])
+                if not (ch in ['i','r','h','p','s','c','b','x'])
                   then errorl('Invalid const table type ');
                 case ch of { constant type }
                   'i': begin
@@ -2969,6 +3069,10 @@ procedure load;
                   'r': begin
                          getnxt; read(prd,r); alignu(realal, cstoff);
                          putrel(cstadr+cstoff,r); cstoff := cstoff+realsize
+                       end;
+                  'h': begin { sreal }
+                         getnxt; read(prd,r); alignu(srealal, cstoff);
+                         putsrl(cstadr+cstoff,r); cstoff := cstoff+srealsize
                        end;
                   'p': begin
                          getnxt; skpspc;
@@ -3103,9 +3207,9 @@ procedure load;
       if (ins[op].mn<>name) then errorl('illegal instruction      ');
       case ins[op].mi of  (* get parameters p,q *)
 
-          pi_lodi, pi_lodx, pi_loda, pi_lodr,
-          pi_lods, pi_lodb, pi_lodc, pi_strx,
-          pi_stri, pi_stra, pi_strr, pi_strs,
+          pi_lodi, pi_lodx, pi_loda, pi_lodr, pi_lodrs,
+          pi_lods, pi_lodb, pi_strx,
+          pi_stri, pi_stra, pi_strr, pi_strrs, pi_strs,
           pi_strb, pi_strc, pi_lda, pi_lip,
           pi_sev:
             begin read(prd,p,q); storeop;
@@ -3132,20 +3236,20 @@ procedure load;
 
           pi_ixa,pi_mov,pi_dmp,pi_swp,
 
-          pi_indx, pi_indi, pi_inda, pi_indr,
-          pi_inds, pi_indb, pi_indc, pi_inci,
+          pi_indx, pi_indi, pi_inda, pi_indr, pi_indrs,
+          pi_inds, pi_indb, pi_inci,
           pi_inca, pi_deci,
           pi_ckvi, pi_cpc,
-          pi_aps, pi_ckvb, pi_ckvc, 
-          pi_ckvx, pi_cxs, pi_max,
+          pi_aps, 
+          pi_cxs, pi_max,
           pi_retm, pi_lsa, pi_vbs,
           pi_mdc:
             begin read(prd,q); storeop;
               storeq
             end;
 
-          pi_ldoi, pi_ldox, pi_ldoa, pi_ldor, pi_ldos, pi_ldob, pi_ldoc,
-          pi_sroi,pi_srox,pi_sroa,pi_sror,pi_sros,pi_srob,pi_sroc,
+          pi_ldoi, pi_ldox, pi_ldoa, pi_ldor, pi_ldors, pi_ldos, pi_ldob, 
+          pi_sroi,pi_srox,pi_sroa,pi_sror, pi_srors,pi_sros,pi_srob,
           pi_lao: begin while not eoln(prd) and (prd^ = ' ') do read(prd,ch);
                    storeop;
                    if prd^ = 'l' then begin getnxt; labelsearch end
@@ -3162,14 +3266,15 @@ procedure load;
                    if q > exceptiontop then q := q+gbloff;
                    putgblfix; storeq end;
 
-          pi_ltci,pi_ltcr,pi_ltcs,pi_ltcb,pi_ltcc,pi_ltcx,
+          pi_ltci,pi_ltcr,pi_ltcs,pi_ltcb,pi_ltcc,pi_ltcx,pi_ltcrs,
           pi_lto: begin while not eoln(prd) and (prd^ = ' ') do read(prd,ch);
                  case ins[op].mi of
                    pi_ltci: op := ord(pi_ldoi);
                    pi_ltcr: op := ord(pi_ldor);
+                   pi_ltcrs: op := ord(pi_ldors);
                    pi_ltcs: op := ord(pi_ldos);
                    pi_ltcb: op := ord(pi_ldob);
-                   pi_ltcc: op := ord(pi_ldoc);
+                   pi_ltcc: op := ord(pi_ldox);
                    pi_ltcx: op := ord(pi_ldox);
                    pi_lto: op := ord(pi_lao);
                  end;
@@ -3186,9 +3291,7 @@ procedure load;
               storeop; storeq; storeq1
             end;
 
-          pi_cta, pi_ivti, pi_cvbi, pi_ivtx,
-          pi_ivtb, pi_ivtc, pi_cvbx, pi_cvbb,
-          pi_cvbc: begin
+          pi_cta, pi_ivti, pi_cvbi, pi_ivtx, pi_cvbx: begin
             read(prd,q); read(prd,q1); storeop; storeq; storeq1; labelsearch;
             putcstfix; storeq
           end;
@@ -3216,7 +3319,7 @@ procedure load;
                            store[pc] := q; putdef(pc, true); pc := pc+1
                       end;
 
-          pi_ldcs, pi_ldci, pi_ldcr,
+          pi_ldcs, pi_ldci, pi_ldcr, pi_ldcrs,
           pi_ldcn, pi_ldcb,
           pi_ldcc:
             begin case ins[op].mi of  (*get q*)
@@ -3232,6 +3335,18 @@ procedure load;
                                       if cp <= 0 then
                                          errorl('constant table overflow  ');
                                       putrel(cp, r); q := cp;
+                                      storeop; putcstfix; storeq
+                                end;
+
+                           { the constant of an sreal is rounded to what it
+                             holds, and is then a real constant }
+                           pi_ldcrs: begin read(prd,r); r := rndsrl(r);
+                                      aligndc(realal, cp);
+                                      cp := cp-realsize;
+                                      if cp <= 0 then
+                                         errorl('constant table overflow  ');
+                                      putrel(cp, r); q := cp;
+                                      op := ord(pi_ldcr);
                                       storeop; putcstfix; storeq
                                 end;
 
@@ -3346,8 +3461,8 @@ procedure load;
 
           pi_rip: begin storeop; labelsearch; storeq end;
 
-          pi_equa, pi_equi, pi_equr, pi_equs, 
-          pi_neqa, pi_neqi, pi_neqr, pi_neqs, 
+          pi_equi, pi_equr, pi_equs, 
+          pi_neqi, pi_neqr, pi_neqs, 
           pi_brk, pi_geqi, pi_geqr, pi_geqs, 
           pi_grti, pi_grtr, pi_grts, 
           pi_leqi, pi_leqr, pi_leqs, 
@@ -3364,18 +3479,18 @@ procedure load;
           pi_anl, pi_orl, pi_xrl, pi_ngl, pi_abl,
           pi_eql, pi_gtl, pi_gtk, pi_sxl, pi_zxl,
           pi_lti, pi_ltu, pi_kti, pi_ktu, pi_ltk,
-          pi_fll, pi_flk, pi_mkl,
+          pi_fll, pi_flk, pi_mkl, pi_nrrs,
 
-          pi_stoi, pi_stoa, pi_stor, pi_stos,
+          pi_stoi, pi_stoa, pi_stor, pi_stors, pi_stos,
           pi_stob, pi_stoc, pi_stox,
 
-          pi_adi, pi_adr, pi_sbi, pi_sbr,
-          pi_sgs, pi_flt, pi_flo, pi_trc,
-          pi_ngi, pi_ngr, pi_sqi, pi_sqr,
+          pi_adi, pi_adr, pi_adrs, pi_sbi, pi_sbr, pi_sbrs,
+          pi_sgs, pi_flt, pi_flts, pi_flo, pi_flos, pi_trc,
+          pi_ngi, pi_ngr, pi_sqi, pi_sqr, pi_sqrs,
           pi_abi, pi_abr, pi_notb, pi_and,
           pi_ior, pi_dif, pi_int, pi_uni,
           pi_inn, pi_mod, pi_odd, pi_mpi,
-          pi_mpr, pi_dvi, pi_dvr, pi_chr,
+          pi_mpr, pi_mprs, pi_dvi, pi_dvr, pi_dvrs, pi_chr,
           pi_rnd, pi_rgs, pi_noti, pi_xor,
           pi_ede, pi_mse, pi_lcp, pi_cps,
           pi_equv, pi_neqv, pi_lesv, pi_grtv,
@@ -5075,6 +5190,12 @@ begin (*callsp*)
                              putlng(ad1, ll)
                            end else putlcd(ad1, lk)
                       end;
+           124(*rsr*),
+           125(*rsrf*): begin w := pmmaxint; fld := q = 125; if fld then popint(w);
+                           popadr(ad1); popadr(ad);
+                           valfil(ad); fn := store[ad];
+                           readr(fn, r, w, fld); putsrl(ad1, r)
+                      end;
 
       end;(*case q*)
 end;(*callsp*)
@@ -5297,9 +5418,6 @@ begin
     pi_lodb: begin getp; getq;
                     pshint(ord(getbol(getadr(mp-p*ptrsize)+q)))
                   end;
-    pi_lodc: begin getp; getq;
-                    pshint(ord(getchr(getadr(mp-p*ptrsize)+q)))
-                  end;
 
     pi_ldoi: begin getq; pshint(getint(q)) end;
     pi_ldox: begin getq; pshint(getbyt(q)) end;
@@ -5307,7 +5425,6 @@ begin
     pi_ldor: begin getq; pshrel(getrel(q)) end;
     pi_ldos: begin getq; pshadr(q) end;
     pi_ldob: begin getq; pshint(ord(getbol(q))) end;
-    pi_ldoc: begin getq; pshint(ord(getchr(q))) end;
 
     pi_stri: begin getp; getq; stoad := getadr(mp-p*ptrsize)+q;
                         if iswatch(stoad) and stopwatch then
@@ -5377,12 +5494,6 @@ begin
                           begin watchmatch := true; pc := pcs end
                         else
                           begin popint(i1); b1 := i1 <> 0; putbol(stoad, b1) end
-                  end;
-    pi_sroc: begin getq; stoad := q;
-                        if iswatch(stoad) and stopwatch then
-                          begin watchmatch := true; pc := pcs end
-                        else
-                          begin popint(i1); c1 := chr(i1); putchr(stoad, c1) end
                   end;
 
     pi_lda: begin getp; getq; pshadr(getadr(mp-p*ptrsize)+q) end;
@@ -5464,7 +5575,6 @@ begin
     pi_indr: begin getq; popadr(ad); pshrel(getrel(ad+q)) end;
     pi_inds: begin getq; popadr(ad); pshadr(ad+q) end;
     pi_indb: begin getq; popadr(ad); pshint(ord(getbol(ad+q))) end;
-    pi_indc: begin getq; popadr(ad); pshint(ord(getchr(ad+q))) end;
 
     pi_inci: begin getq; popint(i1);
                    if dochkovf then if (i1<0) = (q<0) then
@@ -5559,7 +5669,6 @@ begin
 
     pi_ixa: begin getq; popint(i); popadr(a1); pshadr(q*i+a1) end;
 
-    pi_equa: begin popadr(a2); popadr(a1); pshint(ord(a1=a2)) end;
     pi_equi: begin popint(i2); popint(i1); pshint(ord(i1=i2)) end;
     pi_equr: begin poprel(r2); poprel(r1); pshint(ord(r1=r2)) end;
     pi_equs: begin popadr(ad1);
@@ -5574,7 +5683,6 @@ begin
                     compare(b, a1, a2);
                     pshint(ord(b)) end;
 
-    pi_neqa: begin popadr(a2); popadr(a1); pshint(ord(a1<>a2)) end;
     pi_neqi: begin popint(i2); popint(i1); pshint(ord(i1<>i2)) end;
     pi_neqr: begin poprel(r2); poprel(r1); pshint(ord(r1<>r2)) end;
     pi_neqs: begin popadr(ad1);
@@ -5735,10 +5843,7 @@ begin
                    pshint(u2i(uxor(i2u(i1), i2u(i2)))) end;
 
     pi_cks: pshint(0);
-    pi_ckvi,
-    pi_ckvx,
-    pi_ckvb,
-    pi_ckvc: begin getq; popint(i2); popint(i1);
+    pi_ckvi: begin getq; popint(i2); popint(i1);
                     pshint(i1); pshint(ord((i1 = q) or (i2 <> 0)));
                   end;
     pi_cke: begin popint(i2); popint(i1);
@@ -5957,6 +6062,40 @@ begin
     pi_mkl: begin popadr(ad1); popint(i2); popint(i1); putint(ad1, i1);
                   putint(ad1+intsize, i2); pshadr(ad1) end;
 
+    { sreal: four bytes in store, a real on the stack. The results are
+      rounded to the value an sreal holds. }
+    pi_lodrs: begin getp; getq;
+                    pshrel(getsrl(getadr(mp-p*ptrsize)+q))
+                  end;
+    pi_ldors: begin getq; pshrel(getsrl(q)) end;
+    pi_strrs: begin getp; getq; stoad := getadr(mp-p*ptrsize)+q;
+                        if iswatch(stoad) and stopwatch then
+                          begin watchmatch := true; pc := pcs end
+                        else begin poprel(r1); putsrl(stoad, r1) end
+                  end;
+    pi_srors: begin getq; stoad := q;
+                        if iswatch(stoad) and stopwatch then
+                          begin watchmatch := true; pc := pcs end
+                        else begin poprel(r1); putsrl(stoad, r1) end
+                  end;
+    pi_indrs: begin getq; popadr(ad); pshrel(getsrl(ad+q)) end;
+    pi_stors: begin poprel(r1); popadr(stoad);
+                        if iswatch(stoad) and stopwatch then
+                          begin watchmatch := true; pc := pcs; pshadr(stoad);
+                                pshint(i) end
+                        else putsrl(stoad, r1)
+                  end;
+    pi_adrs: begin poprel(r2); poprel(r1); pshrel(rndsrl(r1+r2)) end;
+    pi_sbrs: begin poprel(r2); poprel(r1); pshrel(rndsrl(r1-r2)) end;
+    pi_mprs: begin poprel(r2); poprel(r1); pshrel(rndsrl(r1*r2)) end;
+    pi_dvrs: begin poprel(r2); poprel(r1);
+                      if dochkovf then if r2 = 0.0 then errore(ZeroDivide);
+                      pshrel(rndsrl(r1/r2)) end;
+    pi_sqrs: begin poprel(r1); pshrel(rndsrl(sqr(r1))) end;
+    pi_flts: begin popint(i1); pshrel(fltsrl(i1)) end;
+    pi_flos: begin poprel(r1); popint(i1); pshrel(fltsrl(i1)); pshrel(r1) end;
+    pi_nrrs: begin poprel(r1); pshrel(rndsrl(r1)) end;
+
     pi_ordi: ; { ord is a no-op }
 
     pi_chr: ; { chr is a no-op }
@@ -6030,9 +6169,7 @@ begin
                  end;
 
     pi_ivti,
-    pi_ivtx,
-    pi_ivtb,
-    pi_ivtc: begin getq; getq1; getq2; popint(i); popadr(ad);
+    pi_ivtx: begin getq; getq1; getq2; popint(i); popadr(ad);
                       pshadr(ad); pshint(i);
                       if (i < 0) or (i >= getint(q2)) then
                         errorv(ValueOutOfRange);
@@ -6054,9 +6191,7 @@ begin
                 end;
 
     pi_cvbi,
-    pi_cvbx,
-    pi_cvbb,
-    pi_cvbc: begin getq; getq1; getq2; popint(i); popadr(ad);
+    pi_cvbx: begin getq; getq1; getq2; popint(i); popadr(ad);
                       pshadr(ad); pshint(i);
                       if (i < 0) or (i >= getint(q2)) then
                         errorv(ValueOutOfRange);
@@ -6246,7 +6381,7 @@ begin
                   end;
 
     { illegal instructions }
-    pi_ph2, pi_mpc:
+    pi_mpc:
       errorv(InvalidInstruction)
 
   end
@@ -6782,7 +6917,7 @@ procedure skptyp{(var pc: parctl)};
 var s,e: integer; enum: boolean;
 begin
   case chkchr(pc) of
-    'i','u','l','k','b','c','n', 'p', 'e': nxtchr(pc);
+    'i','u','l','k','b','c','n','h','g', 'p', 'e': nxtchr(pc);
     'x': begin getrng(pc, enum, s, e);
            if not enum then skptyp(pc)
          end;
@@ -6850,7 +6985,7 @@ var s, e: integer; enum: boolean;
 begin
   case chkchr(tdc) of { type }
     'i','u','p','b','c','x': if v.t <> rtint then error(etypmis);
-    'n': if v.t <> rtreal then error(etypmis);
+    'n','h','g': if v.t <> rtreal then error(etypmis);
     's': if v.t <> rtset then error(etypmis);
     'a': begin nxtchr(tdc); getrng(tdc, enum, s, e); { get range of index }
            if not enum then nxtchr(tdc); { discard index type, we don't need it }
@@ -6874,7 +7009,7 @@ begin
            if v.i = 0 then write('false(0)') else write('true(1)')
          end;
     'c': begin nxtchr(tdc); write('''', chr(v.i), '''(', v.i:1, ')') end;
-    'n': begin nxtchr(tdc); if deffld then write(v.r) else write(v.r:fl) end;
+    'n','h','g': begin nxtchr(tdc); if deffld then write(v.r) else write(v.r:fl) end;
     'x': begin
            getrng(tdc, enum, s, e);
            if not enum then prtsim(v, tdc, r, fl, deffld, lz)
@@ -6968,7 +7103,7 @@ procedure skptyp{(var pc: parctl)};
 var s,e: integer; enum: boolean;
 begin
   case chkchr(pc) of
-    'i','u','l','k','b','c','n', 'p', 'e': nxtchr(pc);
+    'i','u','l','k','b','c','n','h','g', 'p', 'e': nxtchr(pc);
     'x': begin getrng(pc, enum, s, e);
            if not enum then skptyp(pc)
          end;
@@ -7013,9 +7148,11 @@ begin { prttyp }
            end else begin nxtchr(tdc); write('Undefined') end;
            ad := ad+charsize
          end;
-    'n': begin
+    'n','h','g': begin
            if getdef(ad) then begin v.t := rtreal;
-             v.r := getrel(ad);
+             { 'h' is an sreal }
+             if chkchr(tdc) = 'h' then v.r := getsrl(ad)
+             else v.r := getrel(ad);
              prtsim(v, tdc, r, fl, deffld, lz)
            end else begin nxtchr(tdc); write('Undefined') end;
            ad := ad+realsize
@@ -7125,7 +7262,8 @@ begin
     'i': begin nxtchr(tdc); sz := intsize end;
     'b': begin nxtchr(tdc); sz := boolsize end;
     'c': begin nxtchr(tdc); sz := charsize end;
-    'n': begin nxtchr(tdc); sz := realsize end;
+    'n','g': begin nxtchr(tdc); sz := realsize end;
+    'h': begin nxtchr(tdc); sz := srealsize end;
     'x': begin getrng(tdc, enum, s, e); if not enum then nxtchr(tdc);
            if isbyte(s) and isbyte(e) then sz := 1 else sz := intsize;
          end;
@@ -7357,7 +7495,7 @@ begin syp := nil; undef := false; skpspc(dbc); c := chkchr(dbc);
   end else if chkchr(dbc) in ['a'..'z', 'A'..'Z', '_'] then begin
     p := 1; vartyp(syp, ad, p);
     setpar(tdc, syp^.digest, p); { set up type digest for parse }
-    if chkchr(tdc) in ['i', 'u', 'b','c','p','x','n','s'] then begin
+    if chkchr(tdc) in ['i', 'u', 'b','c','p','x','n','h','g','s'] then begin
       { scalar }
       simple := true;
       { note for simple loads we leave the digest pointing to type }
@@ -7370,7 +7508,8 @@ begin syp := nil; undef := false; skpspc(dbc); c := chkchr(dbc);
                else r.i := getint(ad);
                if enum then tdc.p := ps { return type as enum if so }
              end;
-        'n': begin r.t := rtreal; r.r := getrel(ad) end;
+        'n','g': begin r.t := rtreal; r.r := getrel(ad) end;
+        'h': begin r.t := rtreal; r.r := getsrl(ad) end;
         's': begin r.t := rtset; getset(ad, r.s) end;
         'a': begin ps := tdc.p; nxtchr(tdc); getrng(tdc, enum, s, e);
                if not enum then nxtchr(tdc);
@@ -7998,7 +8137,7 @@ begin
         exptyp(syp, s, p, eres, sim, undef); setpar(stdc, syp^.digest, p);
         if undef then error(esrcudf);
         if sim then begin { simple }
-          if chkchr(tdc) in ['i', 'u', 'b','c','p','x','n','s','a'] then begin
+          if chkchr(tdc) in ['i', 'u', 'b','c','p','x','n','h','g','s','a'] then begin
             case chkchr(tdc) of
               'i','u','p': begin if eres.t <> rtint then error(etypmis);
                          putint(ad, eres.i)
@@ -8013,8 +8152,11 @@ begin
                      if isbyte(si) and isbyte(ei) then putbyt(ad, eres.i)
                      else putint(ad, eres.i)
                    end;
-              'n': begin float(eres); if eres.t <> rtreal then error(etypmis);
+              'n','g': begin float(eres); if eres.t <> rtreal then error(etypmis);
                      putrel(ad, eres.r)
+                   end;
+              'h': begin float(eres); if eres.t <> rtreal then error(etypmis);
+                     putsrl(ad, eres.r)
                    end;
               's': begin if eres.t <> rtreal then error(etypmis);
                      skpsub(tdc); skpsub(stdc);

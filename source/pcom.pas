@@ -156,8 +156,8 @@ const
    parmsize   = stackelsize;
    recal      = stackal;
    maxaddr    = pmmaxint;
-   maxsp      = 127;  { number of standard procedures/functions }
-   maxins     = 164;  { maximum number of instructions }
+   maxsp      = 129;  { number of standard procedures/functions }
+   maxins     = 167;  { maximum number of instructions }
    maxids     = 250;  { maximum characters in id string (basically, a full line) }
    maxstd     = 87;   { number of standard identifiers }
    maxres     = 68;   { number of reserved words }
@@ -177,6 +177,7 @@ const
    { default field sizes for write }
    intdeff    = 11; { default field length for integer }
    reldeff    = 22; { default field length for real }
+   sreldeff   = 14; { default field length for sreal }
    chrdeff    = 1;  { default field length for char (usually 1) }
    boldeff    = 5;  { default field length for boolean (usually 5 for 'false' }
 
@@ -364,6 +365,9 @@ type
                 combines with a cardinal without conversion. Set by load,
                 and only valid for a loaded integer operand. }
               nneg: boolean;
+              { operand is the result of a function. That is held as a real
+                where the function is sreal. Set by selector. }
+              frs: boolean;
               case kind: attrkind of
                 cst:   (cval: valu);
                 varbl: (packing: boolean; packcom: boolean;
@@ -561,7 +565,7 @@ var
                                     (*pointers:*)
                                     (***********)
     parmptr,
-    intptr,crdptr,lintptr,lcrdptr,realptr,charptr,
+    intptr,crdptr,lintptr,lcrdptr,realptr,srealptr,lrealptr,charptr,
     boolptr,nilptr,textptr,
     exceptptr,stringptr,pstringptr,
     byteptr,vectorptr,matrixptr,
@@ -2696,7 +2700,8 @@ end;
       cardinal or a subrange of it, which reaches above maxint and whose
       bounds are not integers. }
     if fsp <> nil then
-      if (fsp <> realptr) and (basetype(fsp) <> crdptr) then
+      if (fsp <> realptr) and (fsp <> srealptr) and (fsp <> lrealptr) and
+         (basetype(fsp) <> crdptr) then
         if fsp^.form <= subrange then begin
           getbounds(fsp, fmin, fmax);
           isbyte := (fmin >= 0) and (fmax <= 255)
@@ -2731,7 +2736,9 @@ end;
                       if isbyte(fsp) then alignquot := 1
                       else alignquot := intal
                     end else if fsp=charptr then alignquot := charal
-                    else if fsp=realptr then alignquot := realal
+                    else if fsp=srealptr then alignquot := srealal
+                    else if (fsp=realptr) or (fsp=lrealptr) then
+                      alignquot := realal
                     else (*parmptr*) alignquot := parmal;
           subrange: if isbyte(fsp) then alignquot := 1
                     else alignquot := alignquot(rangetype);
@@ -2841,7 +2848,8 @@ end;
         types: write('type':intdig);
         konst: begin write('constant':intdig,' '); wrtctp(next); write(' ');
                  if idtype <> nil then
-                   if idtype = realptr then
+                   if (idtype = realptr) or (idtype = srealptr) or
+                      (idtype = lrealptr) then
                      begin
                        if values.valp <> nil then write(values.valp^.rval:9)
                      end
@@ -3207,6 +3215,8 @@ end;
                 else if tp = boolptr then wrtchr('b')
                 else if tp = charptr then wrtchr('c')
                 else if tp = realptr then wrtchr('n')
+                else if tp = srealptr then wrtchr('h')
+                else if tp = lrealptr then wrtchr('g')
                 else if scalkind = declared then
                   begin wrtchr('x'); wrtchr('('); wrtenm(fconst, 0);
                         wrtchr(')') end
@@ -3580,6 +3590,9 @@ end;
         162: write(prr, 'Convert long integer to real');
         163: write(prr, 'Convert long cardinal to real');
         164: write(prr, 'Make long from two words');
+        165: write(prr, 'Widen real to next real type');
+        166: write(prr, 'Widen second real to next real type');
+        167: write(prr, 'Narrow real to next real type');
         132: write(prr, 'Add cardinals');
         133: write(prr, 'Subtract cardinals');
         134: write(prr, 'Multiply cardinals');
@@ -3721,6 +3734,8 @@ end;
       125: writeln(prr, 'Read long integer from text file in radix with field');
       126: writeln(prr, 'Read long cardinal from text file in radix');
       127: writeln(prr, 'Read long cardinal from text file in radix with field');
+      128: writeln(prr, 'Read sreal from text file');
+      129: writeln(prr, 'Read sreal from text file with field');
     end
   end;
 
@@ -3768,7 +3783,39 @@ end;
   function realt(fsp: stp): boolean;
   begin realt := false;
     if fsp <> nil then
-      if fsp = realptr then realt := true
+      if (fsp = realptr) or (fsp = srealptr) or (fsp = lrealptr) then
+        realt := true
+  end;
+
+  { check two real types that are not the same one. These are given to each
+    other by conversion. }
+  function rlmix(fsp1, fsp2: stp): boolean;
+  begin rlmix := false;
+    if realt(fsp1) and realt(fsp2) then rlmix := fsp1 <> fsp2
+  end;
+
+  { find the order of a real type: sreal, real, then lreal }
+  function rlord(fsp: stp): integer;
+  begin
+    if fsp = srealptr then rlord := 1
+    else if fsp = lrealptr then rlord := 3
+    else rlord := 2
+  end;
+
+  { find the type indicator of a comparison of a real type. 'S' and 'L' are
+    written as 'rs' and 'rl'. }
+  function rltypind(fsp: stp): char;
+  begin
+    if fsp = srealptr then rltypind := 'S'
+    else if fsp = lrealptr then rltypind := 'L'
+    else rltypind := 'r'
+  end;
+
+  { find the size of a function result as it is held. The result of an
+    sreal function is held as a real, as it is on the stack. }
+  function frssize(fsp: stp): addrrange;
+  begin
+    if fsp = srealptr then frssize := realsize else frssize := fsp^.size
   end;
 
   { the type test for character includes very broad definitions of char,
@@ -4048,12 +4095,16 @@ end;
               else mes(fop)
             end;
           47,48,49,52,53,55:
-            begin write(prr,chr(fp1));
+            begin
+              if chr(fp1) = 'S' then write(prr,'rs')
+              else if chr(fp1) = 'L' then write(prr,'rl')
+              else write(prr,chr(fp1));
               if chr(fp1) = 'm' then begin write(prr,' ':4); par1(fp2) end
+              else if chr(fp1) in ['S','L'] then lftjst(3+parfld-1)
               else lftjst(4+parfld-1);
               case chr(fp1) of
                 'i', 'u': mesl(cdxs[cdx[fop]][1]);
-                'r': mesl(cdxs[cdx[fop]][2]);
+                'r', 'S', 'L': mesl(cdxs[cdx[fop]][2]);
                 'b': mesl(cdxs[cdx[fop]][3]);
                 'c': mesl(cdxs[cdx[fop]][4]);
                 'a': mesl(cdxs[cdx[fop]][5]);
@@ -4068,7 +4119,11 @@ end;
                 1: begin write(prr,'i',' ':4); par1(fp2);
                      mesl(cdxs[cdx[fop]][1])
                    end;
-                2: begin write(prr,'r',' ':4);
+                2, 7, 8: begin
+                     { 7 and 8 are the sreal and lreal forms }
+                     if fp1 = 7 then write(prr,'rs',' ':3)
+                     else if fp1 = 8 then write(prr,'rl',' ':3)
+                     else write(prr,'r',' ':4);
                      with cstptr[fp2]^ do write(prr,rval:23); 
                      dc := 23; { gpc is constant folding this to an error }
                      if dc < parfld-1 then lftjst(parfld-dc-1);
@@ -4124,7 +4179,9 @@ end;
                        if scalkind = declared then begin
                          if fsp^.size = 1 then write(prr, 'x')
                          else write(prr,'i')
-                       end else write(prr,'r');
+                       end else if fsp = srealptr then write(prr,'rs')
+                       else if fsp = lrealptr then write(prr,'rl')
+                       else write(prr,'r');
          subrange: if fsp^.size = 1 then write(prr, 'x')
                    else gentypindicator(rangetype);
          pointer,
@@ -4158,6 +4215,20 @@ end;
     end;
     ic := ic + 1; mes(fop)
   end (*gen0u*);
+
+  { generate a real instruction in the form for the real type given, which
+    is the instruction followed by 's' for sreal and 'l' for lreal }
+  procedure genrl(fop: oprange; fsp: stp);
+  begin
+    if prcode then begin
+      write(prr,mn[fop]:11);
+      if fsp = srealptr then begin write(prr,'s'); lftjst(4+parfld-1) end
+      else if fsp = lrealptr then begin write(prr,'l'); lftjst(4+parfld-1) end
+      else lftjst(5+parfld-1);
+      intmsg(fop)
+    end;
+    ic := ic + 1; mes(fop)
+  end (*genrl*);
 
   { generate the cardinal form of an instruction with two parameters (the
     bounds check) }
@@ -4257,9 +4328,9 @@ end;
               if realt(fcp^.idtype) then write(prr, '1')
               else if structt(fcp^.idtype) then write(prr, '3')
               else write(prr, '0');
-              sizalg := fcp^.idtype^.size; alignau(stackal, sizalg);
-              write(prr, ' ', fcp^.idtype^.size:1, ' ', sizalg:1);
-              fl := fl+2+1+digits(fcp^.idtype^.size)+1+digits(sizalg)
+              sizalg := frssize(fcp^.idtype); alignau(stackal, sizalg);
+              write(prr, ' ', frssize(fcp^.idtype):1, ' ', sizalg:1);
+              fl := fl+2+1+digits(frssize(fcp^.idtype))+1+digits(sizalg)
             end
         end else begin write(prr, ' 0'); fl := fl+1 end;
         lftjst(parfld-1-fl);
@@ -4281,9 +4352,9 @@ end;
             if realt(fcp^.idtype) then write(prr, '1')
             else if structt(fcp^.idtype) then write(prr, '3')
             else write(prr, '0');
-            sizalg := fcp^.idtype^.size; alignau(stackal, sizalg);
-            write(prr, ' ', fcp^.idtype^.size:1, ' ', sizalg:1);
-            fl := fl+2+1+digits(fcp^.idtype^.size)+1+digits(sizalg) 
+            sizalg := frssize(fcp^.idtype); alignau(stackal, sizalg);
+            write(prr, ' ', frssize(fcp^.idtype):1, ' ', sizalg:1);
+            fl := fl+2+1+digits(frssize(fcp^.idtype))+1+digits(sizalg) 
           end
       end;
       lftjst(parfld-1-fl);
@@ -4306,9 +4377,9 @@ end;
             if realt(fcp^.idtype) then write(prr, '1')
             else if structt(fcp^.idtype) then write(prr, '3')
             else write(prr, '0');
-            sizalg := fcp^.idtype^.size; alignau(stackal, sizalg);
-            write(prr, ' ', fcp^.idtype^.size:1, ' ', sizalg:1);
-            fl := fl+2+1+digits(fcp^.idtype^.size)+1+digits(sizalg) 
+            sizalg := frssize(fcp^.idtype); alignau(stackal, sizalg);
+            write(prr, ' ', frssize(fcp^.idtype):1, ' ', sizalg:1);
+            fl := fl+2+1+digits(frssize(fcp^.idtype))+1+digits(sizalg) 
           end;
         lftjst(parfld-1-fl);
         intmsg(fop);
@@ -4686,6 +4757,8 @@ end;
         if not (sy in fsys) then
           begin error(6); skip(fsys) end
         end;
+    { a constant expression is real for any of the real types }
+    if realt(lsp) then lsp := realptr;
     fsp := lsp
   end (*constfactor*) ;
 
@@ -4874,7 +4947,7 @@ end;
       if fsp^.form = power then fsp := fsp^.elset;
       if fsp <> nil then
         if (fsp <> intptr) and (fsp <> crdptr) then
-          if fsp <> realptr then
+          if not realt(fsp) then
             if fsp^.form <= subrange then
               begin
                 getbounds(fsp,lmin,lmax);
@@ -4931,7 +5004,7 @@ end;
               if basetype(typtr) = intptr then nneg := typtr^.min.ival >= 0
           end;
           case kind of
-            cst: if (typtr^.form <= subrange) and (typtr <> realptr) then
+            cst: if (typtr^.form <= subrange) and (not realt(typtr)) then
                      if typtr = boolptr then gen2(51(*ldc*),3,cval.ival)
                      else
                        if typtr=charptr then
@@ -4944,7 +5017,11 @@ end;
                      else
                        begin cstptrix := cstptrix + 1;
                          cstptr[cstptrix] := cval.valp;
-                         if typtr = realptr then
+                         if typtr = srealptr then
+                           gen2(51(*ldc*),7,cstptrix)
+                         else if typtr = lrealptr then
+                           gen2(51(*ldc*),8,cstptrix)
+                         else if realt(typtr) then
                            gen2(51(*ldc*),2,cstptrix)
                          else
                            gen2(51(*ldc*),5,cstptrix)
@@ -5142,6 +5219,9 @@ end;
       if typtr <> nil then
         case access of
           drct:   if vlevel <= 1 then gen1ts(43(*sro*),dplmt,typtr,symptr)
+                  { the result of an sreal function is held as a real }
+                  else if frs and (typtr = srealptr) then
+                    gen2t(56(*str*),level-(level-vlevel),dplmt,realptr)
                   else gen2t(56(*str*),level-(level-vlevel),dplmt,typtr);
           indrct: if idplmt <> 0 then error(401)
                   else if typtr^.form in [power,records,arrays] then begin
@@ -5225,6 +5305,58 @@ end;
     end
   end;
 
+  { Convert the loaded real operand to the real type given. All of the real
+    types are held the same on the stack, as the real is. To widen does
+    nothing there, and to narrow to sreal rounds the value to what an sreal
+    holds. }
+  procedure cvtrl(fsp: stp);
+  begin
+    if rlmix(fsp, gattr.typtr) then begin
+      { bring it to real }
+      if gattr.typtr = srealptr then genrl(165(*wdr*),srealptr)
+      else if gattr.typtr = lrealptr then genrl(167(*nrr*),lrealptr);
+      { and from real to the type }
+      if fsp = srealptr then genrl(167(*nrr*),srealptr)
+      else if fsp = lrealptr then genrl(165(*wdr*),lrealptr);
+      gattr.typtr := fsp; gattr.kind := expr
+    end
+  end;
+
+  { Widen the loaded real operand under the top of stack to the real type
+    given. The operand is in lattr. }
+  procedure cvtrlo(var lattr: attr; fsp: stp);
+  begin
+    if rlmix(fsp, lattr.typtr) then begin
+      if lattr.typtr = srealptr then genrl(166(*wdo*),srealptr);
+      if fsp = lrealptr then genrl(166(*wdo*),lrealptr);
+      lattr.typtr := fsp
+    end
+  end;
+
+  { Reconcile the operands of a binary operator where one or both is real.
+    The left is in lattr and the right in gattr, and both are loaded. An
+    integer is converted to the real type of the other operand, and a
+    cardinal to real. Then the lesser of two real types is widened to the
+    greater, which is the type of the result. }
+  procedure realopr(var lattr: attr);
+  begin
+    if realt(lattr.typtr) then begin
+      if gattr.typtr = intptr then
+        begin genrl(10(*flt*),lattr.typtr); gattr.typtr := lattr.typtr end
+      else if gattr.typtr = crdptr then
+        begin gen0u(10(*flt*)); gattr.typtr := realptr end
+    end else if realt(gattr.typtr) then begin
+      if lattr.typtr = intptr then
+        begin genrl(9(*flo*),gattr.typtr); lattr.typtr := gattr.typtr end
+      else if lattr.typtr = crdptr then
+        begin gen0u(9(*flo*)); lattr.typtr := realptr end
+    end;
+    if rlmix(lattr.typtr, gattr.typtr) then begin
+      if rlord(lattr.typtr) > rlord(gattr.typtr) then cvtrl(lattr.typtr)
+      else cvtrlo(lattr, gattr.typtr)
+    end
+  end;
+
   { Reconcile the operands of a binary operator where one or both is a long.
     The left is in lattr and the right in gattr, and both are loaded. With a
     real, the long is converted to real. Otherwise the result is long, and
@@ -5244,13 +5376,13 @@ end;
   end;
 
   begin
-    if rl or (lattr.typtr = realptr) or (gattr.typtr = realptr) then begin
+    if rl or realt(lattr.typtr) or realt(gattr.typtr) then begin
       if lngt(gattr.typtr) then cvtlrl
       else if gattr.typtr = intptr then
         begin gen0(10(*flt*)); gattr.typtr := realptr end
       else if gattr.typtr = crdptr then
         begin gen0u(10(*flt*)); gattr.typtr := realptr end;
-      if lngt(lattr.typtr) and (gattr.typtr = realptr) then begin
+      if lngt(lattr.typtr) and realt(gattr.typtr) then begin
         { convert left, with the right held in a temp }
         gettmp(tmpoff, realsize, true);
         gen2t(56(*str*),level,tmpoff,realptr);
@@ -5260,7 +5392,8 @@ end;
       end else if lattr.typtr = intptr then
         begin gen0(9(*flo*)); lattr.typtr := realptr end
       else if lattr.typtr = crdptr then
-        begin gen0u(9(*flo*)); lattr.typtr := realptr end
+        begin gen0u(9(*flo*)); lattr.typtr := realptr end;
+      realopr(lattr) { reconcile the real types }
     end else if numt(lattr.typtr) and numt(gattr.typtr) then begin
       if usg(lattr) and usg(gattr) then lsp := lcrdptr else lsp := lintptr;
       cvtlng(lsp); { convert right }
@@ -5283,13 +5416,13 @@ end;
   var lsp: stp; u: boolean;
   begin
     lngopr(lattr, lop = rdiv);
-    if (lattr.typtr = realptr) and (gattr.typtr = realptr) and
+    if realt(lattr.typtr) and (lattr.typtr = gattr.typtr) and
        (lop in [mul,rdiv,plus,minus]) then begin
       case lop of
-        mul:   gen0(16(*mpr*));
-        rdiv:  gen0(7(*dvr*));
-        plus:  gen0(3(*adr*));
-        minus: gen0(22(*sbr*))
+        mul:   genrl(16(*mpr*),gattr.typtr);
+        rdiv:  genrl(7(*dvr*),gattr.typtr);
+        plus:  genrl(3(*adr*),gattr.typtr);
+        minus: genrl(22(*sbr*),gattr.typtr)
       end;
       gattr.kind := expr
     end else if lngt(lattr.typtr) and (lattr.typtr = gattr.typtr) and
@@ -5323,14 +5456,14 @@ end;
   var gt: integer;
   begin
     lngopr(lattr, false);
-    if (lattr.typtr = realptr) and (gattr.typtr = realptr) then
+    if realt(lattr.typtr) and (lattr.typtr = gattr.typtr) then
       case lop of
-        ltop: gen2(53(*les*),ord('r'),realsize);
-        leop: gen2(52(*leq*),ord('r'),realsize);
-        gtop: gen2(49(*grt*),ord('r'),realsize);
-        geop: gen2(48(*geq*),ord('r'),realsize);
-        neop: gen2(55(*neq*),ord('r'),realsize);
-        eqop: gen2(47(*equ*),ord('r'),realsize)
+        ltop: gen2(53(*les*),ord(rltypind(gattr.typtr)),realsize);
+        leop: gen2(52(*leq*),ord(rltypind(gattr.typtr)),realsize);
+        gtop: gen2(49(*grt*),ord(rltypind(gattr.typtr)),realsize);
+        geop: gen2(48(*geq*),ord(rltypind(gattr.typtr)),realsize);
+        neop: gen2(55(*neq*),ord(rltypind(gattr.typtr)),realsize);
+        eqop: gen2(47(*equ*),ord(rltypind(gattr.typtr)),realsize)
       end
     else if lngt(lattr.typtr) and (lattr.typtr = gattr.typtr) then begin
       { there is equal and greater than, and the others are made of those
@@ -5358,12 +5491,13 @@ end;
       else if lngt(gattr.typtr) then begin
         if intt(fsp) then cvtshr(intptr)
         else if crdt(fsp) then cvtshr(crdptr)
-        else if realt(fsp) then cvtlrl
+        else if realt(fsp) then begin cvtlrl; cvtrl(fsp) end
       end
       else if intt(fsp) then cvtint
       else if crdt(fsp) then cvtcrd
       else if realt(fsp) and (gattr.typtr = crdptr) then
-        begin gen0u(10(*flt*)); gattr.typtr := realptr end
+        begin gen0u(10(*flt*)); gattr.typtr := realptr; cvtrl(fsp) end
+      else if rlmix(fsp, gattr.typtr) then cvtrl(fsp)
   end;
 
   { Reconcile the operands of a binary operator between integer and cardinal.
@@ -5376,6 +5510,8 @@ end;
     the operands and the operator. }
   procedure intcrdopr(var lattr: attr; lop: operatort);
   begin
+    { reconcile with, and between, the real types }
+    if realt(lattr.typtr) or realt(gattr.typtr) then realopr(lattr);
     if (lattr.typtr = crdptr) and (gattr.typtr = intptr) then begin
       if gattr.nneg then gattr.typtr := crdptr
       else begin
@@ -5463,6 +5599,7 @@ end;
   begin cmptyp := false;
     if comptypes(pt, at) then cmptyp := true
     else if realt(pt) and intt(at) then cmptyp := true
+    else if rlmix(pt, at) then cmptyp := true
   end;
 
   function ischrcst(var at: attr): boolean;
@@ -5584,7 +5721,7 @@ end;
       stk := false;
       if plst^.klass = vars then begin
         if plst^.idtype <> nil then begin
-          if plst^.idtype = realptr then begin
+          if realt(plst^.idtype) then begin
             fpc := fpc+1; if fpc > 6 then stk := true
           end else begin
             if plst^.idtype^.form = arrayc then n := 2 else n := 1;
@@ -5666,7 +5803,7 @@ end;
       stk := false;
       if plst^.klass = vars then begin
         if plst^.idtype <> nil then begin
-          if (plst^.idtype = realptr) and (plst^.vkind = actual) then begin
+          if (realt(plst^.idtype)) and (plst^.vkind = actual) then begin
             fpc := fpc+1; if fpc > 8 then stk := true
           end else begin
             if plst^.idtype^.form = arrayc then n := 2 else n := 1;
@@ -5789,6 +5926,7 @@ end;
         packing := false; packcom := false; tagfield := false; ptrref := false;
         vartl := -1; pickup := true; dblptr := false;
         nneg := false; { not known to be not negative }
+        frs := klass = func; { set if function result }
         case klass of
           vars: begin symptr := fcp;
               if typtr <> nil then
@@ -6361,7 +6499,10 @@ end;
                                end
                              end
                   end else
-                    if comptypes(realptr,lsp) then
+                    if lsp = srealptr then begin
+                      if fld then gen1(30(*csp*),129(*rsrf*))
+                      else gen1(30(*csp*),128(*rsr*))
+                    end else if realt(lsp) then
                       if fld then gen1(30(*csp*),76(*rdrf*))
                       else gen1(30(*csp*),4(*rdr*))
                     else
@@ -6420,6 +6561,8 @@ end;
           r: integer; { radix of print }
           spad: boolean; { write space padded string }
           ledz: boolean; { use leading zeros }
+          rdf: integer; { default field of real }
+          tmpoff: stkoff; { temp for sreal }
           onstk: boolean; { expression result on stack }
           filadr: stkoff; { temp for file address }
           firstparam: boolean; { processing first parameter }
@@ -6534,7 +6677,7 @@ end;
               expression(fsys + [comma,rparent], false);
               if gattr.typtr <> nil then
                 if basetype(gattr.typtr) <> intptr then error(116);
-              if lsp <> realptr then error(124);
+              if not realt(lsp) then error(124);
               load; default1 := false
             end else default1 := true;
           if lngt(lsp) then
@@ -6571,13 +6714,16 @@ end;
               end
             end
           else
-            if lsp = realptr then
+            if realt(lsp) then
               begin
+                { an sreal has a lesser default field, which sets the
+                  number of digits written }
+                if lsp = srealptr then rdf := sreldeff else rdf := reldeff;
                 if default1 then begin
-                  if default then gen2(51(*ldc*),1,reldeff);
+                  if default then gen2(51(*ldc*),1,rdf);
                   gen1(30(*csp*),8(*wrr*))
                 end else begin
-                  if default then gen2(51(*ldc*),1,reldeff);
+                  if default then gen2(51(*ldc*),1,rdf);
                   gen1(30(*csp*),28(*wrf*))
                 end
               end
@@ -6606,12 +6752,23 @@ end;
                         end else error(116)
                     end
         end else begin { binary file }
+          { the real types are given to each other }
+          if rlmix(basetype(lsp1^.filtype),lsp) then
+            begin cvtrl(basetype(lsp1^.filtype)); lsp := gattr.typtr end;
           if not comptypes(lsp1^.filtype,lsp) then error(129);
           if lsp <> nil then
             if ((lsp = intptr) or (lsp = crdptr)) and not byt then
               gen1(30(*csp*),31(*wbi*))
             else
-              if lsp = realptr then gen1(30(*csp*),32(*wbr*))
+              if lsp = srealptr then begin
+                { an sreal is written from a temp, as a structure is }
+                gettmp(tmpoff, srealsize, true);
+                gen2t(56(*str*),level,tmpoff,srealptr);
+                gen2(50(*lda*),level,tmpoff);
+                gen2(51(*ldc*),1,srealsize);
+                gen1(30(*csp*),30(*wbf*))
+              end else
+              if realt(lsp) then gen1(30(*csp*),32(*wbr*))
               else
                 if lsp = charptr then gen1(30(*csp*),33(*wbc*))
                 else
@@ -6780,7 +6937,7 @@ end;
               if lsp^.form <> tagfld then error(162)
               else
                 if lsp^.tagfieldp <> nil then
-                  if stringt(lsp1) or (lsp1 = realptr) then error(159)
+                  if stringt(lsp1) or (realt(lsp1)) then error(159)
                   else
                     if comptypes(lsp^.tagfieldp^.idtype,lsp1) then
                       begin
@@ -6826,7 +6983,7 @@ end;
           begin lngtmp; gen0(151(*abl*)); lngatr(lintptr) end
         else if gattr.typtr = lcrdptr then { as is a long cardinal }
         else
-          if gattr.typtr = realptr then gen0(1(*abr*))
+          if realt(gattr.typtr) then genrl(1(*abr*),gattr.typtr)
           else begin error(125); gattr.typtr := intptr end
     end (*abs*) ;
 
@@ -6854,23 +7011,23 @@ end;
           if lsp = lcrdptr then gen0(144(*mpk*)) else gen0(139(*mpl*));
           lngatr(lsp)
         end else
-          if gattr.typtr = realptr then gen0(25(*sqr*))
+          if realt(gattr.typtr) then genrl(25(*sqr*),gattr.typtr)
           else begin error(125); gattr.typtr := intptr end
     end (*sqr*) ;
 
     procedure truncfunction;
     begin
       if gattr.typtr <> nil then
-        if gattr.typtr <> realptr then error(125);
-      gen0(27(*trc*));
+        if not realt(gattr.typtr) then error(125);
+      genrl(27(*trc*),gattr.typtr);
       gattr.typtr := intptr
     end (*trunc*) ;
 
     procedure roundfunction;
     begin
       if gattr.typtr <> nil then
-        if gattr.typtr <> realptr then error(125);
-      gen0(61(*rnd*));
+        if not realt(gattr.typtr) then error(125);
+      genrl(61(*rnd*),gattr.typtr);
       gattr.typtr := intptr
     end (*round*) ;
 
@@ -7326,12 +7483,13 @@ end;
                          ((nxt^.idtype^.form = arrayc) and 
                           chart(gattr.typtr) and (gattr.kind = cst)) then 
                         match := true
-                      else if comptypes(realptr,nxt^.idtype) and
+                      else if realt(nxt^.idtype) and
                               ((gattr.typtr = intptr) or
                                (gattr.typtr = crdptr) or
                                lngt(gattr.typtr)) then match := true
                       { integer and cardinal pass to each other by value }
-                      else if intcrd(nxt^.idtype, gattr.typtr) and
+                      else if (intcrd(nxt^.idtype, gattr.typtr) or
+                               rlmix(nxt^.idtype, gattr.typtr)) and
                               ((nxt^.vkind = actual) or
                                (nxt^.part = ptview)) then match := true
                     end;
@@ -7353,25 +7511,27 @@ end;
                                  { special rule: const char matches container }
                                  ((nxt^.idtype^.form = arrayc) and 
                                   chart(gattr.typtr) and (gattr.kind = cst)) and not
-                                 (comptypes(realptr,lsp) and 
+                                 (realt(lsp) and 
                                   ((gattr.typtr = intptr) or
                                    (gattr.typtr = crdptr) or
                                    lngt(gattr.typtr))) and not
-                                 intcrd(lsp,gattr.typtr) then 
+                                 intcrd(lsp,gattr.typtr) and not
+                                 rlmix(lsp,gattr.typtr) then 
                                 if not e then error(142);
                               if not structt(lsp) then
                                 begin load;
                                   { convert between integer and cardinal, and
                                     cardinal to real }
                                   if intcrd(lsp,gattr.typtr) or
+                                     rlmix(lsp,gattr.typtr) or
                                      (realt(lsp) and
                                       ((gattr.typtr = crdptr) or
                                        lngt(gattr.typtr))) then cvtasg(lsp);
                                   if debug then checkbnds(lsp);
-                                  if comptypes(realptr,lsp)
+                                  if realt(lsp)
                                      and (gattr.typtr = intptr) then
-                                    begin gen0(10(*flt*));
-                                      gattr.typtr := realptr
+                                    begin genrl(10(*flt*),lsp);
+                                      gattr.typtr := lsp
                                     end;
                                   locpar := locpar+lsp^.size;
                                   alignu(parmptr,locpar);
@@ -7621,7 +7781,8 @@ end;
         else gen2(116(*cpp*),lsize,locpars);
     { do coercions }
     if realt(sp) and intt(gattr.typtr) then
-      begin gen0(10(*flt*)); gattr.typtr := realptr end;
+      begin genrl(10(*flt*),sp); gattr.typtr := sp end
+    else if rlmix(sp, gattr.typtr) then cvtrl(sp);
     fixpar(sp,gattr.typtr);
     if prcode then begin prtlabel(frlab); writeln(prr,'=',lsize:1) end;
     if fcp^.klass = func then gencupcuf(122(*cuf*),locpar,fcp^.pfname,fcp)
@@ -7634,12 +7795,13 @@ end;
   procedure callop2(fcp: ctp; var lattr: attr);
     var frlab: integer; lsize: addrrange;
         locpar, locpars, lpl, lpr, lpls, lprs: addrrange;
-        lsp, rsp: stp;
+        lsp, rsp: stp; tattr: attr;
     { check actual type can be coerced into formal }
     function fungible(fsp,asp: stp): boolean;
     begin fungible := false;
       if (fsp <> nil) and (asp <> nil) then begin
         if realt(fsp) and intt(asp) then fungible := true
+        else if rlmix(fsp, asp) then fungible := true
         else if ((fsp^.form = arrayc) and (asp^.form = arrays)) or
                 ((fsp^.form = arrays) and (asp^.form = arrayc)) then
           fungible := true
@@ -7671,7 +7833,10 @@ end;
         else gen2(116(*cpp*),lsize+lprs,lpls);
       { do coercions }
       if realt(lsp) and intt(lattr.typtr) then
-        begin gen0(10(*flt*)); lattr.typtr := realptr end;
+        begin genrl(10(*flt*),lsp); lattr.typtr := lsp end
+      else if rlmix(lsp, lattr.typtr) then
+        begin tattr := gattr; gattr := lattr; cvtrl(lsp); lattr := gattr;
+              gattr := tattr end;
       fixpar(lsp,lattr.typtr);
       if gattr.typtr <> nil then
         if (gattr.kind = expr) and structt(gattr.typtr) then
@@ -7679,7 +7844,8 @@ end;
         else gen2(116(*cpp*),lsize+lpl,lprs);
       { do coercions }
       if realt(rsp) and intt(gattr.typtr) then
-        begin gen0(10(*flt*)); gattr.typtr := realptr end;
+        begin genrl(10(*flt*),rsp); gattr.typtr := rsp end
+      else if rlmix(rsp, gattr.typtr) then cvtrl(rsp);
       fixpar(rsp,gattr.typtr);
     end else gen2(116(*cpp*),lsize,locpar); { get both params }
     if prcode then begin prtlabel(frlab); writeln(prr,'=',lsize:1) end;
@@ -7773,8 +7939,15 @@ end;
                                  not (numt(lcp^.idtype) and
                                       numt(gattr.typtr)) then error(224);
                               { convert between integer and cardinal }
-                              if intcrd(lcp^.idtype, gattr.typtr) then
-                                cvtasg(lcp^.idtype);
+                              if intcrd(lcp^.idtype, gattr.typtr) or
+                                 rlmix(lcp^.idtype, gattr.typtr) or
+                                 (realt(lcp^.idtype) and
+                                  (gattr.typtr = crdptr)) then
+                                cvtasg(lcp^.idtype)
+                              { and an integer to a real }
+                              else if realt(lcp^.idtype) and
+                                      intt(gattr.typtr) then
+                                genrl(10(*flt*), lcp^.idtype);
                               { bounds check to target type }
                               if not lngt(lcp^.idtype) then
                                 checkbnds(lcp^.idtype);
@@ -7898,7 +8071,7 @@ end;
                             if (gattr.typtr^.form <> scalar) and
                                (gattr.typtr^.form <> subrange) then
                               begin error(136); gattr.typtr := nil end
-                            else if comptypes(gattr.typtr,realptr) then
+                            else if realt(gattr.typtr) then
                               begin error(109); gattr.typtr := nil end
                             else
                               if comptypes(lsp^.elset,gattr.typtr) then
@@ -7907,7 +8080,7 @@ end;
                                     if (rattr.typtr^.form <> scalar) and
                                        (rattr.typtr^.form <> subrange) then
                                       begin error(136); rattr.typtr := nil end
-                                    else if comptypes(rattr.typtr,realptr) then
+                                    else if realt(rattr.typtr) then
                                       begin error(109); rattr.typtr := nil end
                                     else
                                       if comptypes(lsp^.elset,rattr.typtr) then
@@ -8058,8 +8231,8 @@ end;
                                 begin gen0(10(*flt*));
                                   gattr.typtr := realptr
                                 end;
-                            if (lattr.typtr = realptr) and
-                               (gattr.typtr=realptr) then gen0(16(*mpr*))
+                            if realt(lattr.typtr) and
+                               (lattr.typtr = gattr.typtr) then genrl(16(*mpr*),gattr.typtr)
                             else if (lattr.typtr^.form=power) and
                                     comptypes(lattr.typtr,gattr.typtr) then begin
                               gettmp(tmpoff,setsize,true);
@@ -8084,8 +8257,8 @@ end;
                       begin gen0(9(*flo*)); lattr.typtr := realptr end
                     else if lattr.typtr = crdptr then
                       begin gen0u(9(*flo*)); lattr.typtr := realptr end;
-                    if (lattr.typtr = realptr) and
-                       (gattr.typtr=realptr) then gen0(7(*dvr*))
+                    if realt(lattr.typtr) and
+                       (lattr.typtr = gattr.typtr) then genrl(7(*dvr*),gattr.typtr)
                     else begin error(134); gattr.typtr := nil end
                   end
                 end;
@@ -8145,12 +8318,12 @@ end;
             cvtint;
             if gattr.typtr = intptr then gen0(17(*ngi*))
             else
-              if gattr.typtr = realptr then gen0(18(*ngr*))
+              if realt(gattr.typtr) then genrl(18(*ngr*),gattr.typtr)
               else begin error(134); gattr.typtr := nil end;
             gattr.nneg := false
           end else begin
             if (gattr.typtr <> intptr) and (gattr.typtr <> crdptr) and
-               (gattr.typtr <> realptr) then
+               (not realt(gattr.typtr)) then
               begin error(134); gattr.typtr := nil end
           end
         end
@@ -8188,9 +8361,9 @@ end;
                          begin gen0(10(*flt*));
                            gattr.typtr := realptr
                          end;
-                     if (lattr.typtr = realptr) and
-                        (gattr.typtr = realptr) then begin
-                       if lop = plus then gen0(3(*adr*)) else gen0(22(*sbr*))
+                     if realt(lattr.typtr) and
+                        (lattr.typtr = gattr.typtr) then begin
+                       if lop = plus then genrl(3(*adr*),gattr.typtr) else genrl(22(*sbr*),gattr.typtr)
                      end else if (lattr.typtr^.form=power) and
                                  comptypes(lattr.typtr,gattr.typtr) then begin
                        gettmp(tmpoff,setsize,true);
@@ -8284,7 +8457,8 @@ end;
                           typind := 'v';
                           revcmp := true
                         end
-                      else if lattr.typtr = realptr then typind := 'r'
+                      else if realt(lattr.typtr) then
+                        typind := rltypind(lattr.typtr)
                       else
                         if lattr.typtr = boolptr then typind := 'b'
                         else
@@ -8470,7 +8644,7 @@ end;
                           begin form := subrange; rangetype := idtype;
                             if stringt(rangetype) then
                               begin error(148); rangetype := nil end;
-                            if rangetype = realptr then
+                            if realt(rangetype) then
                               begin error(109); rangetype := nil end;
                             if not values.intval then
                               begin min.intval := true; min.ival := 1 end
@@ -8496,7 +8670,7 @@ end;
                     constexpr(fsys + [range],lsp1,lvalu);
                     if stringt(lsp1) then
                       begin error(148); lsp1 := nil end;
-                    if lsp1 = realptr then begin error(109); lsp1 := nil end;
+                    if realt(lsp1) then begin error(109); lsp1 := nil end;
                     with lsp^ do begin
                       rangetype:=lsp1;
                       if lvalu.intval then min:=lvalu else
@@ -8515,7 +8689,7 @@ end;
                   with lsp^ do
                     if form = subrange then begin
                       if rangetype <> nil then
-                        if rangetype = realptr then
+                        if realt(rangetype) then
                           begin error(109); rangetype := intptr end;
                       if ((rangetype = crdptr) and
                           not crdleq(min.ival, max.ival)) or
@@ -8648,7 +8822,7 @@ end;
                       if (lcp^.name <> nil) or chkudtf then
                         displ := displ+lsp1^.size;
                       if (lsp1^.form <= subrange) or stringt(lsp1) then
-                        begin if comptypes(realptr,lsp1) then error(159)
+                        begin if realt(lsp1) then error(159)
                           else if stringt(lsp1) then error(159);
                           lcp^.idtype := lsp1
                         end
@@ -8856,7 +9030,7 @@ end;
                         if lsp2 <> nil then
                           if lsp2^.form <= subrange then
                             begin
-                              if lsp2 = realptr then
+                              if realt(lsp2) then
                                 begin error(109); lsp2 := nil end
                               else
                                 { a cardinal or a subrange of it reaches
@@ -8930,7 +9104,7 @@ end;
                           if lsp1^.form > subrange then
                             begin error(115); lsp1 := nil end
                           else
-                            if lsp1 = realptr then
+                            if realt(lsp1) then
                               begin error(114); lsp1 := nil end
                             else if (lsp1 = intptr) or crdt(lsp1) then
                               begin error(169); lsp1 := nil end
@@ -9196,11 +9370,15 @@ end;
                     { get value to satisfy entry }
                     constexpr(fsys,lsp1,fvalu);
                     if lsp1 <> nil then
-                      if (lsp = realptr) and (lsp1 = intptr) then begin
+                      if realt(lsp) and (lsp1 = intptr) then begin
                         { integer to real, convert }
                         if not fvalu.intval then error(515)
-                        else if prcode then writeln(prr, 'c r ', fvalu.ival:1)
-                      end else if comptypes(lsp, lsp1) or
+                        else if prcode then begin
+                          if lsp = srealptr then
+                            writeln(prr, 'c h ', fvalu.ival:1)
+                          else writeln(prr, 'c r ', fvalu.ival:1)
+                        end
+                      end else if comptypes(lsp, lsp1) or rlmix(lsp, lsp1) or
                                   intcrd(lsp, lsp1) then begin
                         { integer and cardinal are given to each other if
                           the value is in both }
@@ -9223,7 +9401,12 @@ end;
                           end;
                           v := fvalu.ival; d := true
                         end else if (fvalu.valp^.cclass = reel) and prcode then
-                          write(prr, 'c r ', fvalu.valp^.rval:23); 
+                          begin
+                            { 'h' is an sreal }
+                            if lsp = srealptr then
+                              write(prr, 'c h ', fvalu.valp^.rval:23)
+                            else write(prr, 'c r ', fvalu.valp^.rval:23)
+                          end;
                         if prcode then writeln(prr)
                       end else error(245)
                   end;
@@ -9746,7 +9929,7 @@ end;
     begin comp := false;
       if comptypes(t1, t2) then comp := true
       else if (intt(t1) and realt(t2)) or (realt(t1) and intt(t2)) or
-              (chart(t1) and chart(t2)) then comp := true
+              rlmix(t1, t2) or (chart(t1) and chart(t2)) then comp := true
     end;
     begin f := false;
       while (pla <> nil) and (plb <> nil) do begin
@@ -9845,7 +10028,7 @@ end;
       if p^.klass = vars then
         if p^.vkind = actual then { only value params; VAR passes address }
           if p^.idtype <> nil then
-            if p^.idtype = realptr then isflt := true
+            if realt(p^.idtype) then isflt := true
     end;
 
     begin
@@ -9949,7 +10132,7 @@ end;
       if p^.klass = vars then
         if p^.vkind = actual then { only value params; VAR passes address }
           if p^.idtype <> nil then
-            if p^.idtype = realptr then isflt := true
+            if realt(p^.idtype) then isflt := true
     end;
 
     begin
@@ -10036,7 +10219,7 @@ end;
       if p^.klass = vars then
         if p^.vkind = actual then { only value params; VAR passes address }
           if p^.idtype <> nil then
-            if p^.idtype = realptr then isflt := true
+            if realt(p^.idtype) then isflt := true
     end;
 
     begin
@@ -10554,13 +10737,14 @@ end;
             if (lattr.typtr <> nil) and (gattr.typtr <> nil) then begin
               fndopr2(bcmop, lattr, fcp2);
               if fcp2 <> nil then callop2(fcp2, lattr) else begin
-                if comptypes(realptr,lattr.typtr)and(gattr.typtr=intptr)then
-                  begin gen0(10(*flt*));
-                    gattr.typtr := realptr
+                if realt(lattr.typtr)and(gattr.typtr=intptr)then
+                  begin genrl(10(*flt*),lattr.typtr);
+                    gattr.typtr := lattr.typtr
                   end;
-                { convert between integer and cardinal, and cardinal to
-                  real }
+                { convert between integer and cardinal, cardinal to real,
+                  and between the real types }
                 if intcrd(lattr.typtr,gattr.typtr) or
+                   rlmix(lattr.typtr,gattr.typtr) or
                    (realt(lattr.typtr) and ((gattr.typtr = crdptr) or
                                             lngt(gattr.typtr))) then
                   cvtasg(lattr.typtr);
@@ -10750,7 +10934,7 @@ end;
         if crdsel then gattr.typtr := intptr;
         lsp := gattr.typtr;
         if lsp <> nil then
-          if (lsp^.form <> scalar) or (lsp = realptr) then
+          if (lsp^.form <> scalar) or (realt(lsp)) then
             begin error(144); lsp := nil end
           else if not comptypes(lsp,intptr) then gen0t(58(*ord*),lsp);
         { store start to temp }
@@ -10975,7 +11159,7 @@ end;
             else if crdt(lattr.typtr) then typind := 'u';
             if lattr.typtr <> nil then
               if (lattr.typtr^.form > subrange)
-                 or comptypes(realptr,lattr.typtr) then
+                 or realt(lattr.typtr) then
                 begin error(143); lattr.typtr := nil end;
             insymbol
           end
@@ -11306,7 +11490,7 @@ end;
           end;
           if llcp^.idtype<>nil then
             if (llcp^.idtype^.form<>files) and (llcp^.idtype <> intptr) and
-               (llcp^.idtype <> realptr) then
+               (llcp^.idtype <> realptr) and (llcp^.idtype <> lrealptr) then
               begin writeln(output);
                 writeln('*** Error: Undeclared external file ''',
                                fextfilep^.filename:8, '''');
@@ -11335,7 +11519,7 @@ end;
               gen2(51(*ldc*),1,valp^.slgth);
               if llcp^.idtype = intptr then { integer }
                 gen1(30(*csp*),83(*rdie*))
-              else if llcp^.idtype = realptr then { real }
+              else if realt(llcp^.idtype) then { real }
                 gen1(30(*csp*),84(*rdir*))
               else if llcp^.idtype = textptr then { text }
                 gen1(30(*csp*),81(*aeft*))
@@ -11416,7 +11600,7 @@ end;
                   end;
                   if amd64_sysv then begin
                     { SYS V: compute source address by int/float position }
-                    if idtype = realptr then begin
+                    if realt(idtype) then begin
                       { float parameter }
                       fpc := fpc+1;
                       if fpc <= 6 then
@@ -11444,7 +11628,7 @@ end;
                       matching parmoffwin; ipc is the slot counter }
                     if idtype^.form = arrayc then n := 2 else n := 1;
                     if ipc + n <= 4 then begin
-                      if (idtype = realptr) and (vkind = actual) then
+                      if (realt(idtype)) and (vkind = actual) then
                         llc1 := -(level*ptrsize + 5*ptrsize + (ipc+1)*ptrsize)
                       else
                         llc1 := -(level*ptrsize + (4 - ipc)*ptrsize);
@@ -11458,7 +11642,7 @@ end;
                   end else if arm64_sysv then begin
                     { AAPCS64: compute source address by int/float position,
                       matching parmoffarm }
-                    if (idtype = realptr) and (vkind = actual) then begin
+                    if (realt(idtype)) and (vkind = actual) then begin
                       { float value parameter }
                       fpc := fpc+1;
                       if fpc <= 8 then
@@ -11503,6 +11687,12 @@ end;
                         gen2t(54(*lod*),level,llc1,nilptr);
                         gen1(40(*mov*),idtype^.size);
                       end
+                  end;
+                  { An sreal value parameter arrives as a real, as it is on
+                    the stack, and is made an sreal in place }
+                  if (idtype = srealptr) and (vkind = actual) then begin
+                    gen2t(54(*lod*),level,vaddr,realptr);
+                    gen2t(56(*str*),level,vaddr,srealptr)
                   end;
                   if chkvbk and (vkind = formal) then begin
                     { establish var block }
@@ -12067,6 +12257,14 @@ end;
     with realptr^ do
       begin form := scalar; size := realsize; scalkind := standard;
             packing := false end;
+    new(srealptr,scalar,standard); pshstc(srealptr);           (*sreal*)
+    with srealptr^ do
+      begin form := scalar; size := srealsize; scalkind := standard;
+            packing := false end;
+    new(lrealptr,scalar,standard); pshstc(lrealptr);           (*lreal*)
+    with lrealptr^ do
+      begin form := scalar; size := realsize; scalkind := standard;
+            packing := false end;
     new(charptr,scalar,standard); pshstc(charptr);             (*char*)
     with charptr^ do
       begin form := scalar; size := charsize; scalkind := standard;
@@ -12225,8 +12423,8 @@ end;
     entstdtyp(54, crdptr);                                    (*cardinal*)
     entstdtyp(56, lcrdptr);                                   (*lcardinal*)
     entstdtyp(64, realptr);                                   (*real*)
-    entstdtyp(58, realptr);                                   (*sreal*)
-    entstdtyp(59, realptr);                                   (*lreal*)
+    entstdtyp(58, srealptr);                                  (*sreal*)
+    entstdtyp(59, lrealptr);                                  (*lreal*)
     entstdtyp(65, charptr);                                   (*char*)
     entstdtyp(66, boolptr);                                   (*boolean*)
     usclrptr := cp; { save to satisfy broken tags }
@@ -12290,8 +12488,8 @@ end;
     entstdlngcst(57, lcrdptr, -1, -1);                           (*maxlcrd*)
     entstdintcst(68, charptr, ordmaxchar);                     (*maxlcrd*)
     entstdrlcst(60, realptr, 1.79769313486231e308);           (*maxreal*)
-    entstdrlcst(61, realptr, 1.79769313486231e308);           (*maxsreal*)
-    entstdrlcst(62, realptr, 1.79769313486231e308);           (*maxlreal*)
+    entstdrlcst(61, srealptr, 3.40282346638528e38);           (*maxsreal*)
+    entstdrlcst(62, lrealptr, 1.79769313486231e308);          (*maxlreal*)
 
     entstdprocfunc(proc, 5,  1,  nil);     { get }
     entstdprocfunc(proc, 6,  2,  nil);     { put }
@@ -12899,6 +13097,7 @@ end;
       sna[116] :='wru '; sna[117] :='wuz '; sna[118] :='rdu '; sna[119] :='rduf';
       sna[120] :='wrl '; sna[121] :='wlz '; sna[122] :='wrk '; sna[123] :='wkz ';
       sna[124] :='rdl '; sna[125] :='rdlf'; sna[126] :='rdk '; sna[127] :='rdkf';
+      sna[128] :='rsr '; sna[129] :='rsrf';
 
     end (*procmnemonics*) ;
 
@@ -12946,6 +13145,7 @@ end;
       mn[153] :='gtl'; mn[154] :='gtk'; mn[155] :='sxl'; mn[156] :='zxl';
       mn[157] :='lti'; mn[158] :='ltu'; mn[159] :='kti'; mn[160] :='ktu';
       mn[161] :='ltk'; mn[162] :='fll'; mn[163] :='flk'; mn[164] :='mkl';
+      mn[165] :='wdr'; mn[166] :='wdo'; mn[167] :='nrr';
 
     end (*instrmnemonics*) ;
 
@@ -13101,6 +13301,8 @@ end;
       cdx[161] := 0;
       cdx[162] := +adrsize-realsize;     cdx[163] := +adrsize-realsize;
       cdx[164] := +intsize*2;
+      cdx[165] := 0;                     cdx[166] := 0;
+      cdx[167] := 0;
 
       { secondary table order is i, r, b, c, a, s, m }
       cdxs[1][1] := +(adrsize+intsize);  { stoi }
@@ -13222,6 +13424,7 @@ end;
       pdx[122] := +adrsize*2+intsize*2;  pdx[123] := +adrsize*2+intsize*2;
       pdx[124] := +adrsize*2+intsize;    pdx[125] := +adrsize*2+intsize*2;
       pdx[126] := +adrsize*2+intsize;    pdx[127] := +adrsize*2+intsize*2;
+      pdx[128] := +adrsize*2;            pdx[129] := +adrsize*2+intsize;
     end;
 
   begin (*inittables*)

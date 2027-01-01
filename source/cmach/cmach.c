@@ -462,7 +462,7 @@ table is all you should need to adapt to any byte addressable machine.
 #define EXTERNALSNOTENABLED                 121
 #define PRIVEXCEPTIONTOP                    121
 
-#define MAXSP        123  /* number of predefined procedures/functions */
+#define MAXSP        125  /* number of predefined procedures/functions */
 #define MAXINS       255  /* maximum instruction code, 0-255 or byte */
 #define MAXFIL       100  /* maximum number of general (temp) files */
 #define FILLEN       2000 /* maximum length of filenames */
@@ -498,8 +498,8 @@ typedef enum {
     pi_stoi,    /*   6 */ pi_ldcs,    /*   7 */ pi_cjp,     /*   8 */
     pi_indi,    /*   9 */ pi_inci,    /*  10 */ pi_mst,     /*  11 */
     pi_cup,     /*  12 */ pi_rip,     /*  13 */ pi_adl,     /*  14 */
-    pi_csp,     /*  15 */ pi_ixa,     /*  16 */ pi_equa,    /*  17 */
-    pi_neqa,    /*  18 */ pi_brk,     /*  19 */ pi_lnp,     /*  20 */
+    pi_csp,     /*  15 */ pi_ixa,     /*  16 */ pi_dvrs,    /*  17 */
+    pi_sqrs,    /*  18 */ pi_brk,     /*  19 */ pi_lnp,     /*  20 */
     pi_cal,     /*  21 */ pi_ret,     /*  22 */ pi_ujp,     /*  23 */
     pi_fjp,     /*  24 */ pi_xjp,     /*  25 */ pi_chki,    /*  26 */
     pi_cuv,     /*  27 */ pi_adi,     /*  28 */ pi_adr,     /*  29 */
@@ -516,24 +516,24 @@ typedef enum {
     pi_chr,     /*  60 */ pi_ujc,     /*  61 */ pi_rnd,     /*  62 */
     pi_pck,     /*  63 */ pi_upk,     /*  64 */ pi_ldoa,    /*  65 */
     pi_ldor,    /*  66 */ pi_ldos,    /*  67 */ pi_ldob,    /*  68 */
-    pi_ldoc,    /*  69 */ pi_stra,    /*  70 */ pi_strr,    /*  71 */
+    pi_flos,    /*  69 */ pi_stra,    /*  70 */ pi_strr,    /*  71 */
     pi_strs,    /*  72 */ pi_strb,    /*  73 */ pi_strc,    /*  74 */
     pi_sroa,    /*  75 */ pi_sror,    /*  76 */ pi_sros,    /*  77 */
-    pi_srob,    /*  78 */ pi_sroc,    /*  79 */ pi_stoa,    /*  80 */
+    pi_srob,    /*  78 */ pi_srors,   /*  79 */ pi_stoa,    /*  80 */
     pi_stor,    /*  81 */ pi_stos,    /*  82 */ pi_stob,    /*  83 */
     pi_stoc,    /*  84 */ pi_inda,    /*  85 */ pi_indr,    /*  86 */
-    pi_inds,    /*  87 */ pi_indb,    /*  88 */ pi_indc,    /*  89 */
+    pi_inds,    /*  87 */ pi_indb,    /*  88 */ pi_adrs,    /*  89 */
     pi_inca,    /*  90 */ pi_suv,     /*  91 */ pi_vbs,     /*  92 */
     pi_sbl,     /*  93 */ pi_mpl,     /*  94 */ pi_chka,    /*  95 */
     pi_vbe,     /*  96 */ pi_chks,    /*  97 */ pi_dvl,     /*  98 */
     pi_mdl,     /*  99 */ pi_cvbi,    /* 100 */ pi_ivtx,    /* 101 */
-    pi_ivtb,    /* 102 */ pi_adk,     /* 103 */ pi_sbk,     /* 104 */
+    pi_indrs,   /* 102 */ pi_adk,     /* 103 */ pi_sbk,     /* 104 */
     pi_loda,    /* 105 */ pi_lodr,    /* 106 */ pi_lods,    /* 107 */
-    pi_lodb,    /* 108 */ pi_lodc,    /* 109 */ pi_rgs,     /* 110 */
-    pi_ivtc,    /* 111 */ pi_ipj,     /* 112 */ pi_cip,     /* 113 */
-    pi_lpa,     /* 114 */ pi_cvbx,    /* 115 */ pi_cvbb,    /* 116 */
+    pi_lodb,    /* 108 */ pi_flts,    /* 109 */ pi_rgs,     /* 110 */
+    pi_stors,   /* 111 */ pi_ipj,     /* 112 */ pi_cip,     /* 113 */
+    pi_lpa,     /* 114 */ pi_cvbx,    /* 115 */ pi_sbrs,    /* 116 */
     pi_dmp,     /* 117 */ pi_swp,     /* 118 */ pi_tjp,     /* 119 */
-    pi_lip,     /* 120 */ pi_cvbc,    /* 121 */ pi_vis,     /* 122 */
+    pi_lip,     /* 120 */ pi_mprs,    /* 121 */ pi_vis,     /* 122 */
     pi_ldci,    /* 123 */ pi_ldcr,    /* 124 */ pi_ldcn,    /* 125 */
     pi_ldcb,    /* 126 */ pi_ldcc,    /* 127 */ pi_mpk,     /* 128 */
     pi_dvk,     /* 129 */ pi_retc,    /* 130 */ pi_retb,    /* 131 */
@@ -552,15 +552,15 @@ typedef enum {
     pi_lesr,    /* 168 */ pi_ltu,     /* 169 */ pi_less,    /* 170 */
     pi_kti,     /* 171 */ pi_lesm,    /* 172 */ pi_chku,    /* 173 */
     pi_mrkl,    /* 174 */ pi_ckvi,    /* 175 */ pi_cps,     /* 176 */
-    pi_cpc,     /* 177 */ pi_aps,     /* 178 */ pi_ckvb,    /* 179 */
-    pi_ckvc,    /* 180 */ pi_adu,     /* 181 */ pi_sbu,     /* 182 */
+    pi_cpc,     /* 177 */ pi_aps,     /* 178 */ pi_ldors,   /* 179 */
+    pi_strrs,   /* 180 */ pi_adu,     /* 181 */ pi_sbu,     /* 182 */
     pi_mpu,     /* 183 */ pi_dvu,     /* 184 */ pi_mdu,     /* 185 */
     pi_fltu,    /* 186 */ pi_cks,     /* 187 */ pi_cke,     /* 188 */
     pi_inv,     /* 189 */ pi_ckla,    /* 190 */ pi_cta,     /* 191 */
     pi_ivti,    /* 192 */ pi_lodx,    /* 193 */ pi_ldox,    /* 194 */
     pi_strx,    /* 195 */ pi_srox,    /* 196 */ pi_stox,    /* 197 */
     pi_indx,    /* 198 */ pi_ktu,     /* 199 */ pi_ltk,     /* 200 */
-    pi_fll,     /* 201 */ pi_flk,     /* 202 */ pi_ckvx,    /* 203 */
+    pi_fll,     /* 201 */ pi_flk,     /* 202 */ pi_lodrs,   /* 203 */
     pi_mkl,     /* 204 */ pi_noti,    /* 205 */ pi_xor,     /* 206 */
     pi_bge,     /* 207 */ pi_ede,     /* 208 */ pi_mse,     /* 209 */
     pi_apc,     /* 210 */ pi_cxs,     /* 211 */ pi_cxc,     /* 212 */
@@ -578,7 +578,7 @@ typedef enum {
     pi_cuf,     /* 246 */ pi_cif,     /* 247 */ pi_mpc,     /* 248 */
     pi_cvf,     /* 249 */ pi_xoru,    /* 250 */ pi_cpl,     /* 251 */
     pi_sfs,     /* 252 */ pi_sev,     /* 253 */ pi_mdc,     /* 254 */
-    pi_ph2,     /* 255 */
+    pi_nrrs,    /* 255 */
     /* past the 255 instruction, these instructions don't fit
        into a single byte. Thus after this, these are pseudo
        instructions that don't end up as machine instructions. */
@@ -1160,6 +1160,10 @@ void assignexternal(filnum fn, char hfn[])
 
 #define getrel(a) (chkdef(a), *((double*)(store+(a))))
 #define putrel(a, f) do { *((double*)(store+(a))) = f; putswt(a, (a)+REALSIZE-1, TRUE); } while(0)
+/* the sreal is four bytes in store, and is a real on the stack */
+#define SREALSIZE 4
+#define getsrl(a) (chkdef(a), (double)*((float*)(store+(a))))
+#define putsrl(a, f) do { *((float*)(store+(a))) = (float)(f); putswt(a, (a)+SREALSIZE-1, TRUE); } while(0)
 
 #define getbol(a) (chkdef(a), store[a])
 #define putbol(a, b) do { store[a] = b; putdef(a, TRUE); } while(0)
@@ -3200,6 +3204,12 @@ void callsp(void)
                      if (lsgn) lk = -lk; /* place sign */
                      putlcd(ad1, lk);
                      break;
+    case 124/*rsr*/:
+    case 125/*rsrf*/: w = LONG_MAX; fld = q == 125; if (fld) popint(w);
+                    popadr(ad1); popadr(ad);
+                    valfil(ad); fn = store[ad];
+                    readr(fn, &r, w, fld); putsrl(ad1, r);
+                    break;
 
     } /*case q*/
 } /*callsp*/
@@ -3232,7 +3242,6 @@ void sinins()
     case pi_lodr: getp(); getq(); pshrel(getrel(getadr(mp-p*PTRSIZE) + q)); break;
     case pi_lods: getp(); getq(); pshadr(getadr(mp-p*PTRSIZE) + q); break;
     case pi_lodb: getp(); getq(); pshint(getbol(getadr(mp-p*PTRSIZE) + q)); break;
-    case pi_lodc: getp(); getq(); pshint(getchr(getadr(mp-p*PTRSIZE) + q)); break;
 
     case pi_ldoi: getq(); pshint(getint(q)); break;
     case pi_ldox: getq(); pshint(getbyt(q)); break;
@@ -3240,7 +3249,6 @@ void sinins()
     case pi_ldor: getq(); pshrel(getrel(q)); break;
     case pi_ldos: getq(); pshadr(q); break;
     case pi_ldob: getq(); pshint(getbol(q)); break;
-    case pi_ldoc: getq(); pshint(getchr(q)); break;
 
     case pi_stri: getp(); getq(); popint(i); putint(getadr(mp-p*PTRSIZE)+q, i); break;
     case pi_strx: getp(); getq(); popint(i); putbyt(getadr(mp-p*PTRSIZE)+q, i); break;
@@ -3258,7 +3266,6 @@ void sinins()
     case pi_sror: getq(); poprel(r1); putrel(q, r1); break;
     case pi_sros: getq(); popadr(ad); getset(ad, s1); putset(q, s1); break;
     case pi_srob: getq(); popint(i1); b1 = i1 != 0; putbol(q, b1); break;
-    case pi_sroc: getq(); popint(i1); c1 = i1; putchr(q, c1); break;
 
     case pi_lda: getp(); getq(); pshadr(getadr(mp-p*PTRSIZE)+q); break;
     case pi_lao: getq(); pshadr(q); break;
@@ -3305,7 +3312,6 @@ void sinins()
     case pi_indr: getq(); popadr(ad); pshrel(getrel(ad+q)); break;
     case pi_inds: getq(); popadr(ad); pshadr(ad+q); break;
     case pi_indb: getq(); popadr(ad); pshint(getbol(ad+q)); break;
-    case pi_indc: getq(); popadr(ad); pshint(getchr(ad+q)); break;
     case pi_inci: getq(); popint(i1);
                    if (dochkovf) if (i1<0 == q<0)
                       if (LONG_MAX-labs(i1) < labs(q))
@@ -3399,7 +3405,6 @@ void sinins()
 
     case pi_ixa: getq(); popint(i); popadr(a1); pshadr(q*i+a1); break;
 
-    case pi_equa: popadr(a2); popadr(a1); pshint(a1==a2); break;
     case pi_equi: popint(i2); popint(i1); pshint(i1==i2); break;
     case pi_equr: poprel(r2); poprel(r1); pshint(r1==r2); break;
     case pi_equs: popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
@@ -3409,7 +3414,6 @@ void sinins()
     case pi_equv: popadr(a2); popint(i); q = i; popadr(a1); popint(i1);
                         compare(&b, &a1, &a2); pshint(b); break;
 
-    case pi_neqa: popadr(a2); popadr(a1); pshint(a1!=a2); break;
     case pi_neqi: popint(i2); popint(i1); pshint(i1!=i2); break;
     case pi_neqr: poprel(r2); poprel(r1); pshint(r1!=r2); break;
     case pi_neqs: popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
@@ -3539,10 +3543,7 @@ void sinins()
     case pi_xoru: popint(i2); popint(i1); pshint(i1 ^ i2); break;
 
     case pi_cks: pshint(0); break;
-    case pi_ckvi:
-    case pi_ckvx:
-    case pi_ckvb:
-    case pi_ckvc: getq(); popint(i2); popint(i1);
+    case pi_ckvi: getq(); popint(i2); popint(i1);
                     pshint(i1); pshint(i1 == q || i2 != 0);
                     break;;
     case pi_cke: popint(i2); popint(i1);
@@ -3728,6 +3729,25 @@ void sinins()
                  pshadr(ad1); break;
     case pi_fll: popadr(ad1); ln1 = getlng(ad1); pshrel((double)ln1); break;
     case pi_flk: popadr(ad1); lk1 = getlcd(ad1); pshrel((double)lk1); break;
+    /* sreal: four bytes in store, a real on the stack. The results are
+       rounded to the value an sreal holds. */
+    case pi_lodrs: getp(); getq(); pshrel(getsrl(getadr(mp-p*PTRSIZE) + q)); break;
+    case pi_ldors: getq(); pshrel(getsrl(q)); break;
+    case pi_strrs: getp(); getq(); poprel(r1); putsrl(getadr(mp-p*PTRSIZE)+q, r1); break;
+    case pi_srors: getq(); poprel(r1); putsrl(q, r1); break;
+    case pi_stors: poprel(r1); popadr(ad); putsrl(ad, r1); break;
+    case pi_indrs: getq(); popadr(ad); pshrel(getsrl(ad+q)); break;
+    case pi_adrs: poprel(r2); poprel(r1); pshrel((float)(r1+r2)); break;
+    case pi_sbrs: poprel(r2); poprel(r1); pshrel((float)(r1-r2)); break;
+    case pi_mprs: poprel(r2); poprel(r1); pshrel((float)(r1*r2)); break;
+    case pi_dvrs: poprel(r2); poprel(r1);
+                  if (dochkovf) if (r2 == 0.0) errore(ZERODIVIDE);
+                  pshrel((float)(r1/r2)); break;
+    case pi_sqrs: poprel(r1); pshrel((float)(r1*r1)); break;
+    case pi_flts: popint(i1); pshrel((float)i1); break;
+    case pi_flos: poprel(r1); popint(i1); pshrel((float)i1); pshrel(r1); break;
+    case pi_nrrs: poprel(r1); pshrel((float)r1); break;
+
     case pi_mkl: popadr(ad1); popint(i2); popint(i1);
                  putint(ad1, i1); putint(ad1+INTSIZE, i2); pshadr(ad1); break;
 
@@ -3802,9 +3822,7 @@ void sinins()
                       break;
 
     case pi_ivti:
-    case pi_ivtx:
-    case pi_ivtb:
-    case pi_ivtc: getq(); getq1(); getq2(); popint(i); popadr(ad);
+    case pi_ivtx: getq(); getq1(); getq2(); popint(i); popadr(ad);
                       pshadr(ad); pshint(i);
                       if (i < 0 || i >= getint(q2)) errorv(VALUEOUTOFRANGE);
                       if (dochkdef) {
@@ -3823,9 +3841,7 @@ void sinins()
                       break;
 
     case pi_cvbi:
-    case pi_cvbx:
-    case pi_cvbb:
-    case pi_cvbc: getq(); getq1(); getq2(); popint(i); popadr(ad);
+    case pi_cvbx: getq(); getq1(); getq2(); popint(i); popadr(ad);
                       pshadr(ad); pshint(i);
                       if (i < 0 || i >= getint(q2)) errorv(VALUEOUTOFRANGE);
                       b = getdef(ad);

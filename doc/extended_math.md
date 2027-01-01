@@ -252,3 +252,127 @@ call tables (tools/extgen) pass them the same way.
 - source/parser.pas (the language server front end) still has the old types.
 - The arm64 generator has the same changes as amd64 but has not been run.
 
+
+## sreal and lreal as implemented
+
+The plan for these was given apart from the above: see the Pascaline
+specification, 6.32. sreal is the single precision real, and lreal the long
+one. Neither processor in use has a real longer than 64 bits in hardware, so
+lreal is the same 64 bit real as real in every back end. It is still a type
+of its own to the compiler, with its own instructions, and a back end with a
+longer real need only implement them.
+
+### how an sreal is held
+
+An sreal is four bytes in store, aligned to four (srealsize and srealal in
+the machine parameter block). It is never four bytes anywhere else. Loading
+it widens it to real, and it is a real on the stack and in a register. So
+there is no stack form, parameter form or result form for sreal apart from
+that of real:
+
+- An sreal value parameter is passed as a real. The routine that gets it
+  rounds it to sreal in place in its parameter, in its prologue, by a load as
+  real and a store as sreal to the same address.
+- An sreal function result is held in the result as a real, and returned as
+  one.
+- A var parameter, and an array, record, pointer or file of sreal, have the
+  four byte form.
+
+### the operators
+
+The instructions are the real instruction with s added for sreal and l added
+for lreal. The forms of the plan, ads and adl, were taken: adl is the add of
+linteger, and the type letter s is the set (lods, rets). So adr gives adrs
+and adrl.
+
+| Real | sreal | lreal | sreal form is |
+|---|---|---|---|
+| lodr ldor indr | lodrs ldors indrs | lodrl ldorl indrl | load four bytes, widen |
+| strr sror stor | strrs srors stors | strrl srorl storl | round, store four bytes |
+| ldcr | ldcrs | ldcrl | the constant rounded |
+| ltcr | ltcrs | ltcrl | load four bytes of a fixed, widen |
+| adr sbr mpr dvr sqr | adrs sbrs mprs dvrs sqrs | adrl sbrl mprl dvrl sqrl | the real one, result rounded |
+| ngr abr | ngrs abrs | ngrl abrl | the real one |
+| equr neqr geqr grtr leqr lesr | equrs ... | equrl ... | the real one |
+| flt flo | flts flos | fltl flol | integer to sreal, widened |
+| trc rnd | trcs rnds | trcl rndl | the real one |
+| retr | retrs | retrl | the real one |
+
+The result of an sreal operator is rounded to what an sreal holds, so that
+the arithmetic of sreal is that of the single precision real, and gives the
+same result in every back end.
+
+The conversions between the kinds are:
+
+| Instruction | Meaning |
+|---|---|
+| wdrs | widen the sreal on top of the stack to real |
+| wdos | widen the sreal second on the stack to real |
+| wdrl | widen the real on top of the stack to lreal |
+| wdol | widen the real second on the stack to lreal |
+| nrrs | narrow the real on top of the stack to sreal, rounding it |
+| nrrl | narrow the lreal on top of the stack to real |
+
+Only nrrs does anything. The others are there to mark the place where a back
+end whose kinds differ on the stack would convert.
+
+In the interpreters only the instructions that differ have a code: lodrs,
+ldors, strrs, srors, indrs, stors, adrs, sbrs, mprs, dvrs, sqrs, flts, flos
+and nrrs. These took the free code 255 and the codes of instructions that are
+the same to the interpreter as another: equa and neqa (as equi and neqi),
+lodc, ldoc, indc and sroc (as lodx, ldox, indx and srox), ckvx, ckvb and ckvc
+(as ckvi), ivtb and ivtc (as ivtx) and cvbb and cvbc (as cvbx). Every other
+sreal and lreal instruction is assembled as the real one, ldcrs is assembled
+as ldcr of the rounded constant, ltcrs as ldors, and the conversions that do
+nothing as no instruction. The interpreter instruction catalog did not grow.
+
+The generators take the same view. rlname in pgen/independent.pas gives the
+instruction to generate for each form, and only the load, store, flts, flos
+and nrrs of sreal have code of their own (cvtss2sd and cvtsd2ss on amd64,
+fcvt on arm64, fpext and fptrunc in LLVM).
+
+### mixing the types
+
+The compiler follows the table of 6.32: the result of two kinds is the longer
+of them. The shorter operand is widened (wdrs, wdos, wdrl, wdol), and a real
+assigned or passed to a shorter kind is narrowed (nrrs, nrrl). All three are
+assignment compatible with each other, and T(x) converts between them.
+
+An integer with an sreal is converted to sreal (flts, flos), and the result
+is sreal. A cardinal, linteger or lcardinal with an sreal is converted to
+real, and the result is real. A real constant is of type real, so s*0.1 is a
+real, and is rounded if it is assigned to an sreal. The standard functions
+sin, cos, exp, ln, sqrt and arctan take and give a real.
+
+Constant expressions of the real kinds are done as real.
+
+### input and output
+
+An sreal is written by the real routines, with a default field of 14, which
+gives the 8 digits that carry an sreal. It is read by:
+
+| Routine | Parameters | Meaning |
+|---|---|---|
+| rsr | file, address | read sreal |
+| rsrf | file, address, field | read sreal with field |
+
+These are system routines 124 and 125 in the interpreters. They read a real
+and round it.
+
+A fixed sreal is the constant class h in the intermediate (c h).
+
+### type digest
+
+sreal is 'h' and lreal is 'g' in the type digest and in linkage names. real
+remains 'n'.
+
+### not done
+
+- lreal is the same as real. A back end with a longer real would implement
+  the l instructions and the wdrl, wdol and nrrl conversions.
+- A cardinal, linteger or lcardinal with an sreal gives a real, not an sreal.
+- The standard functions of real give a real for an sreal argument.
+- Constant expressions of sreal are done in real precision.
+- source/parser.pas (the language server front end) still has sreal and
+  lreal as real.
+- The arm64 generator has the same changes as amd64 but has not been run.
