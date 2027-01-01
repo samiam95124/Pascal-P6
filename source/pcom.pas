@@ -349,7 +349,14 @@ type
                                           case pfkind: idkind of
                                            actual: (forwdecl, sysrot: boolean;
                                                     extern: extkindt;
-                                                    cconv: boolean);
+                                                    cconv: boolean;
+                                                    { property: 0 = not,
+                                                      1 = read function,
+                                                      2 = write procedure,
+                                                      and the other of
+                                                      the pair }
+                                                    pfprp: integer;
+                                                    pfpro: ctp);
                                            formal: ()));
                      alias: (actid: ctp; { actual id })
                    end;
@@ -626,7 +633,12 @@ var
     vecidx: array [1..2] of stkoff; { temps of the element indexes }
     veclen: array [1..2] of integer; { lengths if fixed }
     veclnt: array [1..2] of stkoff; { temps of the lengths if not }
-    veccnt: integer;                { vector or matrix operands seen }
+    veccnt: integer;
+    { properties, Pascaline 6.37. A property is a read function, and a write
+      procedure with the value written as its parameter. }
+    prpasg: boolean; { call is the write of a property, by assignment }
+    prpres: ctp; { variable to return as the result of a property read }
+    prpfin: boolean; { statement is the return of that result }                { vector or matrix operands seen }
 
                                     (*structured constants:*)
                                     (***********************)
@@ -839,7 +851,15 @@ var
           { scavenge the group list }
           p1 := p^.grpnxt; p^.grpnxt := p1^.grpnxt;
           putnam(p1) { release }
-        end
+        end;
+        { the write procedure of a property goes with its read function }
+        if p^.klass = func then
+          if p^.pfdeckind = declared then
+            if p^.pfkind = actual then
+              if (p^.pfprp = 1) and (p^.pfpro <> nil) and
+                 (p = p^.grppar) then begin
+                p1 := p^.pfpro; p^.pfpro := nil; putnam(p1)
+              end
      end;
      if p^.klass <> alias then putstrs(p^.name); { release name string }
      { release entry according to class }
@@ -1765,6 +1785,8 @@ end;
     304: write(f, 'Element expression out of range');
     305: write(f, 'Cannot use non-decimal with real format');
     306: write(f, 'Integer overflow');
+    307: write(f, 'Attribute has no meaning used on property');
+    308: write(f, 'Property does not have a parameter list');
 
     396: write(f, 'Identifier is the wrong kind for this context');
     397: write(f, 'Feature not valid in ISO 7185 Pascal');
@@ -3124,6 +3146,37 @@ end;
   end;
 
   { id contains a function in overload list }
+  { find if the read function of a property, Pascaline 6.37 }
+  function isprp(fcp: ctp): boolean;
+  begin isprp := false;
+    if fcp <> nil then
+      if fcp^.klass = func then
+        if fcp^.pfdeckind = declared then
+          if fcp^.pfkind = actual then
+            if (fcp^.pfprp = 1) and (fcp^.pfpro <> nil) then isprp := true
+  end;
+
+  { In the blocks of a property, its name is a variable. For inherited, find
+    the property of that name that the block is of. }
+  procedure prpinh(var fcp: ctp);
+  var i: disprange; bp: ctp;
+  begin
+    for i := top downto 2 do
+      if fcp <> nil then
+        if (fcp^.klass = vars) and (display[i].occur = blck) then begin
+          bp := display[i].bname;
+          if bp <> nil then
+            if bp^.klass in [proc, func] then
+              if bp^.pfdeckind = declared then
+                if bp^.pfkind = actual then
+                  if (bp^.pfprp <> 0) and strequvv(bp^.name, fcp^.name) then
+                    begin
+                      if bp^.pfprp = 2 then bp := bp^.pfpro;
+                      if bp <> nil then fcp := bp
+                    end
+        end
+  end;
+
   function hasfunc(fcp: ctp): boolean;
   begin hasfunc := false;
     if fcp <> nil then
@@ -7468,6 +7521,7 @@ end;
           locpar, llc, soff: addrrange; varp: boolean; lsize: addrrange;
           frlab: integer; prcnt: integer; ovrl: boolean;
           test: boolean; match: boolean; e: boolean; mm: boolean;
+          pasg: boolean; { is the write of a property }
           riplbl: integer; rp: ripptr; tmpoff: stkoff; lsize2: addrrange;
     { This overload does not match, sequence to the next, same parameter.
       Set sets fcp -> new proc/func, nxt -> next parameter in new list. 
@@ -7503,6 +7557,7 @@ end;
       end
     end;
     begin { callnonstandard }
+      pasg := prpasg; prpasg := false;
       soff := abs(topnew); { save stack net offset }
       fcpe := fcp; fcp := fcp^.grppar; locpar := 0;
       genlabel(frlab);
@@ -7519,7 +7574,7 @@ end;
             if not sysrot then gensfr(frlab)
           end else gensfr(frlab) { its an indirect }
         end;
-      if sy = lparent then
+      if (sy = lparent) or pasg then
         begin llc := lc; insymbol;
           repeat lb := false; (*decide whether proc/func must be passed*)
             if nxt = nil then begin
@@ -7614,8 +7669,11 @@ end;
                     end;
                     if not match then nxtprc { no match get next overload }
                 until match or (fcp = nil);
-                if fcp = nil then begin if ovrl then error(277) else error(189); 
-                                        e := true; fcp := fcpe end;
+                if fcp = nil then begin
+                  { the value written to a property is not of its type }
+                  if pasg then error(129)
+                  else if ovrl then error(277) else error(189);
+                  e := true; fcp := fcpe end;
                 { override variable status for view parameter }
                 if nxt <> nil then varp := (nxt^.vkind = formal) and not (nxt^.part = ptview);
                 if varp and (gattr.kind <> varbl) then error(278);
@@ -7704,12 +7762,12 @@ end;
               end;
             if nxt <> nil then nxt := nxt^.next;
             prcnt := prcnt+1;
-            test := sy <> comma;
-            if sy = comma then insymbol;
+            test := (sy <> comma) or pasg;
+            if not test then insymbol;
           until test;
           { keep gettmp allocations from parameter evaluation in dataseg }
           if llc < lc then lc := llc;
-          if sy = rparent then insymbol else error(4)
+          if not pasg then if sy = rparent then insymbol else error(4)
         end (*if lparent*);
       { not out of proto parameters, sequence until we are or there are no
         candidate overloads }
@@ -8097,6 +8155,7 @@ end;
         (*id*)    ident:
                   begin searchid([types,konst,vars,fixedt,field,func,proc],lcp);
                     insymbol;
+                    if inherit then prpinh(lcp);
                     if hasfunc(lcp) then
                       begin call(fsys,lcp, inherit, true);
                         with gattr do
@@ -8789,6 +8848,11 @@ end;
 
   procedure declare(fsys: setofsys);
     var lsy: symbol;
+        { the property in declaration: the read function and the one it
+          completes or overrides, its name and type, and how it was
+          declared }
+        prprd, prpprv: ctp; prpids: idstr; prptyp: stp;
+        prpfwn, prpextn: boolean; prpxtn: extkindt;
 
     { resolve all pointer references in the forward list }
     procedure resolvep;
@@ -9879,7 +9943,9 @@ end;
       until (sy <> ident) and not (sy in typedels)
     end (*fixeddeclaration*) ;
 
-    procedure procdeclaration(fsy: symbol);
+    { A property is declared as a pair, by prp: 1 is the read function, and 2
+      is the write procedure, which has no heading of its own. }
+    procedure procdeclaration(fsy: symbol; prp: integer; fpa: fpattr);
       var oldlev: 0..maxlevel; lcp,lcp1,lcp2,lcp3: ctp; lsp: stp;
           forw,forwn,extn,opr,isvirt, form, sprcode, ccv: boolean;
           oldtop: disprange; llc: stkoff; lbname: integer; plst: boolean;
@@ -10533,6 +10599,47 @@ end;
     end;
 
     { merge names in parameter list with current display }
+    { make the parameter list of the write procedure of a property: the value
+      written, by the name of the property }
+    procedure prpparlst(var fpar: ctp);
+      var lcp: ctp; lsp: stp; lsize: addrrange;
+    begin
+      lsp := prptyp;
+      new(lcp,vars); ininam(lcp);
+      with lcp^ do
+        begin klass:=vars; strassvf(name,prpids);
+          idtype := lsp; vkind := actual; next := nil;
+          vlev := level; keep := true; refer := false;
+          isloc := false; threat := false; forcnt := 0;
+          part := ptval; hdr := false; vext := false;
+          vmod := nil; vaddr := 0; inilab := -1;
+          ininxt := nil; dblptr := true
+        end;
+      enterid(lcp);
+      lsize := ptrsize;
+      if lsp <> nil then if not structt(lsp) then lsize := lsp^.size;
+      alignu(parmptr,lsize);
+      lc := lc-lsize; alignd(parmptr,lc);
+      lcp^.vaddr := lc;
+      if amd64_sysv then
+        lc := -level*ptrsize - (6*ptrsize+7*realsize)
+      else if windows then
+        lc := -level*ptrsize - 9*ptrsize
+      else if arm64_sysv then
+        lc := -level*ptrsize - 17*ptrsize
+      else lc := -level*ptrsize;
+      { a structured value is copied to a local }
+      if lsp <> nil then
+        if structt(lsp) and (lsp^.form <> arrayc) then
+          begin
+            lc := lc-lsp^.size;
+            alignd(parmptr,lc);
+            lcp^.vaddr := lc;
+            lcp^.isloc := true
+          end;
+      fpar := lcp
+    end;
+
     procedure parmrg(plst: ctp);
     begin
       while plst <> nil do begin
@@ -10545,7 +10652,8 @@ end;
       { parse and skip any attribute }
       fpat := fpanone;
       opt := bcmop; { avoid undefined error }
-      if fsy in [overloadsy,staticsy,virtualsy,overridesy] then begin
+      if prp <> 0 then fpat := fpa
+      else if fsy in [overloadsy,staticsy,virtualsy,overridesy] then begin
         chkstd;
         case fsy of { attribute }
           overloadsy: fpat := fpaoverload;
@@ -10553,20 +10661,29 @@ end;
           virtualsy: begin fpat := fpavirtual; if top > 1 then error(228) end;
           overridesy: begin fpat := fpaoverride; if top > 1 then error(229) end;
         end;
-        if (sy <> procsy) and (sy <> funcsy) and (sy <> operatorsy) then
+        if (sy <> procsy) and (sy <> funcsy) and (sy <> operatorsy) and
+           (sy <> propertysy) then
           if iso7185 then error(209) else error(279)
         else fsy := sy; insymbol
       end;
+      if fsy = propertysy then begin
+        { a property: the read function, then the write procedure }
+        chkstd;
+        if fpat = fpaoverload then begin error(307); fpat := fpanone end;
+        prprd := nil; prpprv := nil;
+        procdeclaration(funcsy, 1, fpat);
+        if prprd <> nil then procdeclaration(procsy, 2, fpat)
+      end else begin
       { set parameter address start to zero, offset later }
       llc := lc; lc := 0; opr := false; lcp1 := nil;
       { check for cout noise word }
       ccv := false;
-      if sy = ident then
+      if (sy = ident) and (prp = 0) then
         if strequri('cout     ', id) then
           begin ccv := true; insymbol end;
-      ids := id;
+      ids := id; if prp = 2 then ids := prpids;
       { lcp = current proc/func, lcp1 = previous proc/func, lcp2 = parm list }
-      if (sy = ident) or (fsy = operatorsy) then begin
+      if (sy = ident) or (fsy = operatorsy) or (prp = 2) then begin
         if fsy = operatorsy then begin { process operator definition }
           opr := true;
           if not (sy in [mulop,addop,relop,notsy,becomes]) then
@@ -10580,12 +10697,19 @@ end;
           end;
           if fpat <> fpanone then error(280);
           opt := op { save operator for later }
+        end else if prp = 2 then begin
+          { the write procedure of the previous definition }
+          if prpprv <> nil then lcp1 := prpprv^.pfpro
         end else begin
           searchsection(display[top].fname,lcp1); { find previous definition }
           if lcp1 <> nil then 
             if not (lcp1^.klass in [proc, func]) then begin
             error(101); lcp1 := nil
-          end
+          end;
+          { a property completes or overrides only a property }
+          if lcp1 <> nil then
+            if isprp(lcp1) <> (prp = 1) then begin error(101); lcp1 := nil end;
+          if prp = 1 then begin prpprv := lcp1; prpids := ids end
         end;
         { create proc/func entry }
         if (fsy = procsy) or ((fsy = operatorsy) and (opt = bcmop)) then
@@ -10622,6 +10746,7 @@ end;
           pfname := lbname; pflist := nil; asgn := false;
           pext := incact; pmod := incstk; refer := false;
           pfattr := fpat; cconv := ccv; grpnxt := nil; grppar := lcp;
+          pfprp := prp; pfpro := nil;
           if lcp1 <> nil then grppar := lcp1^.grppar;
           if pfattr in [fpavirtual, fpaoverride] then begin { alloc vector }
             if pfattr = fpavirtual then begin
@@ -10632,7 +10757,9 @@ end;
                 { have to create a label for far references to virtual }
                 new(lcp3,vars); ininam(lcp3);
                 with lcp3^ do begin klass := vars;
-                  strassvf(name, ids); strcatvr(name, '__virtvec');
+                  strassvf(name, ids);
+                  if prp = 2 then strcatvr(name, '__virtvcw')
+                  else strcatvr(name, '__virtvec');
                   idtype := nilptr; vkind := actual; next := nil;
                   vlev := 0; vaddr := gc; isloc := false; threat := false;
                   forcnt := 0; part := ptval; hdr := false; 
@@ -10647,9 +10774,9 @@ end;
           end;
           if opr then begin
             if display[top].oprprc[op] = nil then display[top].oprprc[op] := lcp
-          end else if lcp1 = nil then enterid(lcp)
+          end else if (lcp1 = nil) and (prp <> 2) then enterid(lcp)
         end;
-        insymbol
+        if prp <> 2 then insymbol
       end else begin
         error(2);
         if (fsy = procsy) or ((fsy = operatorsy) and (opt = bcmop)) then
@@ -10661,9 +10788,11 @@ end;
       display[top].define := false;
       { push another level to isolate the parameter list for forward declarations }
       pushlvl(nil); level := level-1;
-      if (fsy = procsy) or ((fsy = operatorsy) and (opt = bcmop)) then
+      if prp = 2 then begin prpparlst(lcp2); plst := true end
+      else if (fsy = procsy) or ((fsy = operatorsy) and (opt = bcmop)) then
         parameterlist([semicolon],lcp2,plst, fsy = operatorsy, opt)
       else parameterlist([semicolon,colon],lcp2,plst, fsy = operatorsy, opt);
+      if (prp = 1) and plst then error(308);
       putdsps(top-1); top := top-1; { dump display }
       if (fsy = funcsy) or ((fsy = operatorsy) and not (opt = bcmop)) then
         { function }
@@ -10687,8 +10816,20 @@ end;
               end
             else begin error(2); skip(fsys + [semicolon]) end
           end;
-      if sy = semicolon then insymbol else error(14);
+      if prp = 1 then begin
+        { a property is not a file, nor does it contain one }
+        if lcp^.idtype <> nil then
+          if filecomponent(lcp^.idtype) then error(121);
+        prptyp := lcp^.idtype
+      end;
+      if prp <> 2 then if sy = semicolon then insymbol else error(14);
       forwn := false; extn := false;
+      if prp = 2 then begin
+        { the write procedure is declared as the read function was }
+        forwn := prpfwn; extn := prpextn;
+        if lcp <> uprcptr then
+          begin lcp^.forwdecl := forwn; lcp^.extern := prpxtn end
+      end else
       if ((sy = ident) and strequri('forward  ', id)) or (sy = forwardsy) or
        (sy = externalsy) or (sy = cexternalsy) or
        (sy = mexternalsy) then begin
@@ -10704,6 +10845,8 @@ end;
         if not (sy in fsys) then
           begin error(6); skip(fsys) end
       end;
+      if prp = 1 then
+        begin prpfwn := forwn; prpextn := extn; prpxtn := lcp^.extern end;
       { now the proc/func is completely defined }
       forw := false; { set not forwarded }
       form := false; { set no matching entry }
@@ -10805,6 +10948,12 @@ end;
         { forward, toss current entry and keep original }
         putnam(lcp); lcp := lcp1; lcp1 := nil; lcp^.forwdecl := false
       end;
+      { join the pair of a property }
+      if prp = 1 then begin
+        if lcp <> ufctptr then prprd := lcp
+      end else if prp = 2 then
+        if lcp <> uprcptr then
+          begin prprd^.pfpro := lcp; lcp^.pfpro := prprd end;
       if not forwn and not extn then { process actual block}
         begin 
           display[top].bname := lcp;
@@ -10825,10 +10974,31 @@ end;
           while lcp3 <> nil do begin wrtsym(lcp3, 'p'); lcp3 := lcp3^.next end;
           { now we change to a block with defining points }
           display[top].define := true;
+          lcp3 := nil;
+          if prp = 1 then begin
+            { In the read block of a property, its name is a variable, that
+              is the result at the end of the block. }
+            new(lcp3,vars); ininam(lcp3);
+            with lcp3^ do
+              begin klass := vars; strassvf(name, prpids);
+                idtype := lcp^.idtype; vkind := actual; next := nil;
+                vlev := level; keep := false; refer := true;
+                isloc := false; threat := false; forcnt := 0;
+                part := ptval; hdr := false; vext := false;
+                vmod := nil; vaddr := 0; inilab := -1;
+                ininxt := nil; dblptr := false;
+                if idtype <> nil then begin
+                  lc := lc-idtype^.size; alignd(idtype,lc); vaddr := lc
+                end
+              end;
+            enterid(lcp3)
+          end;
           declare(fsys);
           lcp^.locspc := lcp^.locstr-lc;
           lcs := lcp^.locspc;
+          prpres := lcp3;
           body(fsys + [semicolon],lcp);
+          prpres := nil;
           if sy = semicolon then
             begin if prtables then printtables(false); insymbol;
               if iso7185 then begin { handle according to standard }
@@ -10852,6 +11022,7 @@ end;
         end;
       level := oldlev; putdsps(oldtop); top := oldtop; lc := llc;
       puttmps { free all local temps }
+      end
     end (*procdeclaration*) ;
 
   begin (*declare*)
@@ -10875,7 +11046,7 @@ end;
           if sy = varsy then
             begin insymbol; vardeclaration end;
           while sy in pfbegsys do
-            begin lsy := sy; insymbol; procdeclaration(lsy) end
+            begin lsy := sy; insymbol; procdeclaration(lsy, 0, fpanone) end
         end
       until inpriv or iso7185 or (sy = beginsy) or eofinp or
             not (sy in [privatesy,labelsy,constsy,typesy,fixedsy,varsy]+
@@ -10945,6 +11116,7 @@ end;
 
     procedure statement(fsys: setofsys);
       var lcp, lcp2: ctp; llp: lbp; inherit: boolean;
+          prpret: boolean; { is the return of the result of a property }
 
       procedure assignment(fcp: ctp; skp: boolean);
         var lattr, lattr2: attr; tagasc, schrcst: boolean; fcp2: ctp; 
@@ -11059,8 +11231,11 @@ end;
                       (gattr.dplmt <> 0) then
                 if gattr.kind <> expr then loadaddress;
             lattr := gattr;
-            if not adv then insymbol;
-            vecmode := vec; expression(fsys, false); vecmode := false;
+            if prpret then selector(fsys, prpres, true)
+            else begin
+              if not adv then insymbol;
+              vecmode := vec; expression(fsys, false); vecmode := false
+            end;
             schrcst := ischrcst(gattr);
             if (lattr.typtr <> nil) and (gattr.typtr <> nil) then
               { process expression rights as load }
@@ -11734,6 +11909,9 @@ end;
       end (*trystatement*) ;
 
     begin (*statement*)
+      prpret := prpfin; prpfin := false;
+      if prpret then assignment(fprocp, true)
+      else begin
       if (sy = intconst) or (sy = ident) then begin (*label*)
           { and here is why Wirth didn't include symbolic labels in Pascal.
             We are ambiguous with assigns and calls, so must look ahead for
@@ -11774,10 +11952,16 @@ end;
                         if sy = inheritedsy then
                           begin insymbol; inherit := true end;
                         searchid([vars,field,func,proc],lcp); insymbol;
+                        if inherit then prpinh(lcp);
                         if hasproc(lcp) or hasfunc(lcp) then begin
                           if hasfunc(lcp) then begin
                             { could be proc or func, need disambiguate }
-                            if sy = becomes then begin
+                            if (sy = becomes) and isprp(lcp) then begin
+                              { write of a property: the value is the
+                                parameter of its write procedure }
+                              prpasg := true;
+                              call(fsys,lcp^.pfpro,inherit,false)
+                            end else if sy = becomes then begin
                               if inherit then error(233);
                               lcp2 := fndactovl(lcp); { see if overload }
                               { if not, error and back to original }
@@ -11815,6 +11999,7 @@ end;
             begin error(6); skip(fsys) end;
           clrtmp { free temps in this function/procedure }
         end
+      end
     end (*statement*) ;
 
     { validate and start external header files }
@@ -11904,6 +12089,8 @@ end;
             end
           end;
           schvirt(lcp^.grpnxt);
+          { the write procedure of a property }
+          if isprp(lcp) then if lcp = lcp^.grppar then schvirt(lcp^.pfpro)
         end;
         schvirt(lcp^.llink); schvirt(lcp^.rlink)
       end
@@ -12104,6 +12291,10 @@ end;
       test := sy <> semicolon;
       if not test then insymbol
     until test;
+    if (prpres <> nil) and (fprocp <> nil) then begin
+      { return the result of the read of a property }
+      prpfin := true; statement(fsys + [semicolon,endsy])
+    end;
     { deinitialize containers }
     if level = 1 then begin
       ilp := display[top].inilst;
@@ -12821,7 +13012,7 @@ end;
           begin klass := func; strassvr(name, na[i]); idtype := realptr;
             pflist := cp; pfdeckind := declared;
             pfkind := actual; forwdecl := false; sysrot := true; extern := extnone;
-            cconv := false; pflev := 0; pfname := i - 12;
+            cconv := false; pfprp := 0; pfpro := nil; pflev := 0; pfname := i - 12;
             pfaddr := 0; pext := false; pmod := nil;
             pfattr := fpanone; grpnxt := nil; grppar := cp1; pfvid := nil
           end;
@@ -12987,7 +13178,7 @@ end;
       begin klass := proc; strassvr(name, '         '); idtype := nil;
         pfdeckind := declared; pfkind := actual;
         forwdecl := false; next := nil; sysrot := false; extern := extnone;
-        cconv := false;
+        cconv := false; pfprp := 0; pfpro := nil;
         pflev := 0; genlabel(pfname); pflist := nil;
         pmod := nil; grpnxt := nil; grppar := uprcptr;
         pfvid := nil
@@ -12997,7 +13188,7 @@ end;
       begin klass := func; strassvr(name, '         '); idtype := nil;
         pfdeckind := declared; pfkind := actual;
         next := nil; forwdecl := false; sysrot := false; extern := extnone;
-        cconv := false;
+        cconv := false; pfprp := 0; pfpro := nil;
         pflev := 0; genlabel(pfname); pflist := nil;
         pmod := nil; grpnxt := nil; grppar := ufctptr;
         pfvid := nil
@@ -13296,6 +13487,7 @@ end;
     for i := 1 to maxftl do errltb[i] := nil;
     toterr := 0; { clear error count }
     vecmode := false; vectyp := nil; veccnt := 0; vecdms := 1;
+    prpasg := false; prpres := nil; prpfin := false;
     vecfix := true;
     vecidx[1] := 0; vecidx[2] := 0; veclen[1] := 0; veclen[2] := 0;
     veclnt[1] := 0; veclnt[2] := 0;
@@ -13322,7 +13514,7 @@ end;
     typebegsys:=[arrow,packedsy,arraysy,recordsy,setsy,filesy]+simptypebegsys;
     typedels := [arraysy,recordsy,setsy,filesy];
     pfbegsys := [procsy,funcsy,overloadsy,staticsy,virtualsy,overridesy,
-                 operatorsy];
+                 operatorsy,propertysy];
     blockbegsys := [privatesy,labelsy,constsy,typesy,fixedsy,varsy,beginsy]+pfbegsys;
     selectsys := [arrow,period,lbrack];
     facbegsys := [intconst,realconst,stringconst,ident,lparent,lbrack,notsy,nilsy,
