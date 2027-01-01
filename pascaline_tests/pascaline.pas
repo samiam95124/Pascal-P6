@@ -527,6 +527,144 @@ begin
 
 end;
 
+{ properties }
+
+type prp_rec = record a, b: integer end;
+     prp_arr = array [1..3] of integer;
+     prp_set = set of 1..10;
+
+var prp_s:    integer;
+    prp_x:    integer;
+    prp_r:    real;
+    prp_rr:   prp_rec;
+    prp_ra:   prp_arr;
+    prp_rs:   prp_set;
+    prp_c:    char;
+    prp_cnt:  integer;
+    prp_t:    prp_rec;
+    prp_u:    prp_arr;
+    prp_i:    integer;
+    prp_calls: integer;
+
+{ the example of the specification }
+
+property prp_myval: integer;
+
+begin { read definition }
+
+   prp_myval := prp_s
+
+end;
+
+begin { write definition }
+
+   prp_s := prp_s+prp_myval
+
+end;
+
+{ forwarded }
+
+property prp_fw: integer; forward;
+
+procedure prp_usefw;
+
+begin
+
+   prp_fw := 40; prp_fw := prp_fw+2
+
+end;
+
+property prp_fw: integer;
+
+begin prp_fw := prp_x end;
+
+begin prp_x := prp_fw end;
+
+property prp_real: real;
+
+begin prp_real := prp_r*2 end;
+
+begin prp_r := prp_real end;
+
+property prp_record: prp_rec;
+
+begin prp_record := prp_rr end;
+
+begin prp_rr := prp_record; prp_cnt := prp_cnt+1 end;
+
+property prp_array: prp_arr;
+
+begin prp_array := prp_ra end;
+
+begin prp_ra := prp_array end;
+
+property prp_pset: prp_set;
+
+begin prp_pset := prp_rs end;
+
+begin prp_rs := prp_pset end;
+
+{ declarations in each block, and the property as a variable in the block }
+
+property prp_char: char;
+
+var c: char;
+
+begin
+
+   c := prp_c; prp_char := c; if prp_char = 'a' then prp_char := 'A'
+
+end;
+
+var n: integer;
+
+begin
+
+   n := ord(prp_char); prp_char := succ(prp_char); prp_c := prp_char;
+   if n = 0 then prp_c := '?'
+
+end;
+
+{ property in a procedure, and in the block of a property }
+
+procedure prp_inner;
+
+var loc: integer;
+
+property lp: integer;
+
+begin lp := loc*10 end;
+
+begin loc := lp+1 end;
+
+begin
+
+   lp := 4; writeln('prop14: ', lp:1, ' s/b 50')
+
+end;
+
+property prp_outer: integer;
+
+var k: integer;
+
+property nest: integer;
+
+begin nest := k+1 end;
+
+begin k := nest end;
+
+begin nest := 6; prp_outer := nest*prp_x end;
+
+begin prp_x := prp_outer end;
+
+{ override of the property of the used module }
+
+override property prp_v: integer;
+
+begin prp_calls := prp_calls+1; prp_v := inherited prp_v+1 end;
+
+begin prp_calls := prp_calls+1; inherited prp_v := prp_v*2 end;
+
 function vecsq(i: integer): integer;
 
 begin
@@ -3213,7 +3351,67 @@ begin
 
 *******************************************************************************}
 
-   ! not implemented
+   prp_s := 0;
+   prp_myval := 10;
+   prp_myval := 5;
+   writeln('prop1: ', prp_myval:1, ' s/b 15');
+   prp_x := prp_myval+prp_myval*2;
+   writeln('prop2: ', prp_x:1, ' s/b 45');
+   prp_myval := prp_myval;
+   writeln('prop3: ', prp_myval:1, ' s/b 30');
+   prp_usefw;
+   writeln('prop4: ', prp_fw:1, ' s/b 42');
+   prp_real := 1.25;
+   writeln('prop5: ', prp_real:1:2, ' s/b 2.50');
+   prp_real := 3;
+   writeln('prop6: ', prp_real:1:2, ' s/b 6.00');
+   prp_cnt := 0;
+   prp_t.a := 3; prp_t.b := 4;
+   prp_record := prp_t;
+   prp_t.a := 0; prp_t.b := 0;
+   prp_t := prp_record;
+   writeln('prop7: ', prp_t.a:1, ' ', prp_t.b:1, ' ', prp_cnt:1, ' s/b 3 4 1');
+   prp_rr.b := 12;
+   prp_t := prp_record;
+   writeln('prop8: ', prp_t.b:1, ' s/b 12');
+   prp_u[1] := 7; prp_u[2] := 8; prp_u[3] := 9;
+   prp_array := prp_u;
+   prp_u[1] := 0; prp_u[2] := 0; prp_u[3] := 0;
+   prp_u := prp_array;
+   writeln('prop9: ', prp_u[1]:1, ' ', prp_u[2]:1, ' ', prp_u[3]:1,
+           ' s/b 7 8 9');
+   prp_ra[2] := 14;
+   prp_u := prp_array;
+   writeln('prop10: ', prp_u[2]:1, ' s/b 14');
+   prp_pset := [1, 3, 5];
+   write('prop11: ');
+   for prp_i := 1 to 10 do if prp_i in prp_pset then write(prp_i:1, ' ');
+   writeln('s/b 1 3 5');
+   prp_c := 'a';
+   writeln('prop12: ', prp_char, ' s/b A');
+   prp_char := 'x';
+   writeln('prop13: ', prp_char, prp_c, ' s/b yy');
+   prp_inner;
+   if prp_myval > 20 then writeln('prop15: ok s/b ok');
+   prp_myval := -prp_myval;
+   writeln('prop16: ', prp_myval:1, ' s/b 0');
+   prp_outer := 3;
+   writeln('prop17: ', prp_outer:1, ' s/b 21');
+   { property of a used module }
+   prp_m := 3;
+   writeln('prop18: ', prp_m:1, ' s/b 300');
+   prp_m := 4;
+   writeln('prop19: ', prp_m:1, ' ', prp_sum:1, ' s/b 400 4');
+   { virtual property of a used module, that is overridden }
+   prp_calls := 0;
+   prp_v := 5;
+   writeln('prop20: ', prp_sum:1, ' s/b 14');
+   writeln('prop21: ', prp_v:1, ' s/b 15');
+   writeln('prop22: ', prp_calls:1, ' s/b 2');
+   { property of a joined module }
+   pascaline2.prp_q := 4;
+   writeln('prop23: ', pascaline2.prp_q:1, ' ', pascaline2.prp_j:1,
+           ' s/b 9 8');
 
 {*******************************************************************************
 

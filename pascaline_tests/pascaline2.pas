@@ -58,6 +58,24 @@ begin
 
 end;
 
+{ properties }
+
+var prp_j: integer;
+
+property prp_q: integer;
+
+begin
+
+   prp_q := prp_j+1
+
+end;
+
+begin
+
+   prp_j := prp_q*2
+
+end;
+
 begin
 
 end.

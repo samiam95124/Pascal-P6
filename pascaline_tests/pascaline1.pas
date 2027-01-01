@@ -65,8 +65,43 @@ begin
 
 end;
 
+{ properties }
+
+var prp_sum: integer;
+
+property prp_m: integer; forward;
+
+virtual property prp_v: integer;
+
 begin
 
-    mod1_i := 42
+   prp_v := prp_sum
+
+end;
+
+begin
+
+   prp_sum := prp_sum+prp_v
+
+end;
+
+property prp_m: integer;
+
+begin
+
+   prp_m := prp_sum*100
+
+end;
+
+begin
+
+   prp_sum := prp_m
+
+end;
+
+begin
+
+    mod1_i := 42;
+    prp_sum := 0
 
 end.
