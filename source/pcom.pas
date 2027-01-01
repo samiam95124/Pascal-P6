@@ -618,13 +618,15 @@ var
                                     (********************)
 
     vecmode: boolean;               { compiling the expression of a vector
-                                      assignment, done element by element }
-    vectyp: stp;                    { type of the vector assigned }
-    vecidx: stkoff;                 { temp of the element index }
-    vecfix: boolean;                { its length is fixed }
-    veclen: integer;                { length if fixed }
-    veclnt: stkoff;                 { temp of the length if not }
-    veccnt: integer;                { vector operands seen }
+                                      or matrix assignment, done element by
+                                      element }
+    vectyp: stp;                    { type of the vector or matrix assigned }
+    vecdms: integer;                { its dimensions, 1 or 2 }
+    vecfix: boolean;                { its lengths are fixed }
+    vecidx: array [1..2] of stkoff; { temps of the element indexes }
+    veclen: array [1..2] of integer; { lengths if fixed }
+    veclnt: array [1..2] of stkoff; { temps of the lengths if not }
+    veccnt: integer;                { vector or matrix operands seen }
 
                                     (*structured constants:*)
                                     (***********************)
@@ -5047,23 +5049,40 @@ end;
     containers := cc
   end;
 
-  { Check type is a vector. This is a single dimension array, or container,
-    of integers or reals, with an integer index that starts at 1. See
-    Pascaline 6.35. }
-  function vecqual(fsp: stp): boolean;
-  var f: boolean; lmin, lmax: integer; ep: stp;
-  begin f := false;
-    if fsp <> nil then begin ep := nil;
+  { Find if a type is a vector or a matrix, and give its dimensions: 1 for a
+    vector, 2 for a matrix, and 0 for neither. A vector is a single dimension
+    array, or container, of integers or reals, with an integer index that
+    starts at 1. A matrix is the same of two dimensions, and if fixed the two
+    are of equal length. See Pascaline 6.35. }
+  function vecdim(fsp: stp): integer;
+  var d, cc: integer; lmin, lmax, lmax2: integer; ep: stp;
+  begin d := 0; ep := nil;
+    if fsp <> nil then begin
       if fsp^.form = arrays then begin
         if fsp^.inxtype <> nil then if intt(fsp^.inxtype) then begin
           getbounds(fsp^.inxtype, lmin, lmax);
-          if lmin = 1 then ep := fsp^.aeltype
+          if lmin = 1 then begin ep := fsp^.aeltype; d := 1 end
+        end;
+        if ep <> nil then if ep^.form = arrays then begin
+          { second dimension }
+          fsp := ep; ep := nil; d := 0;
+          if fsp^.inxtype <> nil then if intt(fsp^.inxtype) then begin
+            getbounds(fsp^.inxtype, lmin, lmax2);
+            if (lmin = 1) and (lmax2 = lmax) then
+              begin ep := fsp^.aeltype; d := 2 end
+          end
         end
-      end else if fsp^.form = arrayc then ep := fsp^.abstype;
-      if ep <> nil then
-        f := intt(ep) or crdt(ep) or lngt(ep) or realt(ep)
+      end else if fsp^.form = arrayc then begin
+        cc := containers(fsp);
+        if cc = 1 then begin ep := fsp^.abstype; d := 1 end
+        else if cc = 2 then begin
+          ep := fsp^.abstype; if ep <> nil then ep := ep^.abstype; d := 2
+        end
+      end;
+      if ep = nil then d := 0
+      else if not (intt(ep) or crdt(ep) or lngt(ep) or realt(ep)) then d := 0
     end;
-    vecqual := f
+    vecdim := d
   end;
 
   { find base size of container or array series }
@@ -7895,63 +7914,89 @@ end;
   end;
 
   { call operator type with 2 parameters }
-  { In a vector assignment, turn the access of a whole vector in gattr to that
-    of its element at the index of the assignment. An operand (opr) is
-    checked to be of the length of the vector assigned, where that is not
-    known by its type. }
+  { In a vector or matrix assignment, turn the access of a whole vector or
+    matrix in gattr to that of its element at the indexes of the assignment.
+    An operand (opr) is checked to be of the lengths of that assigned, where
+    that is not known by its type. }
   procedure vecelem(opr: boolean);
-  var lattr, sattr: attr; lsize: addrrange; lmin, lmax: integer;
-      tmpoff: stkoff;
-  begin
-    if opr and debug and (vectyp <> nil) then begin
-      if gattr.typtr^.form = arrayc then begin
-        { Find the length of the container, and check it against that
-          assigned. The access is used twice, so an address that was found
-          is kept. }
-        sattr := gattr;
-        if gattr.access = indrct then begin
-          gettmp(tmpoff, ptrsize, true);
-          gen2t(56(*str*),level,tmpoff,nilptr);
-          gen2t(54(*lod*),level,tmpoff,nilptr)
-        end;
-        loadaddress; gen2(51(*ldc*),1,1); gen1(106(*max*),1);
-        if vecfix then gen2t(45(*chk*),veclen,veclen,intptr)
-        else begin
-          gen2t(54(*lod*),level,veclnt,intptr); gen0(21(*sbi*));
-          gen2t(45(*chk*),0,0,intptr)
-        end;
-        gen1(71(*dmp*),intsize);
-        gattr := sattr;
-        if gattr.access = indrct then gen2t(54(*lod*),level,tmpoff,nilptr)
-      end else if not vecfix then begin
+  var sattr: attr; d: integer; tmpoff: stkoff; sp: stp; chk: boolean;
+
+    { Find the length check of dimension d of the operand as a value that
+      is zero, and add it to the index. It is made a part of the index so
+      that it is carried out: a value that is found and then dumped is not. }
+    procedure lenchk(d: integer);
+    var tattr: attr; lmin, lmax: integer;
+    begin
+      if sattr.typtr^.form = arrayc then begin
+        { the length of the container, against that assigned }
+        tattr := gattr; gattr := sattr;
+        if gattr.access = indrct then gen2t(54(*lod*),level,tmpoff,nilptr);
+        loadaddress; gen2(51(*ldc*),1,d); gen1(106(*max*),vecdms);
+        gattr := tattr;
+        if vecfix then begin
+          gen2t(45(*chk*),veclen[d],veclen[d],intptr);
+          gen2(51(*ldc*),1,veclen[d])
+        end else gen2t(54(*lod*),level,veclnt[d],intptr);
+        gen0(21(*sbi*));
+        if not vecfix then gen2t(45(*chk*),0,0,intptr)
+      end else begin
         { fixed operand to a container }
-        getbounds(gattr.typtr^.inxtype, lmin, lmax);
-        gen2t(54(*lod*),level,veclnt,intptr);
+        getbounds(sp^.inxtype, lmin, lmax); sp := sp^.aeltype;
+        gen2t(54(*lod*),level,veclnt[d],intptr);
         gen2t(45(*chk*),lmax,lmax,intptr);
-        gen1(71(*dmp*),intsize)
-      end
-    end;
-    lattr := gattr; loadaddress;
-    gen2t(54(*lod*),level,vecidx,intptr);
-    with lattr.typtr^ do begin
-      { the index is in the bounds by the type, containers check it }
-      if form = arrays then gen1t(31(*dec*),1,intptr);
-      with gattr do begin
-        if lattr.typtr^.form = arrays then typtr := aeltype
-        else typtr := abstype;
-        kind := varbl;
-        access := indrct; idplmt := 0; packing := false;
-        packcom := false; tagfield := false; ptrref := false;
-        vartl := -1; pickup := false; dblptr := false
+        gen2(51(*ldc*),1,lmax); gen0(21(*sbi*))
       end;
-      if gattr.typtr <> nil then begin
-        gattr.packcom := lattr.packing;
-        gattr.packing := lattr.packing or gattr.typtr^.packing;
-        lsize := gattr.typtr^.size;
-        if form = arrays then gen1(36(*ixa*),lsize)
-        else gen1(103(*cxs*),lsize)
+      gen0(2(*adi*))
+    end;
+
+    { Index the array accessed in gattr by the index of dimension d, as the
+      selector does for [i]. The index is in the bounds by the type, and
+      containers check it. }
+    procedure vecindex(d: integer);
+    var lattr: attr; lsize: addrrange; cc: integer;
+    begin
+      lattr := gattr; loadaddress;
+      gen2t(54(*lod*),level,vecidx[d],intptr);
+      if chk then lenchk(d);
+      with lattr.typtr^ do begin
+        if form = arrays then gen1t(31(*dec*),1,intptr);
+        with gattr do begin
+          if lattr.typtr^.form = arrays then typtr := aeltype
+          else typtr := abstype;
+          kind := varbl;
+          access := indrct; idplmt := 0; packing := false;
+          packcom := false; tagfield := false; ptrref := false;
+          vartl := -1; pickup := false; dblptr := false
+        end;
+        if gattr.typtr <> nil then begin
+          gattr.packcom := lattr.packing;
+          gattr.packing := lattr.packing or gattr.typtr^.packing;
+          lsize := gattr.typtr^.size;
+          cc := containers(lattr.typtr);
+          if form = arrays then gen1(36(*ixa*),lsize)
+          else if cc = 1 then gen1(103(*cxs*),lsize)
+          else begin
+            gen2(104(*cxc*),cc,containerbase(gattr.typtr));
+            if cc = 2 then gen0(108(*spc*))
+          end
+        end
       end
     end;
+
+  begin
+    sattr := gattr; sp := gattr.typtr; tmpoff := 0;
+    chk := false;
+    if opr and debug and (vectyp <> nil) then
+      chk := (gattr.typtr^.form = arrayc) or not vecfix;
+    if chk and (gattr.typtr^.form = arrayc) and (gattr.access = indrct) then
+      begin
+      { the access is used more than once, so an address that was found is
+        kept }
+      gettmp(tmpoff, ptrsize, true);
+      gen2t(56(*str*),level,tmpoff,nilptr);
+      gen2t(54(*lod*),level,tmpoff,nilptr)
+    end;
+    for d := 1 to vecdms do vecindex(d);
     veccnt := veccnt+1
   end;
 
@@ -10905,8 +10950,8 @@ end;
         var lattr, lattr2: attr; tagasc, schrcst: boolean; fcp2: ctp; 
             len: addrrange;
             vec, adv, spl, vfix, mm: boolean; fcp3: ctp;
-            idxtmp, adrtmp, lentmp: stkoff; ltop, lend: integer;
-            lmin, lmax: integer;
+            adrtmp: stkoff; ltop, lend: array [1..2] of integer;
+            lmin, lmax, vd, d: integer; sp: stp;
       begin 
         tagasc := false; selector(fsys + [becomes],fcp,skp);
         if (sy = becomes) or skp then
@@ -10923,17 +10968,18 @@ end;
             if gattr.kind = varbl then 
               tagasc := gattr.tagfield and (debug or chkvbk);
             lattr2 := gattr; { save access before load }
-            { Find if this is an assignment to a vector as a whole, Pascaline
-              6.35. That is done as the equivalent loop: each element is
-              assigned the expression, in which each whole vector is its
-              element of the same index. A plain copy of a vector, and the
-              result of a function, are left to the assignment of arrays. }
+            { Find if this is an assignment to a vector or matrix as a whole,
+              Pascaline 6.35. That is done as the equivalent loop, or pair
+              of loops: each element is assigned the expression, in which
+              each whole vector or matrix is its element of the same index.
+              A plain copy, and the result of a function, are left to the
+              assignment of arrays. }
             vec := false; adv := false; spl := false; vfix := false;
-            idxtmp := 0; adrtmp := 0; lentmp := 0; lmax := 0;
+            adrtmp := 0; vd := 0;
             if not iso7185 and not skp and (sy = becomes) and
                (gattr.typtr <> nil) and not tagasc then
               if (gattr.kind = varbl) and (gattr.access <> inxd) and
-                 vecqual(gattr.typtr) then
+                 (vecdim(gattr.typtr) > 0) then
                 if not isasgnopr(gattr.typtr) then begin
               insymbol; adv := true; vec := true;
               if sy = ident then begin
@@ -10944,7 +10990,7 @@ end;
               end
             end;
             if vec then begin
-              vectyp := gattr.typtr;
+              vectyp := gattr.typtr; vd := vecdim(vectyp); vecdms := vd;
               { an address that was found is kept, and not found again for
                 each element }
               spl := gattr.access = indrct;
@@ -10952,34 +10998,52 @@ end;
                 gettmp(adrtmp, ptrsize, true);
                 gen2t(56(*str*),level,adrtmp,nilptr)
               end;
-              gettmp(idxtmp, intsize, true);
-              vfix := vectyp^.form = arrays;
-              if vfix then getbounds(vectyp^.inxtype, lmin, lmax)
-              else begin { container, find the length }
-                gettmp(lentmp, intsize, true);
-                if spl then gen2t(54(*lod*),level,adrtmp,nilptr);
-                loadaddress; gen2(51(*ldc*),1,1);
-                gen1(106(*max*),1);
-                gen2t(56(*str*),level,lentmp,intptr);
-                gattr := lattr2
+              vfix := vectyp^.form = arrays; vecfix := vfix;
+              { find the lengths }
+              sp := vectyp;
+              for d := 1 to vd do begin
+                gettmp(vecidx[d], intsize, true);
+                if vfix then begin
+                  getbounds(sp^.inxtype, lmin, lmax); veclen[d] := lmax;
+                  sp := sp^.aeltype
+                end else begin { container }
+                  gettmp(veclnt[d], intsize, true);
+                  gattr := lattr2;
+                  if spl then gen2t(54(*lod*),level,adrtmp,nilptr);
+                  loadaddress; gen2(51(*ldc*),1,d);
+                  gen1(106(*max*),vd);
+                  if (d = 2) and debug then begin
+                    { a matrix is square. The check is made a part of the
+                      length so that it is carried out. }
+                    gen2t(54(*lod*),level,veclnt[1],intptr);
+                    gen0(21(*sbi*)); gen2t(45(*chk*),0,0,intptr);
+                    gen2t(54(*lod*),level,veclnt[1],intptr);
+                    gen0(2(*adi*))
+                  end;
+                  gen2t(56(*str*),level,veclnt[d],intptr)
+                end
               end;
-              gen2(51(*ldc*),1,1); gen2t(56(*str*),level,idxtmp,intptr);
-              genlabel(ltop); prtlabel(ltop);
-              if prcode then writeln(prr);
-              gen2t(54(*lod*),level,idxtmp,intptr);
-              if vfix then gen2(51(*ldc*),1,lmax)
-              else gen2t(54(*lod*),level,lentmp,intptr);
-              gen2(52(*leq*),ord('i'),1);
-              genlabel(lend);
-              if prcode then begin
-                write(prr,' ':8,mn[33(*fjp*)]:4,' '); prtlabel(lend);
-                writeln(prr)
+              gattr := lattr2;
+              { start the loops }
+              for d := 1 to vd do begin
+                gen2(51(*ldc*),1,1);
+                gen2t(56(*str*),level,vecidx[d],intptr);
+                genlabel(ltop[d]); prtlabel(ltop[d]);
+                if prcode then writeln(prr);
+                gen2t(54(*lod*),level,vecidx[d],intptr);
+                if vfix then gen2(51(*ldc*),1,veclen[d])
+                else gen2t(54(*lod*),level,veclnt[d],intptr);
+                gen2(52(*leq*),ord('i'),1);
+                genlabel(lend[d]);
+                if prcode then begin
+                  write(prr,' ':8,mn[33(*fjp*)]:4,' '); prtlabel(lend[d]);
+                  writeln(prr)
+                end;
+                ic := ic + 1; mes(33(*fjp*))
               end;
-              ic := ic + 1; mes(33(*fjp*));
               { the element assigned }
               if spl then gen2t(54(*lod*),level,adrtmp,nilptr);
-              vecidx := idxtmp; vecfix := vfix; veclen := lmax;
-              veclnt := lentmp; vecelem(false); veccnt := 0;
+              vecelem(false); veccnt := 0;
               lattr2 := gattr
             end;
             if gattr.typtr <> nil then
@@ -11093,13 +11157,14 @@ end;
                 end else error(129)
               end
             end;
-            if vec then begin { next element }
-              gen2t(54(*lod*),level,idxtmp,intptr);
-              gen1t(34(*inc*),1,intptr);
-              gen2t(56(*str*),level,idxtmp,intptr);
-              genujpxjpcal(57(*ujp*),ltop); prtlabel(lend);
-              if prcode then writeln(prr)
-            end
+            if vec then { next element }
+              for d := vd downto 1 do begin
+                gen2t(54(*lod*),level,vecidx[d],intptr);
+                gen1t(34(*inc*),1,intptr);
+                gen2t(56(*str*),level,vecidx[d],intptr);
+                genujpxjpcal(57(*ujp*),ltop[d]); prtlabel(lend[d]);
+                if prcode then writeln(prr)
+              end
           end (*sy = becomes*)
         else error(51)
       end (*assignment*) ;
@@ -13230,8 +13295,10 @@ end;
     for i := 1 to maxftl do errtbl[i] := 0; { initialize error tracking }
     for i := 1 to maxftl do errltb[i] := nil;
     toterr := 0; { clear error count }
-    vecmode := false; vectyp := nil; vecidx := 0; veccnt := 0;
-    vecfix := true; veclen := 0; veclnt := 0;
+    vecmode := false; vectyp := nil; veccnt := 0; vecdms := 1;
+    vecfix := true;
+    vecidx[1] := 0; vecidx[2] := 0; veclen[1] := 0; veclen[2] := 0;
+    veclnt[1] := 0; veclnt[2] := 0;
     { clear the recycling tracking counters }
     strcnt := 0; { strings }
     cspcnt := 0; { constants }

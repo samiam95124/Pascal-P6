@@ -147,6 +147,10 @@ type enum_a   = (one, two, three);
      vec_b    = array 5 of byte;
      vec_r    = array [1..4] of real;
      vec_c    = array 3 of cardinal;
+     mat_i    = array 3, 3 of integer;
+     mat_b    = array [1..2, 1..2] of byte;
+     mat_r    = array [1..2, 1..2] of real;
+     mat_n    = array [1..2, 1..3] of integer;
      pinteger = ^integer;
      rec1     = record i: integer; c: char end;
 
@@ -199,6 +203,13 @@ var ps:         pstring;
     vmm:       array 2 of vec_i;
     vmn:       integer;
     vmx:       real;
+    mma, mmb, mmc: mat_i;
+    mba, mbb:  mat_b;
+    mra, mrb:  mat_r;
+    mna, mnb:  mat_n;
+    mmr:       record n: integer; m: mat_i end;
+    mmp:       ^mat_i;
+    mmi, mmj:  integer;
     stn:       -10..10;
 
 { allocate variable length string }
@@ -426,6 +437,93 @@ begin
    vecpar(v1, v2, 2);
    write('vector26: '); prtvc(v1); prtvc(v2);
    writeln('s/b 62 62 62 62 9 9 9 9')
+
+end;
+
+procedure prtmi(view m: mat_i);
+
+var i, j: integer;
+
+begin
+
+   for i := 1 to 3 do begin
+
+      for j := 1 to 3 do write(m[i, j]:1, ' ');
+      write('/ ')
+
+   end
+
+end;
+
+procedure prtmb(view m: mat_b);
+
+var i, j: integer;
+
+begin
+
+   for i := 1 to 2 do begin
+
+      for j := 1 to 2 do write(m[i, j]:1, ' ');
+      write('/ ')
+
+   end
+
+end;
+
+procedure prtmr(view m: mat_r);
+
+var i, j: integer;
+
+begin
+
+   for i := 1 to 2 do begin
+
+      for j := 1 to 2 do write(m[i, j]:1:2, ' ');
+      write('/ ')
+
+   end
+
+end;
+
+procedure prtmc(var m: matrix);
+
+var i, j: integer;
+
+begin
+
+   for i := 1 to max(m, 1) do begin
+
+      for j := 1 to max(m, 2) do write(m[i, j]:1, ' ');
+      write('/ ')
+
+   end
+
+end;
+
+procedure matpar(var m, w: matrix; k: integer);
+
+begin
+
+   m := 7;
+   w := m+k;
+   m := m*w-1
+
+end;
+
+procedure matloc(x, y: integer);
+
+var m1(x, y), m2(x, y): matrix;
+    i, j:               integer;
+
+begin
+
+   m1 := 3;
+   for i := 1 to x do for j := 1 to y do m2[i, j] := i*10+j;
+   m1 := m1+m2*2;
+   write('matrix19: '); prtmc(m1); writeln('s/b 25 27 29 / 45 47 49 / 65 67 69 /');
+   matpar(m1, m2, 2);
+   write('matrix20: '); prtmc(m1); prtmc(m2);
+   writeln('s/b 62 62 62 / 62 62 62 / 62 62 62 / 9 9 9 / 9 9 9 / 9 9 9 /')
 
 end;
 
@@ -2825,7 +2923,7 @@ begin
 
 *******************************************************************************}
 
-   { vectors. Matrixes are not implemented. }
+   { vectors }
    for vmn := 1 to 5 do begin vma[vmn] := vmn; vmb[vmn] := 10*vmn end;
    vmc := vma+vmb;
    write('vector1: '); prtvi(vmc); writeln('s/b 11 22 33 44 55');
@@ -2924,6 +3022,100 @@ begin
    vma := 3;
    vmc := vma /* vmb /+ 1;
    write('vector38: '); prtvi(vmc); writeln('s/b 31 61 91 121 151');
+
+   { matrixes }
+   for mmi := 1 to 3 do for mmj := 1 to 3 do
+      begin mma[mmi, mmj] := mmi*10+mmj; mmb[mmi, mmj] := mmj end;
+   mmc := mma+mmb;
+   write('matrix1: '); prtmi(mmc);
+   writeln('s/b 12 14 16 / 22 24 26 / 32 34 36 /');
+   mmc := mma-mmb;
+   write('matrix2: '); prtmi(mmc);
+   writeln('s/b 10 10 10 / 20 20 20 / 30 30 30 /');
+   mmc := mma*mmb;
+   write('matrix3: '); prtmi(mmc);
+   writeln('s/b 11 24 39 / 21 44 69 / 31 64 99 /');
+   mmc := mma+1;
+   write('matrix4: '); prtmi(mmc);
+   writeln('s/b 12 13 14 / 22 23 24 / 32 33 34 /');
+   mmc := 100-mma;
+   write('matrix5: '); prtmi(mmc);
+   writeln('s/b 89 88 87 / 79 78 77 / 69 68 67 /');
+   mmc := mma*2;
+   write('matrix6: '); prtmi(mmc);
+   writeln('s/b 22 24 26 / 42 44 46 / 62 64 66 /');
+   mmc := -mma;
+   write('matrix7: '); prtmi(mmc);
+   writeln('s/b -11 -12 -13 / -21 -22 -23 / -31 -32 -33 /');
+   mmc := 1;
+   write('matrix8: '); prtmi(mmc);
+   writeln('s/b 1 1 1 / 1 1 1 / 1 1 1 /');
+   mmc := mma+mmb*mma-3;
+   write('matrix9: '); prtmi(mmc);
+   writeln('s/b 19 33 49 / 39 63 89 / 59 93 129 /');
+   mmc := (mma+mmb)*(mmb-1);
+   write('matrix10: '); prtmi(mmc);
+   writeln('s/b 0 14 32 / 0 24 52 / 0 34 72 /');
+   { the matrix assigned is also an operand }
+   mmc := mma; mmc := mmc+mmc*mmc;
+   write('matrix11: '); prtmi(mmc);
+   writeln('s/b 132 156 182 / 462 506 552 / 992 1056 1122 /');
+   { single values that are expressions }
+   mmi := 4;
+   mmc := mmb+mmi*2;
+   write('matrix12: '); prtmi(mmc);
+   writeln('s/b 9 10 11 / 9 10 11 / 9 10 11 /');
+   mmc := mmb+mma[2, 3];
+   write('matrix13: '); prtmi(mmc);
+   writeln('s/b 24 25 26 / 24 25 26 / 24 25 26 /');
+   { plain copy is still a copy }
+   mmc := mma;
+   write('matrix14: '); prtmi(mmc);
+   writeln('s/b 11 12 13 / 21 22 23 / 31 32 33 /');
+   { matrixes by other accesses }
+   mmr.m := mma+1; mmr.n := 5;
+   mmc := mmr.m*2+mmr.n;
+   write('matrix15: '); prtmi(mmc);
+   writeln('s/b 29 31 33 / 49 51 53 / 69 71 73 /');
+   new(mmp); mmp^ := mma-5;
+   mmc := mmp^+mmp^;
+   write('matrix16: '); prtmi(mmc);
+   writeln('s/b 12 14 16 / 32 34 36 / 52 54 56 /');
+   dispose(mmp);
+   { a row of a matrix is a vector }
+   mmc := mmb; mmc[2] := mmc[1]+mmc[3]*2;
+   write('matrix17: '); prtmi(mmc);
+   writeln('s/b 1 2 3 / 3 6 9 / 1 2 3 /');
+   { two dimensions that are not equal are not a matrix, but copy }
+   mna[2, 3] := 5; mnb := mna;
+   writeln('matrix18: ', mnb[2, 3]:1, ' s/b 5');
+   { containers }
+   matloc(3, 3);
+   { byte }
+   for mmi := 1 to 2 do for mmj := 1 to 2 do
+      begin mba[mmi, mmj] := mmi+mmj; mbb[mmi, mmj] := 20*mmj end;
+   mba := mba+mbb;
+   write('matrix21: '); prtmb(mba); writeln('s/b 22 43 / 23 44 /');
+   mba := mba*2+1;
+   write('matrix22: '); prtmb(mba); writeln('s/b 45 87 / 47 89 /');
+   { real }
+   for mmi := 1 to 2 do for mmj := 1 to 2 do
+      begin mra[mmi, mmj] := mmi/2; mrb[mmi, mmj] := mmj end;
+   mra := mra+mrb;
+   write('matrix23: '); prtmr(mra); writeln('s/b 1.50 2.50 / 2.00 3.00 /');
+   mra := mra*2.5-mrb;
+   write('matrix24: '); prtmr(mra); writeln('s/b 2.75 4.25 / 4.00 5.50 /');
+   mra := 1;
+   write('matrix25: '); prtmr(mra); writeln('s/b 1.00 1.00 / 1.00 1.00 /');
+   { saturated }
+   mma := maxint;
+   mmc := mma /+ mmb;
+   writeln('matrix26: ', mmc[1, 1] >= maxint:5, ' ', mmc[3, 3] >= maxint:5,
+           ' s/b  true  true');
+   mma := 3;
+   mmc := mma /* mmb /+ 1;
+   write('matrix27: '); prtmi(mmc);
+   writeln('s/b 4 7 10 / 4 7 10 / 4 7 10 /');
 
 {*******************************************************************************
 
