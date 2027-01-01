@@ -93,10 +93,10 @@ To be corrected in the specification:
 - Two of the matrix examples declare a one dimensional "array of integer" with
   two dimensions.
 
-## Vectors as implemented
+## Vectors and matrices as implemented
 
-Parts 1, 3 and 5 of the list above are done: operations on vectors, a single
-value with a vector, and assignment to a vector. Matrices are not.
+All six parts of the list above are done: operations on vectors and matrices,
+a single value with a vector or matrix, and assignment to a vector or matrix.
 
 ### How it is done
 
@@ -113,6 +113,13 @@ with i a hidden temporary. In the expression, each whole vector of the type
 assigned is taken as its element at i. Everything else in the expression is as
 in any other expression, and is evaluated for each element.
 
+A matrix is the same with a pair of loops and two hidden indexes:
+
+    for i := 1 to n do for j := 1 to m do a[i, j] := b[i, j] + c[i, j]*2
+
+so matrix with matrix, as vector with vector, is element by element for all of
+the operators, * included.
+
 There is one loop for the whole statement, and not one for each operator, and
 so no temporary vectors. Since each element is found only from elements of the
 same index, the vector assigned can also be an operand:
@@ -127,16 +134,24 @@ With LLVM the loop is open to its vectorizer.
 
 ### What qualifies
 
-- A fixed array with an integer index that starts at 1 (array [1..n] or
-  array n), or a container (array of) of one dimension.
+- A vector is a fixed array with an integer index that starts at 1
+  (array [1..n] or array n), or a container (array of) of one dimension.
+- A matrix is a fixed array of two dimensions, both with an integer index that
+  starts at 1 and of equal length, or a container of two dimensions. The two
+  lengths of a container are not known until run time, so with checks on a
+  container assigned as a matrix that is not square is a runtime error.
+- A fixed array of two dimensions of unequal length is not a matrix. It is
+  still copied whole, and each of its rows is a vector.
 - Elements of integer, cardinal, linteger, lcardinal, a subrange of those, or
   real, sreal, lreal.
 
 ### Rules
 
-- A vector operand is of the type of the vector assigned, as 6.35 says. Two
-  fixed vectors are the same type. A container is compatible with a fixed
-  vector, or another container, of the same element.
+- A vector or matrix operand is of the type of that assigned, as 6.35 says.
+  Two fixed vectors, or matrices, are the same type. A container is compatible
+  with a fixed one, or another container, of the same dimensions and element.
+  A vector is not an operand to a matrix, nor a matrix to a vector.
+- A row of a matrix is a vector, of the type of the row.
 - Only +, -, *, /+, /- and /*, and unary + and -, take a vector. A vector under
   any other operator is error 134.
 - A single value operand follows the rules of the element. A real with an
@@ -144,8 +159,8 @@ With LLVM the loop is open to its vectorizer.
 - An index expression, and the parameters of a function, are not part of the
   vector expression. A whole vector there is just that: a[b[1]] is an
   element, and f(b) passes b.
-- With checks on, a container operand of a length other than that of the
-  vector assigned is a runtime error, as for the assignment of containers.
+- With checks on, a container operand of a length, in either dimension, other
+  than that assigned is a runtime error, as for the assignment of containers.
 
 ### What is left as it was
 
@@ -155,8 +170,7 @@ With LLVM the loop is open to its vectorizer.
 
 ### Not done
 
-- Matrices (parts 2, 4 and 6).
-- A vector expression anywhere but the right side of an assignment: as a
+- A vector or matrix expression anywhere but the right side of an assignment: as a
   parameter, in a function result, or in a comparison.
 - The result of a function as an operand with others: "a := f(x) + b".
 - A vector named with a module qualifier as the first operand.
