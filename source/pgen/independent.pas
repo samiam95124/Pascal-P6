@@ -253,8 +253,8 @@ ExternalsNotEnabled                = 121;
 privexceptiontop                   = 121;
 
 strlen      = 1000;    { longest string length we can buffer }
-maxsp       = 151;     { number of predefined procedures/functions }
-maxins      = 299;     { maximum instruction code. Note that there is no
+maxsp       = 153;     { number of predefined procedures/functions }
+maxins      = 309;     { maximum instruction code. Note that there is no
                          limit of a byte here as there is in the
                          interpreters, and the cardinal and long
                          instructions are placed above that. The last
@@ -310,7 +310,8 @@ filnam      = packed array [1..fillen] of char; { filename strings }
 labbuf      = packed array [1..lablen] of char; { label buffer }
 strbuf      = packed array [1..strlen] of char;
 filext      = packed array [1..4] of char; { filename extension }
-ctype = (cstr, creal, cset, ctmp, ctab, cint, cchr, cbol, cvalx, crst);
+ctype = (cstr, creal, cset, ctmp, ctab, cint, cchr, cbol, cvalx, crst,
+         csrl);
 cstptr = ^cstrec; { pointer to string constant entry table }
 cstrec = record 
   next: cstptr; 
@@ -325,6 +326,7 @@ cstrec = record
       cbol:  (b:   integer; boln: integer);
       cvalx: (x:   integer; valxn: integer);
       crst:  ();
+      csrl:  (sr:  real; srn: integer); { sreal }
 end;
 psymbol     = ^symbol;
 symbol      = record
@@ -774,7 +776,20 @@ instab: inspar = array
   record 'fll       ', 1, true  end, { 296 }
   record 'flk       ', 1, true  end, { 297 }
   record 'mkl       ', 1, false end, { 298 }
-  record '---       ', 0, false end { 299 }
+  { The sreal instructions. An sreal is four bytes in store, and is a real
+    when loaded. The other sreal and lreal instructions are done as the real
+    instruction, see rlname. }
+  record 'lodrs     ', 1, true  end, { 299 }
+  record 'ldors     ', 1, true  end, { 300 }
+  record 'ltcrs     ', 1, true  end, { 301 }
+  record 'indrs     ', 1, true  end, { 302 }
+  record 'strrs     ', 0, false end, { 303 }
+  record 'srors     ', 0, true  end, { 304 }
+  record 'stors     ', 0, false end, { 305 }
+  record 'nrrs      ', 1, true  end, { 306 }
+  record 'flts      ', 1, true  end, { 307 }
+  record 'flos      ', 2, true  end, { 308 }
+  record '---       ', 0, false end { 309 }
 end;
 
 { 
@@ -938,7 +953,9 @@ sfptab: spfpar = array
    record 'ltk       ', true,  1  end, { 148 }
    record 'fll       ', true,  1  end, { 149 }
    record 'flk       ', true,  1  end, { 150 }
-   record 'mkl       ', true,  3  end { 151 }
+   record 'mkl       ', true,  3  end, { 151 }
+   record 'rsr       ', false, 2  end, { 152 }
+   record 'rsrf      ', false, 3  end { 153 }
 end;
 
 var   
@@ -1027,6 +1044,7 @@ dwllcd      : integer; { long cardinal type label }
 dwlbool     : integer; { boolean type label }
 dwlchar     : integer; { char type label }
 dwlreal     : integer; { real type label }
+dwlsreal    : integer; { sreal type label }
 
 word:           array[alfainx] of char;
 labeltab:       array[labelrg] of labelrec;
@@ -2367,7 +2385,7 @@ begin
       'c': begin
              if not csttab then error('No constant table active');
              skpspc;
-             if not (ch in ['i','r','p','s','c','b','x'])
+             if not (ch in ['i','r','h','p','s','c','b','x'])
                then error('Invalid const table type');
              ch1 := ch; getnxt;
              case ch1 of { constant type }
@@ -2380,6 +2398,11 @@ begin
                       getreal(r); new(cstp2); 
                       cstp2^.ct := creal; cstp2^.next := cstp^.tb; 
                       cstp^.tb := cstp2; cstp2^.r := r; cstp2^.realn := 0
+                    end;
+               'h': begin { sreal }
+                      getreal(r); new(cstp2); 
+                      cstp2^.ct := csrl; cstp2^.next := cstp^.tb; 
+                      cstp^.tb := cstp2; cstp2^.sr := r; cstp2^.srn := 0
                     end;
                'p': begin
                       skpspc;
@@ -2562,6 +2585,55 @@ begin
  end;
  pack(word,1,name)
 end; (*getname*)
+
+{ The real instructions have a form for sreal, with s after the name, and a
+  form for lreal, with l after the name. Here the lreal is a real, so its
+  instructions are the real ones. The sreal is a real when loaded, so only
+  its instructions that load and store it, that convert to it and that give
+  a result of it are different, and the others are the real ones. This finds
+  the name to generate for. An instruction of sreal whose result is to be
+  rounded to what an sreal holds returns as the real instruction with nrw
+  set, and nrrs is generated after it. An instruction that does nothing
+  returns as lsp, which generates nothing. }
+procedure rlname(var name: alfa; var nrw: boolean);
+var n: integer; c: char; b: alfa; i: alfainx;
+function isb(view s: string): boolean;
+var i: integer; m: boolean;
+begin
+  m := true;
+  for i := 1 to maxalfa do
+    if i <= max(s) then begin if b[i] <> s[i] then m := false end
+    else if b[i] <> ' ' then m := false;
+  isb := m
+end;
+procedure setn(view s: string);
+var i: integer;
+begin
+  for i := 1 to maxalfa do if i <= max(s) then name[i] := s[i]
+                           else name[i] := ' '
+end;
+begin
+  nrw := false;
+  n := 0; for i := 1 to maxalfa do if name[i] <> ' ' then n := i;
+  if n >= 4 then begin
+    c := name[n];
+    if (c = 's') or (c = 'l') then begin
+      b := name; b[n] := ' '; { base name }
+      if isb('wdr') or isb('wdo') or (isb('nrr') and (c = 'l')) then
+        setn('lsp')
+      else if isb('equr') or isb('neqr') or isb('geqr') or isb('grtr') or
+              isb('leqr') or isb('lesr') or isb('ngr') or isb('abr') or
+              isb('retr') or isb('trc') or isb('rnd') then name := b
+      else if isb('adr') or isb('sbr') or isb('mpr') or isb('dvr') or
+              isb('sqr') or isb('ldcr') then begin
+        name := b; nrw := c = 's'
+      end else if (c = 'l') and 
+                  (isb('lodr') or isb('ldor') or isb('ltcr') or isb('indr') or
+                   isb('strr') or isb('sror') or isb('stor') or isb('flt') or
+                   isb('flo')) then name := b
+    end
+  end
+end;
 
 procedure deltre(ep: expptr);
 begin
@@ -2848,6 +2920,7 @@ begin
       ro.rv := cp^.r;
       writeln(prr, '        .quad   ', ro.iv:1, ' /* double ', cp^.r, ' */')
     end;
+    csrl: writeln(prr, '        .float  ', cp^.sr);
     cset: begin
       write(prr, '        .byte   ');
       r.s := cp^.s;
@@ -2883,6 +2956,7 @@ begin { gencstlst }
     case cp^.ct of
       cstr: ad := ad+cp^.strl;
       creal: begin align(realal); ad := ad+realsize end;
+      csrl: begin align(srealal); ad := ad+srealsize end;
       cset: begin align(setal); ad := ad+setsize end;
       ctmp: ad := ad+(cp^.tsize+1)*intsize;
       ctab: ad := ad+cp^.csize;
@@ -2907,11 +2981,12 @@ begin
         write(prr, modnam^); writeln(prr, '.', csttbl^.tn:1, ':')
       end;
       ctab: begin
-        writeln(prr, 'constant_table', csttbl^.cn:1, ':');
+        { a table with a name has no number of its own }
         if csttbl^.cs <> nil then begin
           writeln(prr, '        .globl  ', csttbl^.cs^);
           writeln(prr, csttbl^.cs^, ':')
         end else begin 
+          writeln(prr, 'constant_table', csttbl^.cn:1, ':');
           write(prr, modnam^); write(prr, '.'); write(prr, csttbl^.cn:1, ':')
         end
       end;
@@ -3437,7 +3512,8 @@ begin
   else if dwchk(pc) in ['l', 'k'] then begin dwnxt(pc); sz := intsize*2 end
   else if dwchk(pc) = 'b' then begin dwnxt(pc); sz := boolsize end
   else if dwchk(pc) = 'c' then begin dwnxt(pc); sz := charsize end
-  else if dwchk(pc) = 'n' then begin dwnxt(pc); sz := realsize end
+  else if dwchk(pc) in ['n', 'g'] then begin dwnxt(pc); sz := realsize end
+  else if dwchk(pc) = 'h' then begin dwnxt(pc); sz := srealsize end
   else if dwchk(pc) = 'e' then begin dwnxt(pc); sz := exceptsize end
   else if dwchk(pc) = 'x' then begin
     savepc := pc;
@@ -3505,7 +3581,8 @@ begin
   else if c = 'k' then begin dwnxt(pc); labnum := dwllcd end
   else if c = 'b' then begin dwnxt(pc); labnum := dwlbool end
   else if c = 'c' then begin dwnxt(pc); labnum := dwlchar end
-  else if c = 'n' then begin dwnxt(pc); labnum := dwlreal end
+  else if (c = 'n') or (c = 'g') then begin dwnxt(pc); labnum := dwlreal end
+  else if c = 'h' then begin dwnxt(pc); labnum := dwlsreal end
   else if c = 'e' then begin { exception }
     dwnxt(pc);
     tl := dwlnxt; labnum := tl;
@@ -3812,6 +3889,7 @@ begin
   dwlbool := dwlnxt;
   dwlchar := dwlnxt;
   dwlreal := dwlnxt;
+  dwlsreal := dwlnxt;
 
   { emit .debug_info section }
   writeln(prr);
@@ -3910,6 +3988,13 @@ begin
   dwstrref(ns);
   writeln(prr, '        .byte   ', dwate_float:1, ' /* DW_ATE_float */');
   writeln(prr, '        .byte   ', realsize:1, ' /* byte_size */');
+
+  dwldef(dwlsreal); writeln(prr);
+  writeln(prr, '        .uleb128 ', dwab_bastyp:1, ' /* DW_TAG_base_type */');
+  ns := copy('sreal');
+  dwstrref(ns);
+  writeln(prr, '        .byte   ', dwate_float:1, ' /* DW_ATE_float */');
+  writeln(prr, '        .byte   ', srealsize:1, ' /* byte_size */');
 
   { emit global variables as direct children of the compile unit so they
     resolve from any scope. If emitted as children of the program/module

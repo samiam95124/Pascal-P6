@@ -642,7 +642,7 @@ begin
 
    c := ' ';
    if sp^.digest <> nil then if max(sp^.digest^) > 0 then c := sp^.digest^[1];
-   if c = 'n' then parclassof := pcreal
+   if (c = 'n') or (c = 'h') or (c = 'g') then parclassof := pcreal
    else if (c = 'q') or (c = 'v') then parclassof := pcpair
    else parclassof := pcint
 
@@ -859,6 +859,8 @@ begin
       'i': sp^.di := true;
       'r': sp^.dr := true;
       'b': sp^.db := true;
+      { an sreal is accessed in the frame bytes, as a slot of mixed use is }
+      'f': begin sp^.di := true; sp^.dr := true end;
       'a': sp^.adr := true;
       's': if sp^.opq < setsize then sp^.opq := setsize;
       'p': if sp^.opq < 2*ptrsize then sp^.opq := 2*ptrsize
@@ -1123,6 +1125,12 @@ begin
    case k of
       'i': begin oins; ov(v); os(' = load i64, ptr '); ov(a); ol end;
       'r': begin oins; ov(v); os(' = load double, ptr '); ov(a); ol end;
+      { an sreal is a real when loaded }
+      'f': begin
+         t := newv;
+         oins; ov(t); os(' = load float, ptr '); ov(a); os(', align 4'); ol;
+         oins; ov(v); os(' = fpext float '); ov(t); os(' to double'); ol
+      end;
       'b': begin
          t := newv;
          oins; ov(t); os(' = load i8, ptr '); ov(a); ol;
@@ -1142,6 +1150,12 @@ begin
    case k of
       'i': begin oins; os('store i64 '); ov(x); os(', ptr '); ov(a); ol end;
       'r': begin oins; os('store double '); ov(x); os(', ptr '); ov(a); ol end;
+      { a real is rounded to the sreal stored }
+      'f': begin
+         t := newv;
+         oins; ov(t); os(' = fptrunc double '); ov(x); os(' to float'); ol;
+         oins; os('store float '); ov(t); os(', ptr '); ov(a); os(', align 4'); ol
+      end;
       'b': begin
          t := newv;
          oins; ov(t); os(' = trunc i64 '); ov(x); os(' to i8'); ol;
@@ -1985,11 +1999,12 @@ begin
       f := false; cp := gbyttab[sp^.off mod maxgbh];
       while (cp <> nil) and not f do begin f := cp^.k = sp^.off; cp := cp^.next end;
       os('@'); oq(tmps^);
-      if (c in ['i', 'u', 'n', 'b', 'c', 'p', 'x']) and not f then begin
+      if (c in ['i', 'u', 'n', 'h', 'g', 'b', 'c', 'p', 'x']) and not f then begin
 
          { a subrange or enumeration gets a word, whatever pcom gave it:
            the accesses fix the width used }
-         if c = 'n' then os(' = global double 0.0, align 8')
+         if (c = 'n') or (c = 'g') then os(' = global double 0.0, align 8')
+         else if c = 'h' then os(' = global float 0.0, align 4')
          else if c in ['b', 'c'] then os(' = global i8 0, align 1')
          else os(' = global i64 0, align 8');
          new(gp); gp^.off := sp^.off; gp^.name := tmps;
@@ -2018,7 +2033,8 @@ begin
             if parclassof(sp) = pcpair then fp^.cls := scpair
             else fp^.cls := scscalar
          end
-      end else if c in ['i', 'u', 'n', 'b', 'c', 'p', 'x'] then fp^.cls := scscalar;
+      end else if c in ['i', 'u', 'n', 'h', 'g', 'b', 'c', 'p', 'x'] then
+         fp^.cls := scscalar;
       bi := binfof(bp); fp^.next := bi^.syms; bi^.syms := fp
 
    end
@@ -2091,6 +2107,7 @@ begin
       case cp^.ct of
          cstr: count(cp^.strl);
          creal: begin align(realal); count(realsize) end;
+         csrl: begin align(srealal); count(srealsize) end;
          cset: begin align(setal); count(setsize) end;
          ctmp: count((cp^.tsize+1)*intsize);
          ctab: begin count(tabsize(cp^.tb)); end;
@@ -2110,6 +2127,11 @@ end;
 procedure wrttab(cp: cstptr);
 
 var ad, i, k: integer;
+    { overlay an sreal onto its bytes }
+    so: record case boolean of
+          true:  (sv: sreal);
+          false: (b: packed array [1..srealsize] of byte)
+        end;
 
 procedure align(a: integer);
 begin
@@ -2138,6 +2160,11 @@ begin
             ad := ad+cp^.strl
          end;
          creal: begin align(realal); ro.rv := cp^.r; quad(ro.iv); ad := ad+realsize end;
+         csrl: begin
+            align(srealal); so.sv := cp^.sr;
+            for i := 1 to srealsize do obyte(so.b[i]);
+            ad := ad+srealsize
+         end;
          cset: begin
             align(setal); r.s := cp^.s;
             for i := 1 to setsize do obyte(r.b[i]);
@@ -2192,6 +2219,7 @@ begin
          end;
 
          creal: ; { reals are inline constants }
+         csrl: ;
 
          cset: begin
             write(prr, '@"set', cp^.setn:1, '" = private constant [ ', setsize:1, ' x i8 ] c"');
@@ -2364,6 +2392,7 @@ expression stack; statement instructions pop them and generate.
 override procedure assemble;
 
    var name :alfa; r :real; s :settype;
+       nrw: boolean; { round the result to sreal }
        i,s1,lb,ub,l,v:integer; c,dc: char;
        str: strbuf; { buffer for string constants }
        cstp: cstptr;
@@ -3003,6 +3032,11 @@ override procedure assemble;
                a := slotadr(ep^.p, ep^.q, 'r'); udchk(a, realsize);
                ep^.r1a := ld('r', a)
             end;
+            {lodrs}
+            299: begin
+               a := slotadr(ep^.p, ep^.q, 'f'); udchk(a, srealsize);
+               ep^.r1a := ld('f', a)
+            end;
             {lods}
             107: begin
                a := slotadr(ep^.p, ep^.q, 's'); udchk(a, setsize);
@@ -3129,6 +3163,12 @@ override procedure assemble;
                if ep^.op = 66{ldor} then udchk(a, realsize);
                ep^.r1a := ld('r', a)
             end;
+            {ldors,ltcrs}
+            300,301: begin
+               if ep^.fl <> nil then a := symadr(ep^.fl^) else a := gbladr(ep^.q);
+               if ep^.op = 300{ldors} then udchk(a, srealsize);
+               ep^.r1a := ld('f', a)
+            end;
             {ldos,ltcs}
             67,230: begin
                if ep^.fl <> nil then a := symadr(ep^.fl^) else a := gbladr(ep^.q);
@@ -3145,6 +3185,11 @@ override procedure assemble;
             86: begin
                a := gep(i2p(ep^.l^.r1a), ep^.q); udchk(a, realsize);
                ep^.r1a := ld('r', a)
+            end;
+            {indrs}
+            302: begin
+               a := gep(i2p(ep^.l^.r1a), ep^.q); udchk(a, srealsize);
+               ep^.r1a := ld('f', a)
             end;
             {indb,indc,indx}
             88,89,198: begin
@@ -3351,6 +3396,20 @@ override procedure assemble;
             33,34: begin
                ep^.r1a := newv;
                oins; ov(ep^.r1a); os(' = sitofp i64 '); ov(ep^.l^.r1a); os(' to double'); ol
+            end;
+            {flts,flos}
+            307,308: begin
+               t := newv;
+               oins; ov(t); os(' = sitofp i64 '); ov(ep^.l^.r1a); os(' to float'); ol;
+               ep^.r1a := newv;
+               oins; ov(ep^.r1a); os(' = fpext float '); ov(t); os(' to double'); ol
+            end;
+            {nrrs}
+            306: begin
+               t := newv;
+               oins; ov(t); os(' = fptrunc double '); ov(ep^.l^.r1a); os(' to float'); ol;
+               ep^.r1a := newv;
+               oins; ov(ep^.r1a); os(' = fpext float '); ov(t); os(' to double'); ol
             end;
 
             {trc}
@@ -3730,6 +3789,7 @@ begin { assemble }
 
    p := 0;  q := 0;  q1 := 0; q2 := 0; q3 := 0; q4 := 0; op := 0;
    getname(name);
+   rlname(name, nrw); { find the instruction of an sreal or lreal form }
    while (instab[op].instr<>name) and (op < maxins) do op := op+1;
    if op = maxins then error('illegal instruction');
    { a case table ends at the first instruction that is not one of its
@@ -3744,8 +3804,8 @@ begin { assemble }
 
       { *** non-terminals *** }
 
-      {lodi,lodx,loda,lodr,lods,lodb,lodc,lda}
-      0,193,105,106,107,108,109,4: begin parpq;
+      {lodi,lodx,loda,lodr,lods,lodb,lodc,lda,lodrs}
+      0,193,105,106,107,108,109,4,299: begin parpq;
          q1 := -p*ptrsize; getexp(ep); attach(ep); pshstk(ep)
       end;
 
@@ -3786,16 +3846,17 @@ begin { assemble }
          popstk(ep); popstk(ep2); pshstk(ep); pshstk(ep2)
       end;
 
-      {ldoi,ldoa,ldor,ldos,ldob,ldoc,ldox,ltci,ltcr,ltcs,ltcb,ltcc,ltcx}
-      1, 65, 66, 67, 68, 69, 194,228,229,230,231,232,233: begin
+      {ldoi,ldoa,ldor,ldos,ldob,ldoc,ldox,ltci,ltcr,ltcs,ltcb,ltcc,ltcx,
+       ldors,ltcrs}
+      1, 65, 66, 67, 68, 69, 194,228,229,230,231,232,233,300,301: begin
          skpspc;
          sp := nil;
          if ch = 'l' then labelsearch(def, val, sp, blk) else parq;
          getexp(ep); ep^.fl := sp; attach(ep); pshstk(ep)
       end;
 
-      {indi,inda,indr,inds,indb,indc,indx}
-      9, 85, 86, 87, 88, 89, 198: begin parq;
+      {indi,inda,indr,inds,indb,indc,indx,indrs}
+      9, 85, 86, 87, 88, 89, 198, 302: begin parq;
          getexp(ep); attach(ep); popstk(ep^.l); pshstk(ep)
       end;
 
@@ -3960,13 +4021,13 @@ begin { assemble }
          getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 
-      {flt,fltu}
-      33, 262: begin
+      {flt,fltu,flts}
+      33, 262, 307: begin
          getexp(ep); popstk(ep^.l); pshstk(ep)
       end;
 
-      {flo,flou}
-      34, 263: begin
+      {flo,flou,flos}
+      34, 263, 308: begin
          getexp(ep); popstk(ep2); popstk(ep^.l);
          pshstk(ep); pshstk(ep2)
       end;
@@ -3976,8 +4037,8 @@ begin { assemble }
          getexp(ep); popstk(ep^.l); pshstk(ep)
       end;
 
-      {ngi,ngr}
-      36,37: begin
+      {ngi,ngr,nrrs}
+      36,37,306: begin
          getexp(ep); popstk(ep^.l); pshstk(ep)
       end;
 
@@ -4213,6 +4274,13 @@ begin { assemble }
          deltre(ep)
       end;
 
+      {strrs}
+      303: begin parpq;
+         popstk(ep); attach(ep); genexp(ep);
+         v := slotadr(p, q, 'f'); st('f', ep^.r1a, v); udset(v, srealsize);
+         deltre(ep)
+      end;
+
       {strs}
       72: begin parpq;
          popstk(ep); attach(ep); genexp(ep);
@@ -4260,17 +4328,19 @@ begin { assemble }
          if estack <> nil then begin popstk(ep); deltre(ep) end
       end;
 
-      {sroi,sroa,sror,srob,sroc,srox}
-      3, 75, 76, 78, 79, 196: begin
+      {sroi,sroa,sror,srob,sroc,srox,srors}
+      3, 75, 76, 78, 79, 196, 304: begin
          skpspc;
          sp := nil;
          if ch = 'l' then labelsearch(def, val, sp, blk) else parq;
          popstk(ep); attach(ep); genexp(ep);
          if sp <> nil then v := symadr(sp^) else v := gbladr(q);
-         if op in [78, 79, 196] then st('b', ep^.r1a, v)
+         if op = 304 then st('f', ep^.r1a, v)
+         else if op in [78, 79, 196] then st('b', ep^.r1a, v)
          else if op = 76 then st('r', ep^.r1a, v)
          else st('i', ep^.r1a, v);
-         if op in [78, 79, 196] then udset(v, 1) else udset(v, intsize);
+         if op = 304 then udset(v, srealsize)
+         else if op in [78, 79, 196] then udset(v, 1) else udset(v, intsize);
          deltre(ep)
       end;
 
@@ -4439,17 +4509,19 @@ begin { assemble }
          botstk; deltmp
       end;
 
-      {stoi,stoa,stor,stob,stoc,stox}
-      6, 80, 81, 83, 84, 197: begin
+      {stoi,stoa,stor,stob,stoc,stox,stors}
+      6, 80, 81, 83, 84, 197, 305: begin
          popstk(ep2); popstk(ep); attach(ep);
          genexp(ep); genexp(ep2);
          v := gep(i2p(ep^.r1a), q);
          case op of
             6, 80: st('i', ep2^.r1a, v);
             81: st('r', ep2^.r1a, v);
+            305: st('f', ep2^.r1a, v);
             83, 84, 197: st('b', ep2^.r1a, v)
          end;
-         if op in [83, 84, 197] then udset(v, 1) else udset(v, intsize);
+         if op = 305 then udset(v, srealsize)
+         else if op in [83, 84, 197] then udset(v, 1) else udset(v, intsize);
          deltre(ep); deltre(ep2)
       end;
 
@@ -4692,6 +4764,10 @@ begin { assemble }
 
       else error('Unsupported instruction')
 
+   end;
+   { round the result of an instruction of sreal }
+   if nrw then begin
+      op := 306{nrrs}; getexp(ep); popstk(ep^.l); pshstk(ep)
    end
 
 end; (*assemble*)

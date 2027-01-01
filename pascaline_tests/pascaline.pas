@@ -167,8 +167,13 @@ var ps:         pstring;
     eb:        enum_b;
     las, lbs, lcs, lds, les, lgs, lhs: linteger;
     lvnum: -maxint..maxint;
-    sra, srb, src, srd, sre: real;
-    lra, lrb, lrc, lrd, lre: real;
+    sra, srb, src, srd, sre: sreal;
+    lra, lrb, lrc, lrd, lre: lreal;
+    srx:       array [1..3] of sreal;
+    srr:       record c: char; s: sreal; l: lreal end;
+    srp:       ^sreal;
+    srf:       file of sreal;
+    rla:       real;
 
 { allocate variable length string }
 function str(s: string): pstring;
@@ -2620,6 +2625,48 @@ begin
    writeln('lreal69: ', trunc(lra):15, ' s/b -734');
    writeln('lreal70: ', round(lrb):15, ' s/b -7635');
    writeln('lreal71: ', round(lra):15, ' s/b -734');
+
+   { sreal, real and lreal together }
+   sra := 1; sra := sra / 3; rla := 1; rla := rla / 3; lra := 1; lra := lra / 3;
+   writeln('xreal1:  ', sra, ' s/b  3.3333334e-01');
+   writeln('xreal2:  ', rla, ' s/b  3.333333333333333e-01');
+   writeln('xreal3:  ', lra, ' s/b  3.333333333333333e-01');
+   writeln('xreal4:  ', sra = rla:5, ' s/b false');
+   writeln('xreal5:  ', lra = rla:5, ' s/b  true');
+   rla := sra;
+   writeln('xreal6:  ', rla, ' s/b  3.333333432674408e-01');
+   rla := 0.1; sra := rla;
+   writeln('xreal7:  ', sra, ' s/b  1.0000000e-01');
+   writeln('xreal8:  ', sra = rla:5, ' s/b false');
+   sra := 16777216; sra := sra + 1;
+   writeln('xreal9:  ', sra:1:1, ' s/b 16777216.0');
+   sra := 0.1; srb := 0.2; rla := 0.1; lra := 0.1;
+   writeln('xreal10: ', sra + srb, ' s/b  3.0000001e-01');
+   writeln('xreal11: ', sra * sra, ' s/b  1.0000001e-02');
+   writeln('xreal12: ', sra * rla, ' s/b  1.000000014901161e-02');
+   writeln('xreal13: ', rla * sra, ' s/b  1.000000014901161e-02');
+   writeln('xreal14: ', sra * lra, ' s/b  1.000000014901161e-02');
+   writeln('xreal15: ', rla * lra, ' s/b  1.000000000000000e-02');
+   x := 7;
+   writeln('xreal16: ', sra * x, ' s/b  6.9999999e-01');
+   writeln('xreal17: ', x / sra, ' s/b  7.0000000e+01');
+   writeln('xreal18: ', sreal(rla) = sra:5, ' s/b  true');
+   writeln('xreal19: ', real(sra), ' s/b  1.000000014901161e-01');
+   writeln('xreal20: ', sreal(x):1:1, ' s/b 7.0');
+   srx[1] := 0.1; srx[2] := 0.2; srx[3] := srx[1] + srx[2];
+   writeln('xreal21: ', srx[3], ' s/b  3.0000001e-01');
+   srr.c := 'a'; srr.s := srx[3]; srr.l := srr.s;
+   writeln('xreal22: ', srr.s, ' ', srr.l, ' s/b  3.0000001e-01  3.000000119209290e-01');
+   new(srp); srp^ := 1; srp^ := srp^ / 7;
+   writeln('xreal23: ', srp^, ' s/b  1.4285715e-01');
+   dispose(srp);
+   rewrite(srf); write(srf, srx[1], srx[2], 0.7); reset(srf);
+   read(srf, sra, srb, src);
+   writeln('xreal24: ', sra + srb + src, ' s/b  1.0000000e+00');
+   sra := maxsreal;
+   writeln('xreal25: ', sra = maxsreal:5, ' s/b  true');
+   sra := 0; for x := 1 to 10 do sra := sra + 0.1;
+   writeln('xreal26: ', sra, ' s/b  1.0000001e+00');
 
 {*******************************************************************************
 

@@ -4939,6 +4939,63 @@ void psystem_rdrf(
 
 /** ****************************************************************************
 
+Read sreal from text file
+
+Reads a real in floating format from the given text file, and returns it rounded
+to an sreal, which is the single precision real.
+
+*******************************************************************************/
+
+void psystem_rsr(
+    /* Pascal file to read from */ pasfil* f,
+    /* sreal to read */            float*  r
+)
+
+{
+
+    int    fn;
+    double d;
+
+    valfilrm(f); /* validate file for reading */
+    fn = *f; /* get logical file no. */
+
+    readr(fn, &d, LONG_MAX, FALSE); /* read real */
+    *r = (float)d; /* place rounded */
+    DEFSET(r, sizeof(float)); /* what was read is defined */
+
+}
+
+/** ****************************************************************************
+
+Read sreal from text file with field
+
+Reads a real in floating format from the given text file from the given field,
+and returns it rounded to an sreal.
+
+*******************************************************************************/
+
+void psystem_rsrf(
+    /* Pascal file to read from */ pasfil* f,
+    /* sreal to read */            float*  r,
+    /* Field */                    long    w
+)
+
+{
+
+    int    fn;
+    double d;
+
+    valfilrm(f); /* validate file for reading */
+    fn = *f; /* get logical file no. */
+
+    readr(fn, &d, w, TRUE); /* read real */
+    *r = (float)d; /* place rounded */
+    DEFSET(r, sizeof(float)); /* what was read is defined */
+
+}
+
+/** ****************************************************************************
+
 Read character from text file
 
 Reads a character from the given text file. Returns the character.

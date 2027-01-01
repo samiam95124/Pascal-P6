@@ -184,7 +184,9 @@ begin
       c := ' ';
       if tab[k]^.digest <> nil then
         if max(tab[k]^.digest^) > 0 then c := tab[k]^.digest^[1];
-      if c = 'n' then begin fpc := fpc+1; if fpc > 6 then ovf := ovf+8 end
+      if (c = 'n') or (c = 'h') or (c = 'g') then begin
+        fpc := fpc+1; if fpc > 6 then ovf := ovf+8
+      end
       else if (c = 'q') or (c = 'v') then begin
         ipc := ipc+2; if ipc > 6 then ovf := ovf+16
       end else begin ipc := ipc+1; if ipc > 6 then ovf := ovf+8 end
@@ -525,6 +527,7 @@ begin dwarf_addr_size := 8 end;
 override procedure assemble; (*translate symbolic code into machine code and store*)
 
   var name :alfa; r :real; s :settype;
+      nrw: boolean; { round the result to sreal }
       i,s1,lb,ub,l,v:integer; c,dc: char;
       str: strbuf; { buffer for string constants }
       cstp: cstptr;
@@ -721,8 +724,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) 
       end;
 
-      {lodr}
-      106: begin ep^.r1 := r1;
+      {lodr,lodrs}
+      106,299: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getfreg(ep^.r1, rf);
         if (ep^.p <> blkstk^.lvl) or inres(ep^.p, ep^.q) then getreg(ep^.t1, rf)
       end;
@@ -801,8 +804,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {ldor,ltcr}
-      66,229:begin ep^.r1 := r1;
+      {ldor,ltcr,ldors,ltcrs}
+      66,229,300,301:begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getfreg(ep^.r1, rf) 
       end;
 
@@ -817,8 +820,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         assreg(ep^.l, rf, ep^.r1, rgnull) 
       end;
 
-      {indr}
-      86: begin ep^.r1 := r1;
+      {indr,indrs}
+      86,302: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getfreg(ep^.r1, rf); getreg(ep^.t1, rf);
         assreg(ep^.l, rf, ep^.t1, rgnull) 
       end;
@@ -998,8 +1001,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         ep^.r1 := r1; if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
  
-      {flt,flo}
-      33,34: begin ep^.r1 := r1;
+      {flt,flo,flts,flos}
+      33,34,307,308: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getfreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, rgnull, rgnull)  
       end;
@@ -1036,8 +1039,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         assreg(ep^.l, rf, ep^.r1, r2) 
       end;
 
-      {sqr}
-      39: begin ep^.r1 := r1; 
+      {sqr,nrrs}
+      39,306: begin ep^.r1 := r1; 
         if ep^.r1 = rgnull then getfreg(ep^.r1, rf);
         assreg(ep^.l, rf, ep^.r1, r2) 
       end;
@@ -1759,6 +1762,21 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           end
         end;
 
+        {lodrs}
+        299: begin
+          if inres(ep^.p, ep^.q) then begin
+            resbase(ep^.p, ep^.q, ep^.t1, roff);
+            wrtins(' cvtss2sd ^0(%1),%2 # fetch result sreal', roff, ep^.t1, ep^.r1)
+          end else if ep^.p <> blkstk^.lvl then begin
+            wrtins(' movq ^0(%rbp),%1 # get display pointer', ep^.q1, ep^.t1);
+            deflcl('c', srealsize, ep^.q, ep^.p, ep^.t1);
+            wrtins(' cvtss2sd @l(%1),%2 # fetch local sreal', ep^.q, ep^.p, ep^.t1, ep^.r1)
+          end else begin
+            deflcl('c', srealsize, ep^.q, ep^.p, rgrbp);
+            wrtins(' cvtss2sd @l(%rbp),%1 # fetch local sreal', ep^.q, ep^.p, ep^.r1)
+          end
+        end;
+
         {lods}
         107: begin
           if inres(ep^.p, ep^.q) then begin
@@ -1937,6 +1955,15 @@ override procedure assemble; (*translate symbolic code into machine code and sto
             wrtins(' movsd @g(%rip),%1 # load global real', ep^.q, ep^.r1)
         end;
 
+        {ldors,ltcrs}
+        300,301: begin
+          if ep^.op = 300{ldors} then defgbl('c', srealsize, ep^.q, ep^.fl);
+          if ep^.fl <> nil then
+            wrtins(' cvtss2sd @s(%rip),%1 # load global sreal', ep^.r1, ep^.fl^)
+          else
+            wrtins(' cvtss2sd @g(%rip),%1 # load global sreal', ep^.q, ep^.r1)
+        end;
+
         {ldos,ltcs}
         67,230: begin
           if ep^.op = 67{ldos} then defgbl('c', setsize, ep^.q, ep^.fl);
@@ -1956,6 +1983,12 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         86: begin
           defadr('c', realsize, ep^.q, ep^.t1);
           wrtins(' movsd ^0(%2),%1 # load real from address', ep^.q, ep^.r1, ep^.t1)
+        end;
+
+        {indrs}
+        302: begin
+          defadr('c', srealsize, ep^.q, ep^.t1);
+          wrtins(' cvtss2sd ^0(%2),%1 # load sreal from address', ep^.q, ep^.r1, ep^.t1)
         end;
 
         {indb,indc,indx}
@@ -2303,6 +2336,18 @@ override procedure assemble; (*translate symbolic code into machine code and sto
 
         {flt,flo}
         33,34: wrtins(' cvtsi2sd %1,%2 # convert integer to real', ep^.l^.r1, ep^.r1);
+
+        {flts,flos}
+        307,308: begin
+          wrtins(' cvtsi2ssq %1,%2 # convert integer to sreal', ep^.l^.r1, ep^.r1);
+          wrtins(' cvtss2sd %1,%1 # widen to real', ep^.r1)
+        end;
+
+        {nrrs}
+        306: begin
+          wrtins(' cvtsd2ss %1,%1 # round to sreal', ep^.r1);
+          wrtins(' cvtss2sd %1,%1 # widen to real', ep^.r1)
+        end;
 
         {fltu,flou}
         262,263: begin
@@ -3245,6 +3290,7 @@ begin { assemble }
     address below alignment }
   if strip then stkadr := -adrsize else stkadr := 0;
   getname(name);
+  rlname(name, nrw); { find the instruction of an sreal or lreal form }
   { note this search removes the top instruction from use }
   while (instab[op].instr<>name) and (op < maxins) do op := op+1;
   if op = maxins then error('illegal instruction');
@@ -3252,8 +3298,8 @@ begin { assemble }
 
     { *** non-terminals *** }
 
-    {lodi,lodx,loda,lodr,lods,lodb,lodc,lda}
-    0,193,105,106,107,108,109,4: begin parpq;
+    {lodi,lodx,loda,lodr,lods,lodb,lodc,lda,lodrs}
+    0,193,105,106,107,108,109,4,299: begin parpq;
       q1 := -p*ptrsize; getexp(ep); attach(ep); pshstk(ep) 
     end;
 
@@ -3295,16 +3341,17 @@ begin { assemble }
       popstk(ep); popstk(ep2); pshstk(ep); pshstk(ep2) 
     end;
 
-    {ldoi,ldoa,ldor,ldos,ldob,ldoc,ldox,ltci,ltcr,ltcs,ltcb,ltcc,ltcx}
-    1, 65, 66, 67, 68, 69, 194,228,229,230,231,232,233: begin
+    {ldoi,ldoa,ldor,ldos,ldob,ldoc,ldox,ltci,ltcr,ltcs,ltcb,ltcc,ltcx,
+     ldors,ltcrs}
+    1, 65, 66, 67, 68, 69, 194,228,229,230,231,232,233,300,301: begin
       skpspc;
       sp := nil;
       if ch = 'l' then labelsearch(def, val, sp, blk) else parq;
       getexp(ep); ep^.fl := sp; attach(ep); pshstk(ep) 
     end;
 
-    {indi,inda,indr,inds,indb,indc,indx}
-    9, 85, 86, 87, 88, 89, 198: begin parq;
+    {indi,inda,indr,inds,indb,indc,indx,indrs}
+    9, 85, 86, 87, 88, 89, 198, 302: begin parq;
       getexp(ep); attach(ep); popstk(ep^.l); pshstk(ep)
     end;
 
@@ -3481,13 +3528,13 @@ begin { assemble }
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 
-    {flt,fltu}
-    33, 262: begin
+    {flt,fltu,flts}
+    33, 262, 307: begin
       getexp(ep); popstk(ep^.l); pshstk(ep) 
     end;
 
-    {flo,flou}
-    34, 263: begin
+    {flo,flou,flos}
+    34, 263, 308: begin
       getexp(ep); popstk(ep2); popstk(ep^.l);
       pshstk(ep); pshstk(ep2)
     end;
@@ -3497,8 +3544,8 @@ begin { assemble }
       getexp(ep); popstk(ep^.l); pshstk(ep); 
     end;
 
-    {ngi,ngr}
-    36,37: begin
+    {ngi,ngr,nrrs}
+    36,37,306: begin
       getexp(ep); popstk(ep^.l); pshstk(ep) 
     end;
 
@@ -3807,6 +3854,29 @@ begin { assemble }
       deltre(ep)
     end;
 
+    {strrs}
+    303: begin parpq;
+      frereg := allreg;
+      if (p <> blkstk^.lvl) or inres(p, q) then getreg(r1, frereg);
+      popstk(ep); attach(ep); assreg(ep, frereg, rgnull, rgnull); 
+      dmptre(ep); genexp(ep); 
+      writeln(prr, '# generating: ', op:3, ': ', instab[op].instr);
+      wrtins(' cvtsd2ss %1,%1 # round to sreal', ep^.r1);
+      if inres(p, q) then begin
+        resbase(p, q, r1, roff);
+        wrtins(' movss %1,^0(%2) # store result sreal', roff, ep^.r1, r1);
+        defadr('s', srealsize, roff, r1)
+      end else if p <> blkstk^.lvl then begin
+        wrtins(' movq ^0(%rbp),%1 # get display pointer', -p*ptrsize, r1);
+        wrtins(' movss %1,@l(%2) # store sreal', q, p, ep^.r1, r1);
+        deflcl('s', srealsize, q, p, r1)
+      end else begin
+        wrtins(' movss %1,@l(%rbp) # store sreal', q, p, ep^.r1);
+        deflcl('s', srealsize, q, p, rgrbp)
+      end;
+      deltre(ep)
+    end;
+
     {strs}
     72:begin parpq;
       frereg := allreg; popstk(ep); attach(ep); assreg(ep, frereg, rgrsi, rgnull);
@@ -4051,8 +4121,8 @@ begin { assemble }
       if estack <> nil then begin popstk(ep); deltre(ep) end
     end;
 
-    {sroi,sroa,sror,srob,sroc,srox}
-    3, 75, 76, 78, 79, 196: begin
+    {sroi,sroa,sror,srob,sroc,srox,srors}
+    3, 75, 76, 78, 79, 196, 304: begin
       skpspc;
       sp := nil;
       if ch = 'l' then labelsearch(def, val, sp, blk) else parq;
@@ -4065,6 +4135,12 @@ begin { assemble }
           wrtins(' movb %1l,@s(%rip) # store byte to global', ep^.r1, sp^)
         else
           wrtins(' movb %1l,@g(%rip) # store byte to global', q, ep^.r1)
+      end else if op = 304{srors} then begin
+        wrtins(' cvtsd2ss %1,%1 # round to sreal', ep^.r1);
+        if sp <> nil then
+          wrtins(' movss %1l,@s(%rip) # store sreal to global', ep^.r1, sp^)
+        else
+          wrtins(' movss %1l,@g(%rip) # store sreal to global', q, ep^.r1)
       end else if op = 76{sror} then begin
         if sp <> nil then
           wrtins(' movsd %1l,@s(%rip) # store real to global', ep^.r1, sp^)
@@ -4078,6 +4154,7 @@ begin { assemble }
       end;
       if (op = 78{srob}) or (op = 79){sroc} or (op = 196){srox} then
         defgbl('s', 1, q, sp)
+      else if op = 304{srors} then defgbl('s', srealsize, q, sp)
       else defgbl('s', intsize, q, sp);
       deltre(ep)
     end;
@@ -4364,8 +4441,8 @@ begin { assemble }
       botstk; deltmp
     end;
 
-    {stoi,stoa,stor,stob,stoc,stox}
-    6, 80, 81, 83, 84, 197: begin
+    {stoi,stoa,stor,stob,stoc,stox,stors}
+    6, 80, 81, 83, 84, 197, 305: begin
       frereg := allreg; popstk(ep2); popstk(ep); attach(ep);
       getreg(ep^.r1, frereg);
       assreg(ep, frereg, ep^.r1, rgnull);
@@ -4376,10 +4453,15 @@ begin { assemble }
       case op of
         6{stoi},80{stoa}: wrtins(' movq %1,(%2) # store quad to address', q, ep2^.r1, ep^.r1);
         81{stor}: wrtins(' movsd %1,(%2) # store real to address', q, ep2^.r1, ep^.r1);
+        305{stors}: begin
+          wrtins(' cvtsd2ss %1,%1 # round to sreal', ep2^.r1);
+          wrtins(' movss %1,(%2) # store sreal to address', q, ep2^.r1, ep^.r1)
+        end;
         83{stob},84{stoc},197{stox}:
           wrtins(' movb %1l,(%2) # store byte to address', q, ep2^.r1, ep^.r1)
       end;
-      if op in [83{stob},84{stoc},197{stox}] then defadr('s', 1, 0, ep^.r1)
+      if op = 305{stors} then defadr('s', srealsize, 0, ep^.r1)
+      else if op in [83{stob},84{stoc},197{stox}] then defadr('s', 1, 0, ep^.r1)
       else defadr('s', intsize, 0, ep^.r1);
       deltre(ep); deltre(ep2)
     end;
@@ -4736,7 +4818,11 @@ begin { assemble }
     {lsp}
     250: ;
 
-  end (*case*)
+  end; (*case*)
+  { round the result of an instruction of sreal }
+  if nrw then begin 
+    op := 306{nrrs}; getexp(ep); popstk(ep^.l); pshstk(ep)
+  end
 
 end; (*assemble*)
 
