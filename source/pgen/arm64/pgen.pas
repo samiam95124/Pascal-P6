@@ -160,7 +160,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
     else if (ep^.op in [247{cif}, 246{cuf}, 249{cvf}]) and
             (ep^.rc = 1) then isf := true
     else if ep^.op = 15{csp} then
-      if ep^.q in [19{atn},15{cos},16{exp},17{log},14{sin},18{sqt}] then
+      if ep^.q in [19{atn},15{cos},16{exp},17{log},14{sin},18{sqt},
+                   lngspfll,lngspflk] then
         isf := true;
     isfltres := isf
   end;
@@ -2916,6 +2917,14 @@ begin { assemble }
         dmptre(ep); genexp(ep);
         deltre(ep)
       end
+    end;
+
+    { the long instructions: each is done by a system call of the same
+      name, with the operands as its parameters }
+    271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,
+    286,287,288,289,290,291,292,293,294,295,296,297,298: begin
+      q := lngspb+(op-lnginsb); op := 15{csp};
+      getexp(ep); getparc(ep, sfptab[q].sppar); pshstk(ep)
     end;
 
     {cuv}

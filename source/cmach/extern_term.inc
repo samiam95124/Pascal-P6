@@ -347,7 +347,7 @@ int NumExternal(void) { return 750; }
 
 void ExecuteExternal(int routine, address* params)
 {
-    long a1, a2, a3, a4, a5, a6, rv;
+    long a1, a2, a3, a4, a5, a6, a7, a8, rv;
     double r1;
     address ad, ad2;
     int fn;
@@ -2083,15 +2083,16 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
     /* ---- network ---- */
-        case 727: { /* addrnet@p_vc_u */
+        case 727: { /* addrnet@p_vc_k */
             getstr((*params)+ADRSIZE, s);
             a1 = getadr((*params));
             a2 = 0;
             ami_addrnet(s, (void*)&a2);
             putint(a1, a2);
+            putint(a1+INTSIZE, 0);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE;
         } break;
-        case 728: { /* addrnetv6@p_vc_u_u */
+        case 728: { /* addrnetv6@p_vc_k_k */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -2099,52 +2100,63 @@ void ExecuteExternal(int routine, address* params)
             a4 = 0;
             ami_addrnetv6(s, (void*)&a2, (void*)&a4);
             putint(a1, a2);
+            putint(a1+INTSIZE, 0);
             putint(a3, a4);
+            putint(a3+INTSIZE, 0);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 729: { /* maxmsg@f_u_i */
-            a1 = getint((*params)+INTSIZE);
-            a2 = getint((*params));
-            rv = ami_maxmsg(a1, a2);
-            *params += INTSIZE+INTSIZE;
-            putint(*params, rv);
-        } break;
-        case 730: { /* maxmsgv6@f_u_u_i */
-            a1 = getint((*params)+INTSIZE+INTSIZE);
-            a2 = getint((*params)+INTSIZE);
+        case 729: { /* maxmsg@f_k_i */
+            a1 = getadr((*params)+INTSIZE);
+            a2 = getint(a1);
             a3 = getint((*params));
-            rv = ami_maxmsgv6(a1, a2, a3);
-            *params += INTSIZE+INTSIZE+INTSIZE;
+            rv = ami_maxmsg(a2, a3);
+            *params += ADRSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 731: { /* relymsg@f_u */
-            a1 = getint((*params));
-            rv = ami_relymsg(a1);
-            *params += INTSIZE;
+        case 730: { /* maxmsgv6@f_k_k_i */
+            a1 = getadr((*params)+INTSIZE+ADRSIZE);
+            a2 = getint(a1);
+            a3 = getadr((*params)+INTSIZE);
+            a4 = getint(a3);
+            a5 = getint((*params));
+            rv = ami_maxmsgv6(a2, a4, a5);
+            *params += ADRSIZE+ADRSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 732: { /* relymsgv6@f_u_u */
-            a1 = getint((*params)+INTSIZE);
-            a2 = getint((*params));
-            rv = ami_relymsgv6(a1, a2);
-            *params += INTSIZE+INTSIZE;
+        case 731: { /* relymsg@f_k */
+            a1 = getadr((*params));
+            a2 = getint(a1);
+            rv = ami_relymsg(a2);
+            *params += ADRSIZE;
             putint(*params, rv);
         } break;
-        case 733: { /* openmsg@f_u_i_i */
-            a1 = getint((*params)+INTSIZE+INTSIZE);
-            a2 = getint((*params)+INTSIZE);
-            a3 = getint((*params));
-            rv = ami_openmsg(a1, a2, a3);
-            *params += INTSIZE+INTSIZE+INTSIZE;
+        case 732: { /* relymsgv6@f_k_k */
+            a1 = getadr((*params)+ADRSIZE);
+            a2 = getint(a1);
+            a3 = getadr((*params));
+            a4 = getint(a3);
+            rv = ami_relymsgv6(a2, a4);
+            *params += ADRSIZE+ADRSIZE;
             putint(*params, rv);
         } break;
-        case 734: { /* openmsgv6@f_u_u_i_i */
-            a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
-            a2 = getint((*params)+INTSIZE+INTSIZE);
+        case 733: { /* openmsg@f_k_i_i */
+            a1 = getadr((*params)+INTSIZE+INTSIZE);
+            a2 = getint(a1);
             a3 = getint((*params)+INTSIZE);
             a4 = getint((*params));
-            rv = ami_openmsgv6(a1, a2, a3, a4);
-            *params += INTSIZE+INTSIZE+INTSIZE+INTSIZE;
+            rv = ami_openmsg(a2, a3, a4);
+            *params += ADRSIZE+INTSIZE+INTSIZE;
+            putint(*params, rv);
+        } break;
+        case 734: { /* openmsgv6@f_k_k_i_i */
+            a1 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE);
+            a2 = getint(a1);
+            a3 = getadr((*params)+INTSIZE+INTSIZE);
+            a4 = getint(a3);
+            a5 = getint((*params)+INTSIZE);
+            a6 = getint((*params));
+            rv = ami_openmsgv6(a2, a4, a5, a6);
+            *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
         case 735: { /* wrmsg@p_i_vx(0,255)i */
@@ -2209,24 +2221,24 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 744: { /* opennet@p_fc_fc_u_i_i */
-            a1 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
-            a2 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); /* file var address */
-            a3 = getint((*params)+INTSIZE+INTSIZE);
-            a4 = getint((*params)+INTSIZE);
-            a5 = getint((*params));
-            wrapper_opennet((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4, a5);
-            *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
-        } break;
-        case 745: { /* opennetv6@p_fc_fc_u_u_i_i */
-            a1 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
-            a2 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); /* file var address */
-            a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
-            a4 = getint((*params)+INTSIZE+INTSIZE);
+        case 744: { /* opennet@p_fc_fc_k_i_i */
+            a1 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE); /* file var address */
+            a2 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
+            a3 = getadr((*params)+INTSIZE+INTSIZE);
             a5 = getint((*params)+INTSIZE);
             a6 = getint((*params));
-            wrapper_opennetv6((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4, a5, a6);
-            *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE+INTSIZE;
+            wrapper_opennet((unsigned char*)(store+a1), (unsigned char*)(store+a2), (void*)(store+a3), a5, a6);
+            *params += ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE;
+        } break;
+        case 745: { /* opennetv6@p_fc_fc_k_k_i_i */
+            a1 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE+ADRSIZE); /* file var address */
+            a2 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE+ADRSIZE); /* file var address */
+            a3 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE);
+            a5 = getadr((*params)+INTSIZE+INTSIZE);
+            a7 = getint((*params)+INTSIZE);
+            a8 = getint((*params));
+            wrapper_opennetv6((unsigned char*)(store+a1), (unsigned char*)(store+a2), (void*)(store+a3), (void*)(store+a5), a7, a8);
+            *params += ADRSIZE+ADRSIZE+ADRSIZE+ADRSIZE+INTSIZE+INTSIZE;
         } break;
         case 746: { /* waitnet@p_fc_fc_i_i */
             a1 = getadr((*params)+INTSIZE+INTSIZE+ADRSIZE); /* file var address */

@@ -8,56 +8,62 @@
  * long on SysV, long long on 64 bit windows (where plain long is only 32
  * bits). That is the Pascaline integer, so integer parameters and results
  * are ami_long and pass through unconverted. Addresses are Pascaline
- * lcardinal, 64 bits, and so long long / long long* here; the ami IPv4
- * address type is ami_ulong, and v4 addresses convert through a local of
- * that type.
+ * lcardinal, which is two machine words, and is passed by its address,
+ * both as a value and as a variable: lcrd* here. The network addresses
+ * are a single word, the low one of the lcardinal, and the high word is
+ * ignored as a value, and cleared as a result. The ami IPv4 address type is
+ * ami_ulong, and v4 addresses convert through a local of that type.
  */
 
 #include <network.h>
 
 extern char* cstrz(char* s, int l); /* support.o: trim pad + terminate */
 
-void wrapper_addrnet(char* name, int namel, long long* addr)
+/* Pascaline lcardinal, as its low and high words */
+typedef struct { unsigned long long lo, hi; } lcrd;
+
+void wrapper_addrnet(char* name, int namel, lcrd* addr)
 {
     ami_ulong a; /* ami's v4 address type */
 
     ami_addrnet(cstrz(name, namel), &a);
-    *addr = a; /* widen to the 64 bit Pascaline integer */
+    addr->lo = a; addr->hi = 0; /* widen to the Pascaline lcardinal */
 }
 
-void wrapper_addrnetv6(char* name, int namel, long long* addrh, long long* addrl)
+void wrapper_addrnetv6(char* name, int namel, lcrd* addrh, lcrd* addrl)
 {
-    ami_addrnetv6(cstrz(name, namel), (unsigned long long*)addrh, (unsigned long long*)addrl);
+    ami_addrnetv6(cstrz(name, namel), &addrh->lo, &addrl->lo);
+    addrh->hi = 0; addrl->hi = 0;
 }
 
-ami_long wrapper_maxmsg(long long addr, ami_long secure)
+ami_long wrapper_maxmsg(lcrd* addr, ami_long secure)
 {
-    return ami_maxmsg((ami_ulong)addr, secure);
+    return ami_maxmsg((ami_ulong)addr->lo, secure);
 }
 
-ami_long wrapper_maxmsgv6(long long addrh, long long addrl, ami_long secure)
+ami_long wrapper_maxmsgv6(lcrd* addrh, lcrd* addrl, ami_long secure)
 {
-    return ami_maxmsgv6((unsigned long long)addrh, (unsigned long long)addrl, secure);
+    return ami_maxmsgv6(addrh->lo, addrl->lo, secure);
 }
 
-ami_long wrapper_relymsg(long long addr)
+ami_long wrapper_relymsg(lcrd* addr)
 {
-    return ami_relymsg((ami_ulong)addr);
+    return ami_relymsg((ami_ulong)addr->lo);
 }
 
-ami_long wrapper_relymsgv6(long long addrh, long long addrl)
+ami_long wrapper_relymsgv6(lcrd* addrh, lcrd* addrl)
 {
-    return ami_relymsgv6((unsigned long long)addrh, (unsigned long long)addrl);
+    return ami_relymsgv6(addrh->lo, addrl->lo);
 }
 
-ami_long wrapper_openmsg(long long addr, ami_long port, ami_long secure)
+ami_long wrapper_openmsg(lcrd* addr, ami_long port, ami_long secure)
 {
-    return ami_openmsg((ami_ulong)addr, port, secure);
+    return ami_openmsg((ami_ulong)addr->lo, port, secure);
 }
 
-ami_long wrapper_openmsgv6(long long addrh, long long addrl, ami_long port, ami_long secure)
+ami_long wrapper_openmsgv6(lcrd* addrh, lcrd* addrl, ami_long port, ami_long secure)
 {
-    return ami_openmsgv6((unsigned long long)addrh, (unsigned long long)addrl, port, secure);
+    return ami_openmsgv6(addrh->lo, addrl->lo, port, secure);
 }
 
 void wrapper_wrmsg(ami_long fn, char* msg, int msgl)

@@ -35,6 +35,37 @@ type str = packed array [1..strmax] of char;
      bytcon = packed array of byte; { container for open byte-array params }
      bytconp = ^bytcon;
 
+{ get long cardinal from vm. It is two words, the low word first. }
+
+function extgetlcd(a: address): lcardinal;
+
+var r: record case boolean of false: (i: integer); true: (c: cardinal) end;
+    w, k: lcardinal;
+
+begin
+
+   w := maxcrd; w := w+1; { find the number of values of a word }
+   r.i := getint(a+intsize); k := r.c; { get high word }
+   r.i := getint(a); { get low word }
+   extgetlcd := k*w+r.c
+
+end;
+
+{ put long cardinal to vm }
+
+procedure extputlcd(a: address; k: lcardinal);
+
+var r: record case boolean of false: (i: integer); true: (c: cardinal) end;
+    w: lcardinal;
+
+begin
+
+   w := maxcrd; w := w+1; { find the number of values of a word }
+   r.c := k mod w; putint(a, r.i); { put low word }
+   r.c := k div w; putint(a+intsize, r.i) { put high word }
+
+end;
+
 { load string from vm }
 
 procedure getstr(sa: address; var s: string);

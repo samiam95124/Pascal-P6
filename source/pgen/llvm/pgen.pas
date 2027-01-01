@@ -2400,7 +2400,8 @@ override procedure assemble;
       if instab[ep^.op].insf then isf := true
       else if (ep^.op in [247{cif}, 246{cuf}, 249{cvf}]) and (ep^.rc = 1) then isf := true
       else if ep^.op = 15{csp} then
-         if ep^.q in [19{atn},15{cos},16{exp},17{log},14{sin},18{sqt}] then isf := true;
+         if ep^.q in [19{atn},15{cos},16{exp},17{log},14{sin},18{sqt},
+                   lngspfll,lngspflk] then isf := true;
       isfltres := isf
    end;
 
@@ -2922,7 +2923,7 @@ override procedure assemble;
       nm[1] := 'p'; nm[2] := 's'; nm[3] := 'y'; nm[4] := 's'; nm[5] := 't';
       nm[6] := 'e'; nm[7] := 'm'; nm[8] := '_'; n := 8;
       for i := 1 to maxalfa do if sc[i] <> ' ' then begin n := n+1; nm[n] := sc[i] end;
-      isr := ep^.q in [19{atn},15{cos},16{exp},17{log},14{sin},18{sqt}];
+      isr := isfltres(ep);
       { declare }
       ll := 0;
       if not r then os('void') else if isr then os('double') else os('i64');
@@ -4139,6 +4140,14 @@ begin { assemble }
          else getparc(ep, sfptab[q].sppar);
          if sfptab[q].spfunc then pshstk(ep)
          else begin genexp(ep); deltre(ep) end
+      end;
+
+      { the long instructions: each is done by a system call of the same
+        name, with the operands as its parameters }
+      271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,
+      286,287,288,289,290,291,292,293,294,295,296,297,298: begin
+        q := lngspb+(op-lnginsb); op := 15{csp};
+        getexp(ep); getparc(ep, sfptab[q].sppar); pshstk(ep)
       end;
 
       {cuv}

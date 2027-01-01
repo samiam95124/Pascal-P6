@@ -107,19 +107,22 @@ static FILE* netfile(pfile f)
     return (wrapper_netfile(psystem_libcrdfil(f)));
 }
 
-void wrapper_opennet(pfile infile, pfile outfile, long addr, int port,
+/* Pascaline lcardinal, as its low and high words. It is passed by its
+   address. The network addresses are the low word of it. */
+typedef struct { unsigned long long lo, hi; } lcrd;
+
+void wrapper_opennet(pfile infile, pfile outfile, lcrd* addr, int port,
                      int secure)
 {
     bindnet(infile, outfile,
-            ami_opennet((unsigned long)addr, port, secure));
+            ami_opennet((unsigned long)addr->lo, port, secure));
 }
 
-void wrapper_opennetv6(pfile infile, pfile outfile, long addrh, long addrl,
+void wrapper_opennetv6(pfile infile, pfile outfile, lcrd* addrh, lcrd* addrl,
                        int port, int secure)
 {
     bindnet(infile, outfile,
-            ami_opennetv6((unsigned long long)addrh,
-                          (unsigned long long)addrl, port, secure));
+            ami_opennetv6(addrh->lo, addrl->lo, port, secure));
 }
 
 void wrapper_waitnet(pfile infile, pfile outfile, int port, int secure)

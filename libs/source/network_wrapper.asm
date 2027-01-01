@@ -1,8 +1,8 @@
 # Generated network trampolines. Do not edit by hand.
     .text
 
-    .globl  network.addrnet$p_vc_u
-    .globl  network.addrnetv6$p_vc_u_u
+    .globl  network.addrnet$p_vc_k
+    .globl  network.addrnetv6$p_vc_k_k
     .globl  network.bufmsg$p_i_i
     .globl  network.certlistfree$p_pr$name$0$pvc$data$8$p12$critical$16$b$fork$20$p2$next$28$p2$
     .globl  network.certlistmsg$p_i_i_pr$name$0$pvc$data$8$p12$critical$16$b$fork$20$p2$next$28$p2$
@@ -10,26 +10,26 @@
     .globl  network.certmsg$f_i_i_vc
     .globl  network.certnet$f_fc_i_vc
     .globl  network.clsmsg$p_i
-    .globl  network.maxmsg$f_u_i
-    .globl  network.maxmsgv6$f_u_u_i
-    .globl  network.openmsg$f_u_i_i
-    .globl  network.openmsgv6$f_u_u_i_i
-    .globl  network.opennet$p_fc_fc_u_i_i
-    .globl  network.opennetv6$p_fc_fc_u_u_i_i
+    .globl  network.maxmsg$f_k_i
+    .globl  network.maxmsgv6$f_k_k_i
+    .globl  network.openmsg$f_k_i_i
+    .globl  network.openmsgv6$f_k_k_i_i
+    .globl  network.opennet$p_fc_fc_k_i_i
+    .globl  network.opennetv6$p_fc_fc_k_k_i_i
     .globl  network.rdmsg$f_i_vx$0$255$i
     .globl  network.rdymsg$f_i_i
-    .globl  network.relymsg$f_u
-    .globl  network.relymsgv6$f_u_u
+    .globl  network.relymsg$f_k
+    .globl  network.relymsgv6$f_k_k
     .globl  network.shutmsg$p_i
     .globl  network.tmomsg$p_i_i
     .globl  network.waitmsg$f_i_i
     .globl  network.waitnet$p_fc_fc_i_i
     .globl  network.wrmsg$p_i_vx$0$255$i
 
-network.addrnet$p_vc_u:
+network.addrnet$p_vc_k:
     jmp     wrapper_addrnet
 
-network.addrnetv6$p_vc_u_u:
+network.addrnetv6$p_vc_k_k:
     jmp     wrapper_addrnetv6
 
 network.bufmsg$p_i_i:
@@ -53,22 +53,22 @@ network.certnet$f_fc_i_vc:
 network.clsmsg$p_i:
     jmp     wrapper_clsmsg
 
-network.maxmsg$f_u_i:
+network.maxmsg$f_k_i:
     jmp     wrapper_maxmsg
 
-network.maxmsgv6$f_u_u_i:
+network.maxmsgv6$f_k_k_i:
     jmp     wrapper_maxmsgv6
 
-network.openmsg$f_u_i_i:
+network.openmsg$f_k_i_i:
     jmp     wrapper_openmsg
 
-network.openmsgv6$f_u_u_i_i:
+network.openmsgv6$f_k_k_i_i:
     jmp     wrapper_openmsgv6
 
-network.opennet$p_fc_fc_u_i_i:
+network.opennet$p_fc_fc_k_i_i:
     jmp     wrapper_opennet
 
-network.opennetv6$p_fc_fc_u_u_i_i:
+network.opennetv6$p_fc_fc_k_k_i_i:
     jmp     wrapper_opennetv6
 
 network.rdmsg$f_i_vx$0$255$i:
@@ -77,10 +77,10 @@ network.rdmsg$f_i_vx$0$255$i:
 network.rdymsg$f_i_i:
     jmp     wrapper_rdymsg
 
-network.relymsg$f_u:
+network.relymsg$f_k:
     jmp     wrapper_relymsg
 
-network.relymsgv6$f_u_u:
+network.relymsgv6$f_k_k:
     jmp     wrapper_relymsgv6
 
 network.shutmsg$p_i:

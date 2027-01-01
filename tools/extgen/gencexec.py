@@ -433,6 +433,27 @@ class CGen(Gen):
                 ni += 1; v = 'a%d' % ni
                 pre.append('            %s = getint(%s); /* %s ordinal */' % (v, off, base))
                 args.append(v)
+            elif base == 'lcardinal':
+                # a long cardinal is two words, and is passed by its address,
+                # as a value or as a variable. The natives take a single word
+                # (an address is one), which is the low word of it. The high
+                # word is ignored as a value, and cleared as a result.
+                ni += 1; av = 'a%d' % ni
+                ni += 1; v = 'a%d' % ni
+                pre.append('            %s = getadr(%s);' % (av, off))
+                if mode in ('var', 'out'):
+                    pre.append('            %s = 0;' % v)
+                    args.append('(void*)&%s' % v)
+                    post.append('            putint(%s, %s);' % (av, v))
+                    post.append('            putint(%s+INTSIZE, 0);' % av)
+                elif name in WRAPPED:
+                    # the wrappers of network_support.c have the shape of the
+                    # Pascaline routine, and take the long by its address. It
+                    # lies in store as its low and high words.
+                    args.append('(void*)(store+%s)' % av)
+                else:
+                    pre.append('            %s = getint(%s);' % (v, av))
+                    args.append(v)
             else:  # integer family
                 if mode in ('var', 'out'):
                     ni += 1; av = 'a%d' % ni

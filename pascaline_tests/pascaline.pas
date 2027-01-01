@@ -2208,7 +2208,7 @@ begin
    les := -15;
    lgs := maxlint;
    lhs := mmaxlint;
-   lvnum := -maxlint;
+   lvnum := -maxint;
    writeln('linteger27:  ', las + lds:1, ' s/b 6');
    writeln('linteger28:  ', lds + las:1, ' s/b 6');
    writeln('linteger29:  ', lbs + lds:1, ' s/b -12');
@@ -2252,7 +2252,54 @@ begin
    writeln('linteger67:  ', abs(las):1, ' s/b 14');
    writeln('linteger68:  ', lgs+lhs:1, ' s/b 0');
    writeln('linteger69:  ', lgs-maxlint:1, ' s/b 0');
-   writeln('linteger70:  ', lgs+lvnum:1, ' s/b 0');
+   writeln('linteger70:  ', lgs-(maxlint-maxint)+lvnum:1, ' s/b 0');
+
+   { linteger values beyond integer }
+   lx := 100000000000000000000; ly := 3; lz := -lx;
+   writeln('linteger71:  ', lx:1, ' s/b 100000000000000000000');
+   writeln('linteger72:  ', lz:1, ' s/b -100000000000000000000');
+   writeln('linteger73:  ', lx * ly + 7:1, ' s/b 300000000000000000007');
+   writeln('linteger74:  ', lx div 7:1, ' s/b 14285714285714285714');
+   writeln('linteger75:  ', lx mod 7:1, ' s/b 2');
+   writeln('linteger76:  ', lz div 7:1, ' s/b -14285714285714285714');
+   writeln('linteger77:  ', lz mod 7:1, ' s/b 5');
+   writeln('linteger78:  ', sqr(lx div 10):1, ' s/b 100000000000000000000000000000000000000');
+   writeln('linteger79:  ', abs(lz) = lx:5, ' s/b true');
+   writeln('linteger80:  ', lz < lx:5, ' s/b true');
+   writeln('linteger81:  ', lx > maxint:5, ' s/b true');
+   writeln('linteger82:  ', lz < -maxint:5, ' s/b true');
+   writeln('linteger83:  ', lx <= lz:5, ' s/b false');
+   writeln('linteger84:  ', lx <> lz:5, ' s/b true');
+   writeln('linteger85:  ', maxlint:1, ' s/b 170141183460469231731687303715884105727');
+   writeln('linteger86:  ', -maxlint:1, ' s/b -170141183460469231731687303715884105727');
+   writeln('linteger87:  ', succ(lx):1, ' s/b 100000000000000000001');
+   writeln('linteger88:  ', pred(lz):1, ' s/b -100000000000000000001');
+   writeln('linteger89:  ', odd(lx):5, ' s/b false');
+   writeln('linteger90:  ', odd(lx + 1):5, ' s/b true');
+   x := -5;
+   writeln('linteger91:  ', lx + x:1, ' s/b 99999999999999999995');
+   writeln('linteger92:  ', x * lx:1, ' s/b -500000000000000000000');
+   cx := maxcrd;
+   writeln('linteger93:  ', lx + cx:1, ' s/b 118446744073709551615');
+   writeln('linteger94:  ', lx / 4 = 2.5e19:5, ' s/b true');
+   x := lx div 10000000000000000000;
+   writeln('linteger95:  ', x:1, ' s/b 10');
+   writeln('linteger96:  ', (lx + 7) and 255:1, ' s/b 7');
+   writeln('linteger97:  ', lx or 255:1, ' s/b 100000000000000000255');
+   writeln('linteger98:  ', lx xor lx:1, ' s/b 0');
+   writeln('linteger99:  ', not lx = maxlint - lx:5, ' s/b true');
+   writeln('linteger100: ', lx$:1, ' s/b 56bc75e2d63100000');
+   writeln('linteger101: ', lx&:1, ' s/b 12657072742654304000000');
+   writeln('linteger102: ', lx:#25, ' s/b 0000100000000000000000000');
+   writeln('linteger103: ', lz:25, ' s/b    -100000000000000000000');
+   writeln('linteger104: ', lz:-25, '| s/b -100000000000000000000   |');
+   lgs := maxlint; lhs := -maxlint;
+   writeln('linteger105: ', lgs + lhs:1, ' s/b 0');
+   writeln('linteger106: ', lgs div 2 * 2 + 1 = lgs:5, ' s/b true');
+   rewrite(ft); writeln(ft, lx:1, ' ', lz:1, ' ', lgs$:1); reset(ft);
+   read(ft, lds, les); read(ft, lcs$);
+   writeln('linteger107: ', lds:1, ' ', les:1, ' s/b 100000000000000000000 -100000000000000000000');
+   writeln('linteger108: ', lcs = maxlint:5, ' s/b true');
 
    { cardinal variables }
    cx := 43; cy := 78; cz := cy;
@@ -2353,6 +2400,48 @@ begin
    writeln('lcardinal24:  ', lcy >= lcx:5, ' s/b true');
    writeln('lcardinal25:  ', lcy >= lcz:5, ' s/b true');
    writeln('lcardinal26:  ', lcx >= lcy:5, ' s/b false');
+
+   { lcardinal values beyond cardinal }
+   lcx := maxlcrd; lcy := lcx div 2 + 1;
+   writeln('lcardinal27:  ', lcx:1, ' s/b 340282366920938463463374607431768211455');
+   writeln('lcardinal28:  ', lcy:1, ' s/b 170141183460469231731687303715884105728');
+   writeln('lcardinal29:  ', lcy > maxlint:5, ' s/b true');
+   writeln('lcardinal30:  ', lcx - lcy = maxlint:5, ' s/b true');
+   writeln('lcardinal31:  ', lcx div lcy:1, ' s/b 1');
+   writeln('lcardinal32:  ', lcx mod lcy = maxlint:5, ' s/b true');
+   writeln('lcardinal33:  ', lcy > lcx:5, ' s/b false');
+   writeln('lcardinal34:  ', lcy < lcx:5, ' s/b true');
+   writeln('lcardinal35:  ', lcx >= lcy:5, ' s/b true');
+   writeln('lcardinal36:  ', lcx <= lcy:5, ' s/b false');
+   writeln('lcardinal37:  ', lcx and lcy = lcy:5, ' s/b true');
+   writeln('lcardinal38:  ', lcx xor lcy = maxlint:5, ' s/b true');
+   writeln('lcardinal39:  ', lcy or 1 > lcy:5, ' s/b true');
+   writeln('lcardinal40:  ', not lcx:1, ' s/b 0');
+   writeln('lcardinal41:  ', odd(lcx):5, ' s/b true');
+   writeln('lcardinal42:  ', odd(lcy):5, ' s/b false');
+   writeln('lcardinal43:  ', pred(lcx) < lcx:5, ' s/b true');
+   writeln('lcardinal44:  ', succ(lcy) > lcy:5, ' s/b true');
+   writeln('lcardinal45:  ', lcy$:1, ' s/b 80000000000000000000000000000000');
+   writeln('lcardinal46:  ', lcx&:1, ' s/b 3777777777777777777777777777777777777777777');
+   writeln('lcardinal47:  ', lcy:#42, ' s/b 000170141183460469231731687303715884105728');
+   writeln('lcardinal48:  ', lcy:-42, '| s/b 170141183460469231731687303715884105728   |');
+   lcz := 18446744073709551616; cx := maxcrd;
+   writeln('lcardinal49:  ', lcz * cx:1, ' s/b 340282366920938463444927863358058659840');
+   writeln('lcardinal50:  ', sqr(lcz - 1):1, ' s/b 340282366920938463426481119284349108225');
+   writeln('lcardinal51:  ', lcz / 4 = 4611686018427387904.0:5, ' s/b true');
+   cy := lcz - 1;
+   writeln('lcardinal52:  ', cy = maxcrd:5, ' s/b true');
+   x := 10;
+   writeln('lcardinal53:  ', lcz + x:1, ' s/b 18446744073709551626');
+   x := -10;
+   writeln('lcardinal54:  ', lcz + x:1, ' s/b 18446744073709551606');
+   writeln('lcardinal55:  ', x < lcz:5, ' s/b true');
+   lx := lcz; lcz := lx * 2;
+   writeln('lcardinal56:  ', lcz:1, ' s/b 36893488147419103232');
+   rewrite(ft); writeln(ft, lcx:1, ' ', lcy$:1); reset(ft);
+   read(ft, lcz); read(ft, lcx$);
+   writeln('lcardinal57:  ', lcz = maxlcrd:5, ' s/b true');
+   writeln('lcardinal58:  ', lcx:1, ' s/b 170141183460469231731687303715884105728');
 
 {*******************************************************************************
 

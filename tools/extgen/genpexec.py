@@ -181,6 +181,8 @@ class Gen:
         # distinct from the open-array string descriptor
         if typ.split()[0] == 'pstring': return 'adrsize'
         if mode in ('var','out') or typ in ('text','evtrec'): return 'adrsize'
+        # a long cardinal is passed by its address, as a value as well
+        if typ.split()[0] == 'lcardinal': return 'adrsize'
         return 'intsize'
 
     def gencase(self, idx, sym):
@@ -363,6 +365,20 @@ class Gen:
                 ni += 1; v = 'a%d' % ni
                 pre.append('           %s := getint(%s);' % (v, off))
                 args.append('chr(%s)' % v)
+            elif base == 'lcardinal':
+                # a long cardinal is two words, and is passed by its address,
+                # as a value or as a variable. It is moved through a variable
+                # of the type.
+                ni += 1; av = 'a%d' % ni
+                tvn[base] = tvn.get(base, 0) + 1
+                v = '%s%d' % (base, tvn[base])
+                pre.append('           %s := getadr(%s);' % (av, off))
+                if mode in ('var','out'):
+                    pre.append('           %s := 0;' % v)
+                    post.append('           extputlcd(%s, %s);' % (av, v))
+                else:
+                    pre.append('           %s := extgetlcd(%s);' % (v, av))
+                args.append(v)
             else: # integer family
                 if mode in ('var','out'):
                     # the model's var scalars are outputs: the content may be
@@ -697,6 +713,37 @@ const strmax = 10000; { size of string buffers; large enough for a PEM
 type str = packed array [1..strmax] of char;
      bytcon = packed array of byte; { container for open byte-array params }
      bytconp = ^bytcon;
+
+{ get long cardinal from vm. It is two words, the low word first. }
+
+function extgetlcd(a: address): lcardinal;
+
+var r: record case boolean of false: (i: integer); true: (c: cardinal) end;
+    w, k: lcardinal;
+
+begin
+
+   w := maxcrd; w := w+1; { find the number of values of a word }
+   r.i := getint(a+intsize); k := r.c; { get high word }
+   r.i := getint(a); { get low word }
+   extgetlcd := k*w+r.c
+
+end;
+
+{ put long cardinal to vm }
+
+procedure extputlcd(a: address; k: lcardinal);
+
+var r: record case boolean of false: (i: integer); true: (c: cardinal) end;
+    w: lcardinal;
+
+begin
+
+   w := maxcrd; w := w+1; { find the number of values of a word }
+   r.c := k mod w; putint(a, r.i); { put low word }
+   r.c := k div w; putint(a+intsize, r.i) { put high word }
+
+end;
 
 { load string from vm }
 

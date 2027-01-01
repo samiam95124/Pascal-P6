@@ -253,12 +253,18 @@ ExternalsNotEnabled                = 121;
 privexceptiontop                   = 121;
 
 strlen      = 1000;    { longest string length we can buffer }
-maxsp       = 115;     { number of predefined procedures/functions }
-maxins      = 271;     { maximum instruction code. Note that there is no
+maxsp       = 151;     { number of predefined procedures/functions }
+maxins      = 299;     { maximum instruction code. Note that there is no
                          limit of a byte here as there is in the
-                         interpreters, and the cardinal instructions are
-                         placed above that. The last entry is never
-                         matched. }
+                         interpreters, and the cardinal and long
+                         instructions are placed above that. The last
+                         entry is never matched. }
+lnginsb     = 271;     { first of the long instructions }
+lnginst     = 298;     { last of the long instructions }
+lngspb      = 124;     { system call of the first long instruction. The
+                         system calls for them are in the same order. }
+lngspfll    = 149;     { system calls of the long instructions with a real }
+lngspflk    = 150;     { result }
 maxfil      = 100;     { maximum number of general (temp) files }
 maxalfa     = 10;      { maximum number of characters in alfa type }
 fillen      = 20000;   { maximum length of filenames }
@@ -736,7 +742,39 @@ instab: inspar = array
   record 'andu      ', 1, false end, { 268 }
   record 'ioru      ', 1, false end, { 269 }
   record 'xoru      ', 1, false end, { 270 }
-  record '---       ', 0, false end { 271 }
+  { The long integer and long cardinal instructions. The operands of these
+    are the addresses of the longs, and where the result is a long, the
+    address of the place for it is the last operand and is the result. They
+    are each done by a system call of the same name. }
+  record 'adl       ', 1, false end, { 271 }
+  record 'sbl       ', 1, false end, { 272 }
+  record 'mpl       ', 1, false end, { 273 }
+  record 'dvl       ', 1, false end, { 274 }
+  record 'mdl       ', 1, false end, { 275 }
+  record 'adk       ', 1, false end, { 276 }
+  record 'sbk       ', 1, false end, { 277 }
+  record 'mpk       ', 1, false end, { 278 }
+  record 'dvk       ', 1, false end, { 279 }
+  record 'mdk       ', 1, false end, { 280 }
+  record 'anl       ', 1, false end, { 281 }
+  record 'orl       ', 1, false end, { 282 }
+  record 'xrl       ', 1, false end, { 283 }
+  record 'ngl       ', 1, false end, { 284 }
+  record 'abl       ', 1, false end, { 285 }
+  record 'eql       ', 1, false end, { 286 }
+  record 'gtl       ', 1, false end, { 287 }
+  record 'gtk       ', 1, false end, { 288 }
+  record 'sxl       ', 1, false end, { 289 }
+  record 'zxl       ', 1, false end, { 290 }
+  record 'lti       ', 1, false end, { 291 }
+  record 'ltu       ', 1, false end, { 292 }
+  record 'kti       ', 1, false end, { 293 }
+  record 'ktu       ', 1, false end, { 294 }
+  record 'ltk       ', 1, false end, { 295 }
+  record 'fll       ', 1, true  end, { 296 }
+  record 'flk       ', 1, true  end, { 297 }
+  record 'mkl       ', 1, false end, { 298 }
+  record '---       ', 0, false end { 299 }
 end;
 
 { 
@@ -861,7 +899,46 @@ sfptab: spfpar = array
    record 'wru       ', false, 4  end, { 112 }
    record 'wuz       ', false, 4  end, { 113 }
    record 'rdu       ', false, 3  end, { 114 }
-   record 'rduf      ', false, 4  end { 115 }
+   record 'rduf      ', false, 4  end, { 115 }
+   { long read and write, the long is by address, and the radix is the last
+     parameter }
+   record 'wrl       ', false, 4  end, { 116 }
+   record 'wlz       ', false, 4  end, { 117 }
+   record 'wrk       ', false, 4  end, { 118 }
+   record 'wkz       ', false, 4  end, { 119 }
+   record 'rdl       ', false, 3  end, { 120 }
+   record 'rdlf      ', false, 4  end, { 121 }
+   record 'rdk       ', false, 3  end, { 122 }
+   record 'rdkf      ', false, 4  end, { 123 }
+   { the long instructions }
+   record 'adl       ', true,  3  end, { 124 }
+   record 'sbl       ', true,  3  end, { 125 }
+   record 'mpl       ', true,  3  end, { 126 }
+   record 'dvl       ', true,  3  end, { 127 }
+   record 'mdl       ', true,  3  end, { 128 }
+   record 'adk       ', true,  3  end, { 129 }
+   record 'sbk       ', true,  3  end, { 130 }
+   record 'mpk       ', true,  3  end, { 131 }
+   record 'dvk       ', true,  3  end, { 132 }
+   record 'mdk       ', true,  3  end, { 133 }
+   record 'anl       ', true,  3  end, { 134 }
+   record 'orl       ', true,  3  end, { 135 }
+   record 'xrl       ', true,  3  end, { 136 }
+   record 'ngl       ', true,  2  end, { 137 }
+   record 'abl       ', true,  2  end, { 138 }
+   record 'eql       ', true,  2  end, { 139 }
+   record 'gtl       ', true,  2  end, { 140 }
+   record 'gtk       ', true,  2  end, { 141 }
+   record 'sxl       ', true,  2  end, { 142 }
+   record 'zxl       ', true,  2  end, { 143 }
+   record 'lti       ', true,  1  end, { 144 }
+   record 'ltu       ', true,  1  end, { 145 }
+   record 'kti       ', true,  1  end, { 146 }
+   record 'ktu       ', true,  1  end, { 147 }
+   record 'ltk       ', true,  1  end, { 148 }
+   record 'fll       ', true,  1  end, { 149 }
+   record 'flk       ', true,  1  end, { 150 }
+   record 'mkl       ', true,  3  end { 151 }
 end;
 
 var   
@@ -945,6 +1022,8 @@ fnendcnt    : integer; { function end label counter }
 { pre-assigned label numbers for base types }
 dwlint      : integer; { integer type label }
 dwlcrd      : integer; { cardinal type label }
+dwllng      : integer; { long integer type label }
+dwllcd      : integer; { long cardinal type label }
 dwlbool     : integer; { boolean type label }
 dwlchar     : integer; { char type label }
 dwlreal     : integer; { real type label }
@@ -3355,6 +3434,7 @@ begin
   sz := 0;
   if dwchk(pc) = 'i' then begin dwnxt(pc); sz := intsize end
   else if dwchk(pc) = 'u' then begin dwnxt(pc); sz := intsize end
+  else if dwchk(pc) in ['l', 'k'] then begin dwnxt(pc); sz := intsize*2 end
   else if dwchk(pc) = 'b' then begin dwnxt(pc); sz := boolsize end
   else if dwchk(pc) = 'c' then begin dwnxt(pc); sz := charsize end
   else if dwchk(pc) = 'n' then begin dwnxt(pc); sz := realsize end
@@ -3421,6 +3501,8 @@ begin
   c := dwchk(pc);
   if c = 'i' then begin dwnxt(pc); labnum := dwlint end
   else if c = 'u' then begin dwnxt(pc); labnum := dwlcrd end
+  else if c = 'l' then begin dwnxt(pc); labnum := dwllng end
+  else if c = 'k' then begin dwnxt(pc); labnum := dwllcd end
   else if c = 'b' then begin dwnxt(pc); labnum := dwlbool end
   else if c = 'c' then begin dwnxt(pc); labnum := dwlchar end
   else if c = 'n' then begin dwnxt(pc); labnum := dwlreal end
@@ -3725,6 +3807,8 @@ begin
   { initialize base type labels }
   dwlint := dwlnxt;
   dwlcrd := dwlnxt;
+  dwllng := dwlnxt;
+  dwllcd := dwlnxt;
   dwlbool := dwlnxt;
   dwlchar := dwlnxt;
   dwlreal := dwlnxt;
@@ -3791,6 +3875,20 @@ begin
   dwstrref(ns);
   writeln(prr, '        .byte   ', dwate_unsigned:1, ' /* DW_ATE_unsigned */');
   writeln(prr, '        .byte   ', intsize:1, ' /* byte_size */');
+
+  dwldef(dwllng); writeln(prr);
+  writeln(prr, '        .uleb128 ', dwab_bastyp:1, ' /* DW_TAG_base_type */');
+  ns := copy('linteger');
+  dwstrref(ns);
+  writeln(prr, '        .byte   ', dwate_signed:1, ' /* DW_ATE_signed */');
+  writeln(prr, '        .byte   ', intsize*2:1, ' /* byte_size */');
+
+  dwldef(dwllcd); writeln(prr);
+  writeln(prr, '        .uleb128 ', dwab_bastyp:1, ' /* DW_TAG_base_type */');
+  ns := copy('lcardinal');
+  dwstrref(ns);
+  writeln(prr, '        .byte   ', dwate_unsigned:1, ' /* DW_ATE_unsigned */');
+  writeln(prr, '        .byte   ', intsize*2:1, ' /* byte_size */');
 
   dwldef(dwlbool); writeln(prr);
   writeln(prr, '        .uleb128 ', dwab_bastyp:1, ' /* DW_TAG_base_type */');
