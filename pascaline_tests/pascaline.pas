@@ -2283,6 +2283,48 @@ begin
    writeln('cardinal25:  ', cy >= cz:5, ' s/b true');
    writeln('cardinal26:  ', cx >= cy:5, ' s/b false');
 
+   { cardinal values above maxint }
+   cx := maxcrd; cy := cx div 2 + 1;
+   writeln('cardinal27:  ', cx > maxint:5, ' s/b true');
+   writeln('cardinal28:  ', cy - 1 = maxint:5, ' s/b true');
+   writeln('cardinal29:  ', cx - cy = maxint:5, ' s/b true');
+   writeln('cardinal30:  ', cx div cy:1, ' s/b 1');
+   writeln('cardinal31:  ', cx mod cy = maxint:5, ' s/b true');
+   writeln('cardinal32:  ', (cy - 1) * 2 + 1 = cx:5, ' s/b true');
+   writeln('cardinal33:  ', cy > cx:5, ' s/b false');
+   writeln('cardinal34:  ', cy < cx:5, ' s/b true');
+   writeln('cardinal35:  ', cx >= cy:5, ' s/b true');
+   writeln('cardinal36:  ', cx <= cy:5, ' s/b false');
+   writeln('cardinal37:  ', cx and cy = cy:5, ' s/b true');
+   writeln('cardinal38:  ', cx xor cy = maxint:5, ' s/b true');
+   writeln('cardinal39:  ', cy or 1 > cy:5, ' s/b true');
+   writeln('cardinal40:  ', not cx:1, ' s/b 0');
+   writeln('cardinal41:  ', odd(cx):5, ' s/b true');
+   writeln('cardinal42:  ', odd(cy):5, ' s/b false');
+   writeln('cardinal43:  ', pred(cx) < cx:5, ' s/b true');
+   writeln('cardinal44:  ', succ(cy) > cy:5, ' s/b true');
+   writeln('cardinal45:  ', round(cx / cy):1, ' s/b 2');
+   cz := 4000000000;
+   writeln('cardinal46:  ', sqr(cz) > maxint:5, ' s/b true');
+   writeln('cardinal47:  ', sqr(cz) div cz = cz:5, ' s/b true');
+   { cardinal with integer gives integer }
+   cz := 10; x := 5;
+   writeln('cardinal48:  ', cz + x:1, ' s/b 15');
+   x := -5;
+   writeln('cardinal49:  ', cz + x:1, ' s/b 5');
+   writeln('cardinal50:  ', cz * x:1, ' s/b -50');
+   writeln('cardinal51:  ', x < cz:5, ' s/b true');
+   x := 0; for cz := cx - 2 to cx do x := x + 1;
+   writeln('cardinal52:  ', x:1, ' s/b 3');
+   x := 0; for cz := 2 downto 0 do x := x + 1;
+   writeln('cardinal53:  ', x:1, ' s/b 3');
+   writeln('cardinal54:  ', cx:1, ' s/b 18446744073709551615');
+   writeln('cardinal55:  ', cy:1, ' s/b 9223372036854775808');
+   writeln('cardinal56:  ', cy$:1, ' s/b 8000000000000000');
+   writeln('cardinal57:  ', cx&:1, ' s/b 1777777777777777777777');
+   writeln('cardinal58:  ', cy:#22, ' s/b 0009223372036854775808');
+   writeln('cardinal59:  ', cy:-22, '| s/b 9223372036854775808   |');
+
    { lcardinal variables }
    lcx := 43; lcy := 78; lcz := lcy;
    writeln('lcardinal1:   ', lcx + lcy:1, ' s/b 121');

@@ -346,7 +346,7 @@ const
       privexceptiontop                   = 121;
 
       stringlgth  = 1000; { longest string length we can buffer }
-      maxsp       = 111;  { number of predefined procedures/functions }
+      maxsp       = 115;  { number of predefined procedures/functions }
       maxinsm     = 255;  { maximum machine instruction code, 0-255 or byte }
       maxins      = 264;  { maximum instruction code including pseudo-instructions }
       maxalfa     = 10;   { maximum number of characters in alfa type }
@@ -445,12 +445,12 @@ type
                      pi_leqr,    { 162 } pi_leqb,    { 163 } pi_leqs,    { 164 }
                      pi_leqc,    { 165 } pi_leqm,    { 166 } pi_lesi,    { 167 }
                      pi_lesr,    { 168 } pi_lesb,    { 169 } pi_less,    { 170 }
-                     pi_lesc,    { 171 } pi_lesm,    { 172 } pi_ph1,     { 173 }
+                     pi_lesc,    { 171 } pi_lesm,    { 172 } pi_chku,    { 173 }
                      pi_mrkl,    { 174 } pi_ckvi,    { 175 } pi_cps,     { 176 }
                      pi_cpc,     { 177 } pi_aps,     { 178 } pi_ckvb,    { 179 }
-                     pi_ckvc,    { 180 } pi_ph11,    { 181 } pi_ph12,    { 182 }
-                     pi_ph13,    { 183 } pi_ph14,    { 184 } pi_ph15,    { 185 }
-                     pi_ph16,    { 186 } pi_cks,     { 187 } pi_cke,     { 188 }
+                     pi_ckvc,    { 180 } pi_adu,     { 181 } pi_sbu,     { 182 }
+                     pi_mpu,     { 183 } pi_dvu,     { 184 } pi_mdu,     { 185 }
+                     pi_fltu,    { 186 } pi_cks,     { 187 } pi_cke,     { 188 }
                      pi_inv,     { 189 } pi_ckla,    { 190 } pi_cta,     { 191 }
                      pi_ivti,    { 192 } pi_lodx,    { 193 } pi_ldox,    { 194 }
                      pi_strx,    { 195 } pi_srox,    { 196 } pi_stox,    { 197 }
@@ -464,14 +464,14 @@ type
                      pi_leqv,    { 219 } pi_geqv,    { 220 } pi_vdp,     { 221 }
                      pi_spc,     { 222 } pi_ccs,     { 223 } pi_scp,     { 224 }
                      pi_ldp,     { 225 } pi_vin,     { 226 } pi_vdd,     { 227 }
-                     pi_ph3,     { 228 } pi_ph4,     { 229 } pi_ph5,     { 230 }
-                     pi_ph6,     { 231 } pi_ph7,     { 232 } pi_ph8,     { 233 }
-                     pi_ph9,     { 234 } pi_stom,    { 235 } pi_rets,    { 236 }
+                     pi_flou,    { 228 } pi_grtu,    { 229 } pi_gequ,    { 230 }
+                     pi_lesu,    { 231 } pi_lequ,    { 232 } pi_andu,    { 233 }
+                     pi_ioru,    { 234 } pi_stom,    { 235 } pi_rets,    { 236 }
                      pi_retm,    { 237 } pi_ctb,     { 238 } pi_cpp,     { 239 }
                      pi_cpr,     { 240 } pi_lsa,     { 241 } pi_eext,    { 242 }
                      pi_wbs,     { 243 } pi_wbe,     { 244 } pi_sfr,     { 245 }
                      pi_cuf,     { 246 } pi_cif,     { 247 } pi_mpc,     { 248 }
-                     pi_cvf,     { 249 } pi_ph10,    { 250 } pi_cpl,     { 251 }
+                     pi_cvf,     { 249 } pi_xoru,    { 250 } pi_cpl,     { 251 }
                      pi_sfs,     { 252 } pi_sev,     { 253 } pi_mdc,     { 254 }
                      pi_ph2,     { 255 }
                      { past the 255 instruction, these instructions don't fit
@@ -744,7 +744,7 @@ fixed
         record 'less      ', false, 0, pi_less end,
         record 'lesc      ', false, 0, pi_lesc end,
         record 'lesm      ', false, intsize, pi_lesm end,
-        record '---       ', false, 0, pi_ph1 end,
+        record 'chku      ', false, intsize, pi_chku end,
         record 'mrkl*     ', false, intsize, pi_mrkl end,
         record 'ckvi      ', false, intsize, pi_ckvi end,
         record 'cps       ', false, 0, pi_cps end,
@@ -752,12 +752,12 @@ fixed
         record 'aps       ', false, intsize, pi_aps end,
         record 'ckvb      ', false, intsize, pi_ckvb end,
         record 'ckvc      ', false, intsize, pi_ckvc end,
-        record '---       ', false, 0, pi_ph11 end,
-        record '---       ', false, 0, pi_ph12 end,
-        record '---       ', false, 0, pi_ph13 end,
-        record '---       ', false, 0, pi_ph14 end,
-        record '---       ', false, 0, pi_ph15 end,
-        record '---       ', false, 0, pi_ph16 end,
+        record 'adu       ', false, 0, pi_adu end,
+        record 'sbu       ', false, 0, pi_sbu end,
+        record 'mpu       ', false, 0, pi_mpu end,
+        record 'dvu       ', false, 0, pi_dvu end,
+        record 'mdu       ', false, 0, pi_mdu end,
+        record 'fltu      ', false, 0, pi_fltu end,
         record 'cks       ', false, 0, pi_cks end,
         record 'cke       ', false, 0, pi_cke end,
         record 'inv       ', false, 0, pi_inv end,
@@ -799,13 +799,13 @@ fixed
         record 'ldp       ', false, 0, pi_ldp end,
         record 'vin       ', false, intsize*2, pi_vin end,
         record 'vdd       ', false, 0, pi_vdd end,
-        record '---       ', false, 0, pi_ph3 end,
-        record '---       ', false, 0, pi_ph4 end,
-        record '---       ', false, 0, pi_ph5 end,
-        record '---       ', false, 0, pi_ph6 end,
-        record '---       ', false, 0, pi_ph7 end,
-        record '---       ', false, 0, pi_ph8 end,
-        record '---       ', false, 0, pi_ph9 end,
+        record 'flou      ', false, 0, pi_flou end,
+        record 'grtu      ', false, 0, pi_grtu end,
+        record 'gequ      ', false, 0, pi_gequ end,
+        record 'lesu      ', false, 0, pi_lesu end,
+        record 'lequ      ', false, 0, pi_lequ end,
+        record 'andu      ', false, 0, pi_andu end,
+        record 'ioru      ', false, 0, pi_ioru end,
         record 'stom      ', false, intsize*2, pi_stom end,
         record 'rets      ', false, intsize, pi_rets end,
         record 'retm      ', false, intsize*2, pi_retm end,
@@ -821,7 +821,7 @@ fixed
         record 'cif       ', false, 0, pi_cif end,
         record 'mpc       ', false, 0, pi_mpc end,
         record 'cvf       ', false, intsize, pi_cvf end,
-        record '---       ', false, 0, pi_ph10 end,
+        record 'xoru      ', false, 0, pi_xoru end,
         record 'cpl       ', false, 0, pi_cpl end,
         record 'sfs       ', false, intsize*2, pi_sfs end,
         record 'sev       ', true , intsize, pi_sev end,
@@ -1365,6 +1365,96 @@ begin
     if i > 0 then p := p*2
   end;
   bxor := r
+end;
+
+(*-------------------------------------------------------------------------*)
+
+                        { Cardinal support }
+
+  { Cardinals are held in the store, and on the stack, as the integer of the
+    same pattern. These routines convert between that integer and the
+    cardinal, so that the cardinal operators can be carried out with the
+    cardinal arithmetic of the host. Where the target integer is smaller than
+    that of the host, the pattern is that of the target size. }
+
+(*-------------------------------------------------------------------------*)
+
+function i2u(i: integer): cardinal;
+var r: record case boolean of
+         true:  (i: integer);
+         false: (c: cardinal)
+       end;
+begin
+  if pmmaxint = maxint then begin r.i := i; i2u := r.c end
+  else if i < 0 then begin i := i+pmmaxint; i := i+pmmaxint; i2u := i+2 end
+  else i2u := i
+end;
+
+function u2i(c: cardinal): integer;
+var r: record case boolean of
+         true:  (i: integer);
+         false: (c: cardinal)
+       end;
+    i: integer;
+begin
+  if pmmaxint = maxint then begin r.c := c; u2i := r.i end
+  else if c > pmmaxint then begin
+    c := c-pmmaxint; i := c; i := i-pmmaxint; u2i := i-2
+  end else u2i := c
+end;
+
+{ find maximum cardinal }
+function umax: cardinal;
+begin umax := i2u(-1) end;
+
+{ add cardinals, overflow is flagged and the result wraps }
+procedure uadd(a, b: cardinal; var r: cardinal; var ovf: boolean);
+begin
+  ovf := b > umax-a;
+  if ovf then r := b-(umax-a)-1 else r := a+b
+end;
+
+{ subtract cardinals, overflow is flagged and the result wraps }
+procedure usub(a, b: cardinal; var r: cardinal; var ovf: boolean);
+begin
+  ovf := b > a;
+  if ovf then r := umax-(b-a)+1 else r := a-b
+end;
+
+function uand(a, b: cardinal): cardinal;
+var r, p: cardinal;
+begin
+  r := 0; p := 1;
+  while (a <> 0) and (b <> 0) do begin
+    if odd(a) and odd(b) then r := r+p;
+    a := a div 2; b := b div 2;
+    if (a <> 0) and (b <> 0) then p := p*2
+  end;
+  uand := r
+end;
+
+function uor(a, b: cardinal): cardinal;
+var r, p: cardinal;
+begin
+  r := 0; p := 1;
+  while (a <> 0) or (b <> 0) do begin
+    if odd(a) or odd(b) then r := r+p;
+    a := a div 2; b := b div 2;
+    if (a <> 0) or (b <> 0) then p := p*2
+  end;
+  uor := r
+end;
+
+function uxor(a, b: cardinal): cardinal;
+var r, p: cardinal;
+begin
+  r := 0; p := 1;
+  while (a <> 0) or (b <> 0) do begin
+    if odd(a) <> odd(b) then r := r+p;
+    a := a div 2; b := b div 2;
+    if (a <> 0) or (b <> 0) then p := p*2
+  end;
+  uxor := r
 end;
 
 { End of language extension routines }
@@ -2174,6 +2264,8 @@ procedure load;
          sptable[106] :='rxbo      ';     sptable[107] :='rxbb      ';
          sptable[108] :='rbxh      ';     sptable[109] :='rbxo      '; 
          sptable[110] :='rbxb      ';     sptable[111] :='sete      '; 
+         sptable[112] :='wru       ';     sptable[113] :='wuz       ';
+         sptable[114] :='rdu       ';     sptable[115] :='rduf      ';
 
          { constants are stored at top of memory, but relocated to the top of
            the code deck }
@@ -2240,6 +2332,24 @@ procedure load;
              labeltab[x].val:= labelvalue;
       end
    end;(*update*)
+
+   { Read integer from intermediate. This is used where the integer can be
+     the pattern of a cardinal, which includes the most negative integer. That
+     cannot be read as an integer, since it has no positive, and the number is
+     gathered as a negative here. }
+   procedure rdint(var i: integer);
+   var s: boolean;
+   begin
+     while (prd^ = ' ') and not eoln(prd) do get(prd);
+     s := false;
+     if prd^ = '-' then begin s := true; get(prd) end
+     else if prd^ = '+' then get(prd);
+     if not (prd^ in ['0'..'9']) then errorl('Number expected          ');
+     i := 0;
+     while prd^ in ['0'..'9'] do
+       begin i := i*10-(ord(prd^)-ord('0')); get(prd) end;
+     if not s then i := -i
+   end;
 
    procedure getnxt; { get next character }
    begin
@@ -2733,7 +2843,7 @@ procedure load;
                   then errorl('Invalid const table type ');
                 case ch of { constant type }
                   'i': begin
-                         getnxt; read(prd,i); alignu(intal, cstoff);
+                         getnxt; rdint(i); alignu(intal, cstoff);
                          putint(cstadr+cstoff,i); cstoff := cstoff+intsize
                        end;
                   'r': begin
@@ -2987,7 +3097,7 @@ procedure load;
           pi_ldcn, pi_ldcb,
           pi_ldcc:
             begin case ins[op].mi of  (*get q*)
-                           pi_ldci: begin read(prd,i); storeop;
+                           pi_ldci: begin rdint(i); storeop;
                                       if pc+intsize > cp then
                                          errorl('Program code overflow    ');
                                       putint(pc, i); pc := pc+intsize
@@ -3047,9 +3157,9 @@ procedure load;
                      end;
 
            pi_chki, pi_chka, pi_chks, pi_chkb,
-           pi_chkc, pi_ckla, pi_chkx,
+           pi_chkc, pi_ckla, pi_chkx, pi_chku,
            pi_cjp: begin
-                         read(prd,lb,ub); storeop;
+                         rdint(lb); rdint(ub); storeop;
                          if ins[op].mi = pi_cjp then
                            begin labelsearch; q1 := q end;
                          if (ins[op].mi = pi_chka) or
@@ -3119,6 +3229,10 @@ procedure load;
           pi_grti, pi_grtr, pi_grtb, pi_grts, pi_grtc,
           pi_leqi, pi_leqr, pi_leqb, pi_leqs, pi_leqc,
           pi_lesi, pi_lesr, pi_lesb, pi_less, pi_lesc,
+          pi_grtu, pi_gequ, pi_lesu, pi_lequ,
+
+          pi_adu, pi_sbu, pi_mpu, pi_dvu, pi_mdu,
+          pi_fltu, pi_flou, pi_andu, pi_ioru, pi_xoru,
 
           pi_ordi, pi_ordb, pi_ordc, pi_ordx,
 
@@ -3584,6 +3698,7 @@ procedure callsp;
        lz: boolean;
        fld: boolean;
        rx: integer;
+       u: cardinal;
 
    function buffn(fn: fileno): char;
    begin
@@ -3647,7 +3762,7 @@ procedure callsp;
 
    procedure readi(fn: fileno; var i: integer; var w: integer; fld: boolean; 
                    r: integer);
-   var s: integer; d: integer;
+   var s: integer; d: integer; lm: integer;
    function chkbuf: char;
    begin if w > 0 then chkbuf := buffn(fn) else chkbuf := ' ' end;
    procedure getbuf;
@@ -3673,7 +3788,7 @@ procedure callsp;
       s := +1; { set sign }
       { skip leading spaces }
       while (chkbuf = ' ') and not chkend do getbuf;
-      if not (chkbuf in ['+', '-', '0'..'9','$','%','&']) then
+      if not (chkbuf in ['+', '-', '$','%','&']) and not valchr then
         errore(InvalidIntegerFormat);
       if chkbuf = '$' then begin getbuf; r := 16 end
       else if chkbuf = '%' then begin getbuf; r := 2 end
@@ -3687,14 +3802,74 @@ procedure callsp;
         if valchr then begin
           if chkbuf in ['0'..'9'] then d := ord(chkbuf)-ord('0')
           else d := ord(lcase(chkbuf))-ord('a')+10;
-          if (i > pmmaxint div r) or
-             ((i = pmmaxint div r) and (d > pmmaxint mod r)) then
-            errore(IntegerValueOverFlow);
-          i := i*r+d; { add in new digit }
+          { the number is gathered as a negative, since the most negative
+            integer has no positive }
+          lm := -pmmaxint; if s < 0 then lm := lm-1;
+          if i < (lm+d) div r then errore(IntegerValueOverFlow);
+          i := i*r-d; { add in new digit }
           getbuf
         end
       end;
-      i := i*s; { place sign }
+      if s > 0 then i := -i; { place sign }
+      { if fielded, validate the rest of the field is blank }
+      if fld then while not chkend do begin
+        if chkbuf <> ' ' then errore(FieldNotBlank);
+        getbuf
+      end
+   end;
+
+   { read cardinal, as readi reads an integer. A cardinal has no sign, but a
+     '+' is accepted. }
+   procedure readu(fn: fileno; var u: cardinal; var w: integer; fld: boolean; 
+                   r: integer);
+   var d: integer; rc, dc, mx: cardinal;
+   function chkbuf: char;
+   begin if w > 0 then chkbuf := buffn(fn) else chkbuf := ' ' end;
+   procedure getbuf;
+   begin
+     if w > 0 then begin
+       if eoffn(fn) then errore(EndOfFile);
+       getfn(fn); w := w-1
+     end
+   end;
+   function chkend: boolean;
+   begin
+     chkend := (w = 0) or eoffn(fn)
+   end;
+   function valchr: boolean;
+   begin
+     valchr := 
+       ((chkbuf in ['0'..'9','_']) and (r = 10)) or
+       ((lcase(chkbuf) in ['0'..'9','a'..'f','_']) and (r = 16)) or
+       ((chkbuf in ['0'..'1','_']) and (r = 2)) or
+       ((chkbuf in ['0'..'7','_']) and (r = 8))
+   end;
+   begin
+      mx := umax; { find maximum cardinal }
+      { skip leading spaces }
+      while (chkbuf = ' ') and not chkend do getbuf;
+      if not (chkbuf in ['+', '$','%','&']) and not valchr then
+        errore(InvalidIntegerFormat);
+      if chkbuf = '$' then begin getbuf; r := 16 end
+      else if chkbuf = '%' then begin getbuf; r := 2 end
+      else if chkbuf = '&' then begin getbuf; r := 8 end
+      else if chkbuf = '+' then getbuf;
+      if not valchr then errore(InvalidIntegerFormat);
+      u := 0; { clear initial value }
+      rc := r;
+      while valchr do begin { parse digit }
+        while (chkbuf = '_') and not chkend do getbuf;
+        if valchr then begin
+          if chkbuf in ['0'..'9'] then d := ord(chkbuf)-ord('0')
+          else d := ord(lcase(chkbuf))-ord('a')+10;
+          dc := d;
+          if (u > mx div rc) or
+             ((u = mx div rc) and (dc > mx mod rc)) then
+            errore(IntegerValueOverFlow);
+          u := u*rc+dc; { add in new digit }
+          getbuf
+        end
+      end;
       { if fielded, validate the rest of the field is blank }
       if fld then while not chkend do begin
         if chkbuf <> ' ' then errore(FieldNotBlank);
@@ -3919,6 +4094,31 @@ procedure callsp;
      if sgn then write(f, '-');
      for i := maxdbf-d+1 to maxdbf do write(f, digit[i]);
      if (fl < 1) and (abs(fl) > ds) then write(f, ' ':abs(fl)-ds)
+   end;
+
+   { write cardinal, as writei writes an integer }
+   procedure writeu(var f: text; w: cardinal; fl: integer; r: integer;
+                    lz: boolean);
+   const maxubf = 80; { size of conversion buffer, for binary digits }
+   var digit: array [1..maxubf] of char; i: integer;
+       d, dg: integer; rc: cardinal;
+   procedure filllz(n: integer);
+   begin while n > 0 do begin write(f, '0'); n := n-1 end
+   end;
+   begin
+     for i := 1 to maxubf do digit[i] := ' ';
+     i := maxubf; d := 0; rc := r;
+     repeat
+       dg := w mod rc;
+       if dg < 10 then digit[i] := chr(dg+ord('0'))
+       else digit[i] := chr(dg-10+ord('a'));
+       w := w div rc; i := i-1; d := d+1
+     until w = 0;
+     if d > abs(fl) then if fl < 0 then fl := -d else fl := d;
+     if (fl > 0) and (fl > d) then
+       if lz then filllz(fl-d) else write(f, ' ':fl-d);
+     for i := maxubf-d+1 to maxubf do write(f, digit[i]);
+     if (fl < 1) and (abs(fl) > d) then write(f, ' ':abs(fl)-d)
    end;
 
    procedure writerf(var f: text; r: real; fl: integer; fr: integer);
@@ -4566,6 +4766,40 @@ begin (*callsp*)
                          { release to search vectors }
                        end;
            111(*sete*): begin popint(i) end; { noop for now }
+           112(*wru*),
+           113(*wuz*): begin popint(rd); popint(w); popint(i); popadr(ad);
+                            lz := q = 113;
+                            valfil(ad); fn := store[ad];
+                            if (w < 1) and iso7185 then
+                              errore(InvalidFieldSpecification);
+                            if fn <= commandfn then case fn of
+                                 outputfn: begin 
+                                   writeu(output, i2u(i), w, rd, lz);
+                                   newline := false end;
+                                 prrfn: writeu(prr, i2u(i), w, rd, lz);
+                                 errorfn: begin 
+                                   writeu(output, i2u(i), w, rd, lz);
+                                   newline := false end;
+                                 listfn: begin 
+                                   writeu(output, i2u(i), w, rd, lz);
+                                   newline := false end;
+                                 prdfn,inputfn,
+                                 commandfn: errore(WriteOnReadOnlyFile)
+                              end
+                            else begin
+                                if filstate[fn] <> fwrite then
+                                   errore(FileModeIncorrect);
+                                writeu(filtable[fn], i2u(i), w, rd, lz)
+                            end
+                      end;
+           114(*rdu*),
+           115(*rduf*): begin w := pmmaxint; fld := q = 115;
+                           popint(rx); if fld then popint(w);
+                           popadr(ad1); popadr(ad);
+                           valfil(ad); fn := store[ad]; 
+                           readu(fn, u, w, fld, rx);
+                           putint(ad1, u2i(u))
+                      end;
 
       end;(*case q*)
 end;(*callsp*)
@@ -4741,6 +4975,7 @@ end;
 procedure sinins;
 var ad,ad1,ad2,ad3,ad4: address; b: boolean; i,j,i1,i2 : integer; c1: char;
     i3,i4: integer; r1,r2: real; b1: boolean; s1,s2: settype;
+    u1,u2: cardinal;
     a1,a2,a3: address;
 begin
   if pc >= pctop then errorv(PCOutOfRange);
@@ -5203,6 +5438,49 @@ begin
                   errore(ValueOutOfRange)
                 end;
 
+    pi_chku: begin getq; popint(i1); pshint(i1);
+                  if (i2u(i1) < i2u(getint(q))) or
+                     (i2u(i1) > i2u(getint(q+intsize))) then
+                  errore(ValueOutOfRange)
+                end;
+    pi_adu: begin popint(i2); popint(i1);
+                  uadd(i2u(i1), i2u(i2), u1, b1);
+                  if dochkovf then if b1 then errore(IntegerValueOverflow);
+                  pshint(u2i(u1)) end;
+    pi_sbu: begin popint(i2); popint(i1);
+                  usub(i2u(i1), i2u(i2), u1, b1);
+                  if dochkovf then if b1 then errore(IntegerValueOverflow);
+                  pshint(u2i(u1)) end;
+    pi_mpu: begin popint(i2); popint(i1); u1 := i2u(i1); u2 := i2u(i2);
+                  { note the overflow is always checked, since the host
+                    cannot multiply without it }
+                  if u1 <> 0 then if u2 > umax div u1 then
+                    errore(IntegerValueOverflow);
+                  pshint(u2i(u1*u2)) end;
+    pi_dvu: begin popint(i2); popint(i1); u1 := i2u(i1); u2 := i2u(i2);
+                  if u2 = 0 then errore(ZeroDivide);
+                  pshint(u2i(u1 div u2)) end;
+    pi_mdu: begin popint(i2); popint(i1); u1 := i2u(i1); u2 := i2u(i2);
+                  if u2 = 0 then errore(InvalidDivisorToMod);
+                  pshint(u2i(u1 mod u2)) end;
+    pi_fltu: begin popint(i1); u1 := i2u(i1); r1 := u1; pshrel(r1) end;
+    pi_flou: begin poprel(r1); popint(i1); u1 := i2u(i1); r2 := u1;
+                   pshrel(r2); pshrel(r1) end;
+    pi_grtu: begin popint(i2); popint(i1); 
+                   pshint(ord(i2u(i1)>i2u(i2))) end;
+    pi_gequ: begin popint(i2); popint(i1); 
+                   pshint(ord(i2u(i1)>=i2u(i2))) end;
+    pi_lesu: begin popint(i2); popint(i1); 
+                   pshint(ord(i2u(i1)<i2u(i2))) end;
+    pi_lequ: begin popint(i2); popint(i1); 
+                   pshint(ord(i2u(i1)<=i2u(i2))) end;
+    pi_andu: begin popint(i2); popint(i1);
+                   pshint(u2i(uand(i2u(i1), i2u(i2)))) end;
+    pi_ioru: begin popint(i2); popint(i1);
+                   pshint(u2i(uor(i2u(i1), i2u(i2)))) end;
+    pi_xoru: begin popint(i2); popint(i1);
+                   pshint(u2i(uxor(i2u(i1), i2u(i2)))) end;
+
     pi_cks: pshint(0);
     pi_ckvi,
     pi_ckvx,
@@ -5610,11 +5888,7 @@ begin
                   end;
 
     { illegal instructions }
-    pi_ph1, pi_ph2, pi_ph3, pi_ph4,
-    pi_ph5, pi_ph6, pi_ph7, pi_ph8,
-    pi_ph9, pi_mpc, pi_ph10,
-    pi_ph11, pi_ph12, pi_ph13, pi_ph14,
-    pi_ph15, pi_ph16:
+    pi_ph2, pi_mpc:
       errorv(InvalidInstruction)
 
   end
@@ -6097,7 +6371,7 @@ begin enum := false; { not enumeration }
   if chkchr(pc) = 'b' then begin s := 0; e := 1 end
   else if chkchr(pc) = 'c' then begin s := ordminchar; e := ordmaxchar end
   { this is a cheat to make general integer sets work }
-  else if chkchr(pc) = 'i' then begin s := setlow; e := sethigh end
+  else if chkchr(pc) in ['i','u'] then begin s := setlow; e := sethigh end
   else begin
     texpect(pc, 'x'); { must be subrange or enum }
     texpect(pc, '('); if chkchr(pc) in ['0'..'9'] then begin { subrange }
@@ -6150,7 +6424,7 @@ procedure skptyp{(var pc: parctl)};
 var s,e: integer; enum: boolean;
 begin
   case chkchr(pc) of
-    'i','b','c','n', 'p', 'e': nxtchr(pc);
+    'i','u','b','c','n', 'p', 'e': nxtchr(pc);
     'x': begin getrng(pc, enum, s, e);
            if not enum then skptyp(pc)
          end;
@@ -6217,7 +6491,7 @@ procedure valsim(var v: expres; tdc: parctl);
 var s, e: integer; enum: boolean;
 begin
   case chkchr(tdc) of { type }
-    'i','p','b','c','x': if v.t <> rtint then error(etypmis);
+    'i','u','p','b','c','x': if v.t <> rtint then error(etypmis);
     'n': if v.t <> rtreal then error(etypmis);
     's': if v.t <> rtset then error(etypmis);
     'a': begin nxtchr(tdc); getrng(tdc, enum, s, e); { get range of index }
@@ -6237,7 +6511,7 @@ var s, e: integer; enum: boolean;
 begin
   valsim(v, tdc); { validate value matches type }
   case chkchr(tdc) of { type }
-    'i','p': begin nxtchr(tdc); wrtnum(output, v.i, r, fl, lz) end;
+    'i','u','p': begin nxtchr(tdc); wrtnum(output, v.i, r, fl, lz) end;
     'b': begin nxtchr(tdc);
            if v.i = 0 then write('false(0)') else write('true(1)')
          end;
@@ -6336,7 +6610,7 @@ procedure skptyp{(var pc: parctl)};
 var s,e: integer; enum: boolean;
 begin
   case chkchr(pc) of
-    'i','b','c','n', 'p', 'e': nxtchr(pc);
+    'i','u','b','c','n', 'p', 'e': nxtchr(pc);
     'x': begin getrng(pc, enum, s, e);
            if not enum then skptyp(pc)
          end;
@@ -6725,12 +6999,12 @@ begin syp := nil; undef := false; skpspc(dbc); c := chkchr(dbc);
   end else if chkchr(dbc) in ['a'..'z', 'A'..'Z', '_'] then begin
     p := 1; vartyp(syp, ad, p);
     setpar(tdc, syp^.digest, p); { set up type digest for parse }
-    if chkchr(tdc) in ['i', 'b','c','p','x','n','s'] then begin
+    if chkchr(tdc) in ['i', 'u', 'b','c','p','x','n','s'] then begin
       { scalar }
       simple := true;
       { note for simple loads we leave the digest pointing to type }
       if getdef(ad) then case chkchr(tdc) of
-        'i','p': begin r.t := rtint; r.i := getint(ad) end;
+        'i','u','p': begin r.t := rtint; r.i := getint(ad) end;
         'b','c': begin r.t := rtint; r.i := getbyt(ad) end;
         'x': begin ps := tdc.p; r.t := rtint;
                getrng(tdc, enum, s, e);
@@ -7366,9 +7640,9 @@ begin
         exptyp(syp, s, p, eres, sim, undef); setpar(stdc, syp^.digest, p);
         if undef then error(esrcudf);
         if sim then begin { simple }
-          if chkchr(tdc) in ['i', 'b','c','p','x','n','s','a'] then begin
+          if chkchr(tdc) in ['i', 'u', 'b','c','p','x','n','s','a'] then begin
             case chkchr(tdc) of
-              'i','p': begin if eres.t <> rtint then error(etypmis);
+              'i','u','p': begin if eres.t <> rtint then error(etypmis);
                          putint(ad, eres.i)
                        end;
               'b','c': begin if eres.t <> rtint then error(etypmis);
@@ -7404,7 +7678,7 @@ begin
         end else begin { set complex }
           if not mattyp(tdc, stdc) then error(etypmat);
           case chkchr(stdc) of
-            'i','b','c','n','x','p','s','e','f': error(esystem);
+            'i','u','b','c','n','x','p','s','e','f': error(esystem);
             'a','r': begin x := siztyp(stdc);
                        for i := 1 to x do
                          begin store[ad] := store[s]; putdef(ad, getdef(s));

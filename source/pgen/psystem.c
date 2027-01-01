@@ -1617,6 +1617,8 @@ void readi(filnum fn, long *i, long* w, boolean fld, long r)
 {
     long s;
     long d;
+    unsigned long u;  /* magnitude */
+    unsigned long lm; /* limit of magnitude */
 
    s = +1; /* set sign */
    /* skip leading spaces */
@@ -1633,20 +1635,22 @@ void readi(filnum fn, long *i, long* w, boolean fld, long r)
    else if (chkbuf(fn, *w) == '-') { getbuf(fn, w); s = -1; }
    if (!(valchr(chkbuf(fn, *w),r)))
      errore(modnam, __LINE__, INVALIDINTEGERFORMAT);
-   *i = 0; /* clear initial value */
+   u = 0; /* clear initial value */
    while (valchr(chkbuf(fn, *w),r)) { /* parse digit */
      while (chkbuf(fn, *w) == '_' && !chkend(fn, *w)) getbuf(fn, w);
      if (valchr(chkbuf(fn, *w),r)) {
        if (isdigit(chkbuf(fn, *w))) d = chkbuf(fn, *w)-'0';
        else d = tolower(chkbuf(fn, *w))-'a'+10;
-       if (*i > LONG_MAX/r ||
-           *i == LONG_MAX/r && d > LONG_MAX%r)
+       /* the number is gathered as a cardinal, since the most negative
+          integer has no positive */
+       lm = LONG_MAX; if (s < 0) lm++;
+       if (u > lm/r || u == lm/r && d > lm%r)
          errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
-       *i = *i*r+d; /* add in new digit */
+       u = u*r+d; /* add in new digit */
        getbuf(fn, w);
      }
    }
-   *i = *i*s; /* place sign */
+   if (s < 0) *i = -u; else *i = u; /* place sign */
    /* if fielded, validate the rest of the field is blank */
    if (fld) while (!chkend(fn, *w)) {
      if (chkbuf(fn, *w) != ' ') errore(modnam, __LINE__, FIELDNOTBLANK);
@@ -1678,6 +1682,75 @@ void readifp(pasfil* f, long *i, long* w, boolean fld, long r)
     fn = *f; /* get logical file no. */
 
     readi(fn, i, w, fld, r);
+
+}
+
+/** ****************************************************************************
+
+Read cardinal fielded
+
+Reads a cardinal from the given file with field, as readi() does an integer. A
+cardinal has no sign, but a '+' is accepted.
+
+*******************************************************************************/
+
+void readu(filnum fn, unsigned long *u, long* w, boolean fld, long r)
+{
+
+    unsigned long d;
+    unsigned long mx = ~(unsigned long)0; /* maximum cardinal */
+
+   /* skip leading spaces */
+   while (chkbuf(fn, *w) == ' ' && !chkend(fn, *w)) getbuf(fn, w);
+   if (!(chkbuf(fn, *w) == '+' ||
+         chkbuf(fn, *w) == '$' || chkbuf(fn, *w) == '&' || 
+         chkbuf(fn, *w) == '%' ||
+         valchr(chkbuf(fn, *w),r))) 
+        errore(modnam, __LINE__, INVALIDINTEGERFORMAT);
+   if (chkbuf(fn, *w) == '$') { getbuf(fn, w); r = 16; }
+   else if (chkbuf(fn, *w) == '&') { getbuf(fn, w); r = 8; }
+   else if (chkbuf(fn, *w) == '%') { getbuf(fn, w); r = 2; }
+   else if (chkbuf(fn, *w) == '+') getbuf(fn, w);
+   if (!(valchr(chkbuf(fn, *w),r)))
+     errore(modnam, __LINE__, INVALIDINTEGERFORMAT);
+   *u = 0; /* clear initial value */
+   while (valchr(chkbuf(fn, *w),r)) { /* parse digit */
+     while (chkbuf(fn, *w) == '_' && !chkend(fn, *w)) getbuf(fn, w);
+     if (valchr(chkbuf(fn, *w),r)) {
+       if (isdigit(chkbuf(fn, *w))) d = chkbuf(fn, *w)-'0';
+       else d = tolower(chkbuf(fn, *w))-'a'+10;
+       if (*u > mx/r || *u == mx/r && d > mx%r)
+         errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+       *u = *u*r+d; /* add in new digit */
+       getbuf(fn, w);
+     }
+   }
+   /* if fielded, validate the rest of the field is blank */
+   if (fld) while (!chkend(fn, *w)) {
+     if (chkbuf(fn, *w) != ' ') errore(modnam, __LINE__, FIELDNOTBLANK);
+     getbuf(fn, w);
+   }
+}
+
+/** ****************************************************************************
+
+Read cardinal fielded from file pointer
+
+This is the same as readu(), but takes a file pointer and validates it for 
+reading.
+
+*******************************************************************************/
+
+void readufp(pasfil* f, unsigned long *u, long* w, boolean fld, long r)
+
+{
+
+    int fn;
+
+    valfilrm(f); /* validate file for reading */
+    fn = *f; /* get logical file no. */
+
+    readu(fn, u, w, fld, r);
 
 }
 
@@ -2063,22 +2136,47 @@ is negative and a non-decimal radix is specified, an error results.
 
 *******************************************************************************/
 
+static void writeu(FILE* f, unsigned long w, boolean sgn, long fl, long r,
+                   long lz);
+
 static void writei(FILE* f, long w, long fl, long r, long lz)
 {
 
-    long i, d, ds;
-    char digit[MAXDBF];
-    boolean sgn;
-
     if (w < 0) {
 
-        sgn = TRUE; w = labs(w);
         if (r != 10) 
             errore(modnam, __LINE__, NONDECIMALRADIXOFNEGATIVE);
+        /* note that the negation is done as a cardinal, which gives the
+           magnitude of the most negative integer as well */
+        writeu(f, -(unsigned long)w, TRUE, fl, r, lz);
 
-    } else sgn = FALSE;
-    for (i = 0; i < MAXDBF; i++) digit[i] = ' ';
-    i = MAXDBF-1; d = 0;
+    } else writeu(f, w, FALSE, fl, r, lz);
+
+}
+
+/** ****************************************************************************
+
+Write cardinal with sign, radix, field and zero fill
+
+Writes a number to the output file, given as a cardinal and a sign. This is the
+common routine that integers and cardinals are written by: a cardinal is
+written without a sign, and an integer as its sign and magnitude. Accepts a
+field, a width, a radix and a flag indicating to zero fill, as writei().
+
+*******************************************************************************/
+
+/* size of conversion buffer, the most digits are those of binary radix */
+#define MAXUBF (sizeof(unsigned long)*8)
+
+static void writeu(FILE* f, unsigned long w, boolean sgn, long fl, long r,
+                   long lz)
+{
+
+    long i, d, ds;
+    char digit[MAXUBF];
+
+    for (i = 0; i < MAXUBF; i++) digit[i] = ' ';
+    i = MAXUBF-1; d = 0;
     do {
 
         if (w % r < 10) digit[i] = w % r+'0';
@@ -2091,8 +2189,47 @@ static void writei(FILE* f, long w, long fl, long r, long lz)
     if (fl > 0 && fl > ds)
       { if (lz) filllz(f, fl-ds); else fprintf(f, "%*c", (int)(fl-ds), ' '); }
     if (sgn) fputc('-', f);
-    for (i = MAXDBF-d; i < MAXDBF; i++) fputc(digit[i], f);
+    for (i = MAXUBF-d; i < MAXUBF; i++) fputc(digit[i], f);
     if (fl < 1 && labs(fl) > ds) fprintf(f, "%*c", (int)(labs(fl)-ds), ' ');
+
+}
+
+/** ****************************************************************************
+
+Write cardinal in radix
+
+Writes the given cardinal with give width, radix and zero fill, to the Pascal
+file.
+
+*******************************************************************************/
+
+static void writeupf(pasfil* f, unsigned long u, long w, long r, long lz)
+
+{
+
+    int fn;
+
+    valfilwm(f);
+    fn = *f;
+    if (w < 1 && psystem_iso7185) 
+        errore(modnam, __LINE__, INVALIDFIELDSPECIFICATION);
+    if (fn <= COMMANDFN) switch (fn) {
+
+        case OUTPUTFN: writeu(stdout, u, FALSE, w, r, lz); break;
+        case PRRFN: writeu(filtable[PRRFN], u, FALSE, w, r, lz); break;
+        case ERRORFN: writeu(stdout, u, FALSE, w, r, lz); break;
+        case LISTFN: writeu(stdout, u, FALSE, w, r, lz); break;
+        case INPUTFN:
+        case COMMANDFN: errore(modnam, __LINE__, WRITEONREADONLYFILE);
+            break;
+
+    } else {
+
+        if (filstate[fn] != fswrite) 
+            errore(modnam, __LINE__, FILEMODEINCORRECT);
+        writeu(filtable[fn], u, FALSE, w, r, lz);
+
+    }
 
 }
 
@@ -7306,6 +7443,97 @@ void psystem_sete(long err)
 {
 
     psystem_errret = err; /* set system error code */
+
+}
+
+/** ****************************************************************************
+
+Write cardinal in radix
+
+Writes out the given cardinal in the given radix, with the given field width.
+
+*******************************************************************************/
+
+void psystem_wru(
+    /* Pascal file to write to */ pasfil*       f,
+    /* Cardinal to write */       unsigned long u,
+    /* Field width */             long          w,
+    /* Radix */                   long          r
+)
+
+{
+
+    writeupf(f, u, w, r, FALSE); /* output in radix, not zero padded */
+
+}
+
+/** ****************************************************************************
+
+Write cardinal in radix with leading zero padding
+
+Writes out the given cardinal in the given radix, with the given field width.
+The field width is padded out with leading zeros.
+
+*******************************************************************************/
+
+void psystem_wuz(
+    /* Pascal file to write to */ pasfil*       f,
+    /* Cardinal to write */       unsigned long u,
+    /* Field width */             long          w,
+    /* Radix */                   long          r
+)
+
+{
+
+    writeupf(f, u, w, r, TRUE); /* output in radix, zero padded */
+
+}
+
+/** ****************************************************************************
+
+Read cardinal from text file in radix
+
+Reads a cardinal from the given text file in the given radix and returns it.
+
+*******************************************************************************/
+
+void psystem_rdu(
+    /* Pascal file to read from */ pasfil*        f,
+    /* cardinal to read */         unsigned long* u,
+    /* Radix */                    long           r
+)
+
+{
+
+    long w;
+
+    w = LONG_MAX;
+    readufp(f, u, &w, FALSE, r);
+    DEFSET(u, INTSIZE); /* what was read is defined */
+
+}
+
+/** ****************************************************************************
+
+Read cardinal from text file in radix with field
+
+Reads a cardinal from the given text file in the given radix, with the given
+field, and returns it. See the Pascaline specification. Only the characters in
+the indicated field will be used, even if followed by other digits.
+
+*******************************************************************************/
+
+void psystem_rduf(
+    /* Pascal file to read from */ pasfil*        f,
+    /* cardinal to read */         unsigned long* u,
+    /* Field */                    long           w,
+    /* Radix */                    long           r
+)
+
+{
+
+    readufp(f, u, &w, TRUE, r);
+    DEFSET(u, INTSIZE); /* what was read is defined */
 
 }
 
