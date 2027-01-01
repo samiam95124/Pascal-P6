@@ -43,8 +43,7 @@ from the operand to make it lcardinal and then passed.
 ## cardinal as implemented
 
 Cardinal is now its own type, 0..maxcrd, with maxcrd the all ones machine word
-(18446744073709551615 for 64 bits). lcardinal and maxlcrd are still the same as
-cardinal and maxcrd, and linteger as integer, until the long types are done.
+(18446744073709551615 for 64 bits). The long types are covered further on.
 
 ### the operators
 
@@ -120,3 +119,136 @@ A cardinal is 'u' in the type digest, and so in the linkage name of a routine
 with a cardinal parameter, where it used to be x(0,maxint)i. The modules in
 other languages that name such routines change with it: that is
 network_wrapper.asm, and the tables from tools/extgen/network.syms.
+
+## linteger and lcardinal as implemented
+
+linteger and lcardinal are two machine words, 128 bits for a 64 bit word, held
+low word first. maxlint is 170141183460469231731687303715884105727 and maxlcrd
+is 340282366920938463463374607431768211455. An integer constant above maxcrd
+is typed lcardinal.
+
+### how a long is held
+
+A long does not fit the expression stack as a value, so it is treated as a set
+is: the stack holds its address. The result of an operator goes to a temporary
+of the routine, whose address is the last operand of the instruction and is
+left as the result. A long is assigned by mov, passed as a value parameter by
+its address and copied by the routine called, and returned as a function
+result the way a set or record is.
+
+In pcom it is a structure form of its own (longs), not a scalar. So a long is
+not an ordinal: it cannot be a for loop control, a case selector, an array
+index or the base of a set, and there are no subranges of long (a subrange
+whose bounds go above maxcrd is an error). A fixed cannot be a long. A
+constant can be a long literal, another long constant, or the negative of one,
+but long constant expressions are not folded.
+
+### the operators
+
+All operands are addresses of longs, except where an integer (i), cardinal (u)
+or word (lo, hi) is marked.
+
+| Instruction | Stack | Result | pint/pmach/cmach | Was | pgen | Meaning |
+|---|---|---|---|---|---|---|
+| adl | a b d | d | 14 | retp | 271 | add long integers |
+| sbl | a b d | d | 93 | incb | 272 | subtract |
+| mpl | a b d | d | 94 | incc | 273 | multiply |
+| dvl | a b d | d | 98 | chkb | 274 | divide |
+| mdl | a b d | d | 99 | chkc | 275 | modulo |
+| adk | a b d | d | 103 | decb | 276 | add long cardinals |
+| sbk | a b d | d | 104 | decc | 277 | subtract |
+| mpk | a b d | d | 128 | reti | 278 | multiply |
+| dvk | a b d | d | 129 | retr | 279 | divide |
+| mdk | a b d | d | 134 | ordb | 280 | modulo |
+| anl | a b d | d | 136 | ordc | 281 | and |
+| orl | a b d | d | 139 | equb | 282 | or |
+| xrl | a b d | d | 141 | equc | 283 | xor |
+| ngl | a d | d | 145 | neqb | 284 | negate long integer |
+| abl | a d | d | 147 | neqc | 285 | absolute value of long integer |
+| eql | a b | boolean | 151 | geqb | 286 | equal |
+| gtl | a b | boolean | 153 | geqc | 287 | greater, long integers |
+| gtk | a b | boolean | 157 | grtb | 288 | greater, long cardinals |
+| sxl | i d | d | 159 | grtc | 289 | integer to long, sign extended |
+| zxl | u d | d | 163 | leqb | 290 | cardinal to long, zero extended |
+| lti | a | integer | 165 | leqc | 291 | long integer to integer, checked |
+| ltu | a | cardinal | 169 | lesb | 292 | long integer to cardinal, checked |
+| kti | a | integer | 171 | lesc | 293 | long cardinal to integer, checked |
+| ktu | a | cardinal | 199 | chkx | 294 | long cardinal to cardinal, checked |
+| ltk | a | a | 200 | ordx | 295 | check the long is in both long types |
+| fll | a | real | 201 | incx | 296 | long integer to real |
+| flk | a | real | 202 | decx | 297 | long cardinal to real |
+| mkl | lo hi d | d | 204 | retx | 298 | make long from low and high words |
+
+Less, less or equal, greater or equal and not equal are made from these with
+a swap of the operands and notb. succ and pred add and subtract a constant 1,
+sqr multiplies the operand by itself, odd is an and with 1, and not is an xor
+with all ones (maxlint for a linteger, which must not be negative).
+
+The interpreters have no free codes for these. They take codes whose action
+was the same as that of another code: the typed forms of ret, inc, dec, chk,
+ord and the comparisons, each of which does exactly what its integer or
+address form does. The intermediate keeps all of the old mnemonics. pint, as
+the assembler, now stores the code of the form that remains (retp, reti, retr
+and retx as reta, incb as inci, and so on), and the freed code executes the
+long instruction. The "Was" column gives the mnemonic that used to have the
+code. ordi is kept as the one ord code, which still does nothing, so that the
+addresses of the generated code do not move. 255 remains free.
+
+pgen and the LLVM generator do not expand the long instructions inline. Each
+becomes a call of a routine in psystem.c of the same name (psystem_adl and so
+on), through the same path as a system routine call.
+
+Overflow of a long operator is IntegerValueOverflow, a zero divisor
+ZeroDivide, and the divisor of mod must be above zero as for integer. The
+checked conversions give ValueOutOfRange.
+
+### mixing the types
+
+The compiler follows the table of 6.31. When either operand is long, the
+other is extended to long (sxl or zxl), and the result is lcardinal if both
+operands are unsigned and linteger otherwise. Unsigned here means cardinal,
+lcardinal, or an integer or linteger the compiler can see is not negative (a
+constant, or a subrange variable that starts at 0 or above), as for cardinal.
+Where an lcardinal meets a signed operand it is converted to linteger, with
+the ltk check that it is not above maxlint, and the same check is made where
+one long type is assigned or passed to the other. A long with a real is
+converted to real.
+
+A long assigned or passed to an integer or cardinal is narrowed with a range
+check (lti, ltu, kti, ktu). ord and chr of a long narrow it to integer first,
+and T(x) converts between the types in either direction.
+
+### input and output
+
+| Routine | Parameters | Meaning |
+|---|---|---|
+| wrl | file, address, width, radix | write long integer |
+| wlz | file, address, width, radix | write long integer with leading zeros |
+| wrk | file, address, width, radix | write long cardinal |
+| wkz | file, address, width, radix | write long cardinal with leading zeros |
+| rdl | file, address, radix | read long integer |
+| rdlf | file, address, field, radix | read long integer with field |
+| rdk | file, address, radix | read long cardinal |
+| rdkf | file, address, field, radix | read long cardinal with field |
+
+These are system routines 116 to 123 in the interpreters.
+
+### type digest
+
+linteger is 'l' and lcardinal is 'k' in the type digest and in linkage names.
+The network library declares its addresses as lcardinal, so its linkage names
+changed from 'u' to 'k', and those parameters are now passed by address as
+two words. The C wrappers take the network address from the low word, ignore
+the high word of a value, and clear it in a result. The interpreter external
+call tables (tools/extgen) pass them the same way.
+
+### not done
+
+- pint and pmach treat the most negative linteger (-maxlint-1) as an
+  overflow in some operators where cmach and the native code allow it.
+- A runtime error in a long operator of native code reports from psystem, not
+  with the line of the program.
+- The pint debugger does not print long variables as longs.
+- source/parser.pas (the language server front end) still has the old types.
+- The arm64 generator has the same changes as amd64 but has not been run.
+

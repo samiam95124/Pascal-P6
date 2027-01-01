@@ -7537,6 +7537,653 @@ void psystem_rduf(
 
 }
 
+/** ******************************************************************************
+
+Long integer and long cardinal
+
+The long integer and long cardinal types are twice the length of integer and
+cardinal. They are kept in store, and are passed here by address. The
+operations on them are the long instructions of the intermediate, and each is
+performed by the routine of the same name here. The operands are the addresses
+of longs, or are integers or cardinals. Where the result is a long, the address
+to place it is the last parameter, and is returned as the result.
+
+The operations are checked for overflow, as the integer and cardinal operations
+are.
+
+*******************************************************************************/
+
+#ifdef WRDSIZ64
+typedef __int128          plint; /* long integer */
+typedef unsigned __int128 plcrd; /* long cardinal */
+#else
+typedef long long          plint; /* long integer */
+typedef unsigned long long plcrd; /* long cardinal */
+#endif
+
+#define LNGSIZE (INTSIZE*2) /* size of long integer or cardinal */
+#define LNGBITS (LNGSIZE*8) /* number of bits in long */
+/* most negative long integer and the bit of its sign */
+#define LNGSGN ((plcrd)1 << (LNGBITS-1))
+#define LNGMIN ((plint)LNGSGN)
+
+/* get long integer or cardinal. These are not held to the alignment of the C
+   type, so are moved. */
+static plint getl(const void* a) { plint l; memcpy(&l, a, LNGSIZE); return l; }
+static plcrd getk(const void* a) { plcrd k; memcpy(&k, a, LNGSIZE); return k; }
+
+/* put long integer or cardinal, and return where it was put */
+static void* putl(void* d, plint l)
+
+{
+
+    memcpy(d, &l, LNGSIZE);
+    DEFSET(d, LNGSIZE); /* the result is defined */
+
+    return d;
+
+}
+
+static void* putk(void* d, plcrd k)
+
+{
+
+    memcpy(d, &k, LNGSIZE);
+    DEFSET(d, LNGSIZE); /* the result is defined */
+
+    return d;
+
+}
+
+/* long integer add, subtract, multiply, divide and modulo */
+
+void* psystem_adl(void* a, void* b, void* d)
+
+{
+
+    plint r;
+
+    if (__builtin_add_overflow(getl(a), getl(b), &r))
+        errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putl(d, r);
+
+}
+
+void* psystem_sbl(void* a, void* b, void* d)
+
+{
+
+    plint r;
+
+    if (__builtin_sub_overflow(getl(a), getl(b), &r))
+        errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putl(d, r);
+
+}
+
+void* psystem_mpl(void* a, void* b, void* d)
+
+{
+
+    plint r;
+
+    if (__builtin_mul_overflow(getl(a), getl(b), &r))
+        errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putl(d, r);
+
+}
+
+void* psystem_dvl(void* a, void* b, void* d)
+
+{
+
+    plint x = getl(a), y = getl(b);
+
+    if (!y) errore(modnam, __LINE__, ZERODIVIDE);
+    if (x == LNGMIN && y == -1)
+        errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putl(d, x/y);
+
+}
+
+void* psystem_mdl(void* a, void* b, void* d)
+
+{
+
+    plint x = getl(a), y = getl(b), r;
+
+    if (y <= 0) errore(modnam, __LINE__, INVALIDDIVISORTOMOD);
+    r = x%y;
+    if (r < 0) r += y; /* the result is never negative */
+
+    return putl(d, r);
+
+}
+
+/* long cardinal add, subtract, multiply, divide and modulo */
+
+void* psystem_adk(void* a, void* b, void* d)
+
+{
+
+    plcrd r;
+
+    if (__builtin_add_overflow(getk(a), getk(b), &r))
+        errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putk(d, r);
+
+}
+
+void* psystem_sbk(void* a, void* b, void* d)
+
+{
+
+    plcrd r;
+
+    if (__builtin_sub_overflow(getk(a), getk(b), &r))
+        errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putk(d, r);
+
+}
+
+void* psystem_mpk(void* a, void* b, void* d)
+
+{
+
+    plcrd r;
+
+    if (__builtin_mul_overflow(getk(a), getk(b), &r))
+        errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putk(d, r);
+
+}
+
+void* psystem_dvk(void* a, void* b, void* d)
+
+{
+
+    plcrd y = getk(b);
+
+    if (!y) errore(modnam, __LINE__, ZERODIVIDE);
+
+    return putk(d, getk(a)/y);
+
+}
+
+void* psystem_mdk(void* a, void* b, void* d)
+
+{
+
+    plcrd y = getk(b);
+
+    if (!y) errore(modnam, __LINE__, INVALIDDIVISORTOMOD);
+
+    return putk(d, getk(a)%y);
+
+}
+
+/* long and, or and exclusive or. These are of the bits, and so are the same
+   for long integer and cardinal. */
+
+void* psystem_anl(void* a, void* b, void* d)
+
+{
+
+    return putk(d, getk(a) & getk(b));
+
+}
+
+void* psystem_orl(void* a, void* b, void* d)
+
+{
+
+    return putk(d, getk(a) | getk(b));
+
+}
+
+void* psystem_xrl(void* a, void* b, void* d)
+
+{
+
+    return putk(d, getk(a) ^ getk(b));
+
+}
+
+/* long integer negate and absolute value */
+
+void* psystem_ngl(void* a, void* d)
+
+{
+
+    plint x = getl(a);
+
+    if (x == LNGMIN) errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putl(d, -x);
+
+}
+
+void* psystem_abl(void* a, void* d)
+
+{
+
+    plint x = getl(a);
+
+    if (x == LNGMIN) errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+
+    return putl(d, x < 0 ? -x : x);
+
+}
+
+/* long compare: equal (which is the same for integer and cardinal), long
+   integer greater than, and long cardinal greater than */
+
+long psystem_eql(void* a, void* b) { return getk(a) == getk(b); }
+
+long psystem_gtl(void* a, void* b) { return getl(a) > getl(b); }
+
+long psystem_gtk(void* a, void* b) { return getk(a) > getk(b); }
+
+/* extend integer and cardinal to long */
+
+void* psystem_sxl(long i, void* d) { return putl(d, i); }
+
+void* psystem_zxl(unsigned long u, void* d) { return putk(d, u); }
+
+/* convert long integer to integer and to cardinal, and long cardinal to integer
+   and to cardinal. The long must lie in the result. */
+
+long psystem_lti(void* a)
+
+{
+
+    plint x = getl(a);
+
+    if (x < LONG_MIN || x > LONG_MAX)
+        errore(modnam, __LINE__, VALUEOUTOFRANGE);
+
+    return (long)x;
+
+}
+
+unsigned long psystem_ltu(void* a)
+
+{
+
+    plint x = getl(a);
+
+    if (x < 0 || x > ~(unsigned long)0) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+
+    return (unsigned long)x;
+
+}
+
+long psystem_kti(void* a)
+
+{
+
+    plcrd x = getk(a);
+
+    if (x > LONG_MAX) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+
+    return (long)x;
+
+}
+
+unsigned long psystem_ktu(void* a)
+
+{
+
+    plcrd x = getk(a);
+
+    if (x > ~(unsigned long)0) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+
+    return (unsigned long)x;
+
+}
+
+/* check long lies in both the long integers and the long cardinals, which is
+   the condition to take one as the other */
+
+void* psystem_ltk(void* a)
+
+{
+
+    if (getk(a) & LNGSGN) errore(modnam, __LINE__, VALUEOUTOFRANGE);
+
+    return a;
+
+}
+
+/* convert long integer and long cardinal to real */
+
+double psystem_fll(void* a) { return (double)getl(a); }
+
+double psystem_flk(void* a) { return (double)getk(a); }
+
+/* make long from its low and high words */
+
+void* psystem_mkl(unsigned long lo, unsigned long hi, void* d)
+
+{
+
+    return putk(d, (plcrd)hi << (LNGBITS/2) | lo);
+
+}
+
+/*******************************************************************************
+
+Write long cardinal with sign, radix, field and zero fill
+
+Writes a number to the output file, given as a long cardinal and a sign, as
+writeu() does for cardinal. A long cardinal is written without a sign, and a
+long integer as its sign and magnitude.
+
+*******************************************************************************/
+
+static void writek(FILE* f, plcrd w, boolean sgn, long fl, long r, long lz)
+{
+
+    long i, d, ds;
+    char digit[LNGBITS];
+
+    for (i = 0; i < LNGBITS; i++) digit[i] = ' ';
+    i = LNGBITS-1; d = 0;
+    do {
+
+        if (w % r < 10) digit[i] = w % r+'0';
+        else digit[i] = w % r -10 +'a';
+        w = w / r; i = i-1; d = d+1;
+
+    } while (w != 0);
+    if (sgn) ds = d+1; else ds = d; /* add sign */
+    if (ds > labs(fl)) { if (fl < 0) fl = -ds; else fl = ds; }
+    if (fl > 0 && fl > ds)
+      { if (lz) filllz(f, fl-ds); else fprintf(f, "%*c", (int)(fl-ds), ' '); }
+    if (sgn) fputc('-', f);
+    for (i = LNGBITS-d; i < LNGBITS; i++) fputc(digit[i], f);
+    if (fl < 1 && labs(fl) > ds) fprintf(f, "%*c", (int)(labs(fl)-ds), ' ');
+
+}
+
+/*******************************************************************************
+
+Write long cardinal to Pascal file
+
+Writes the given long cardinal and sign with the given width, radix and zero
+fill, to the Pascal file.
+
+*******************************************************************************/
+
+static void writekpf(pasfil* f, plcrd u, boolean sgn, long w, long r, long lz)
+
+{
+
+    int fn;
+
+    valfilwm(f);
+    fn = *f;
+    if (w < 1 && psystem_iso7185)
+        errore(modnam, __LINE__, INVALIDFIELDSPECIFICATION);
+    if (fn <= COMMANDFN) switch (fn) {
+
+        case OUTPUTFN: writek(stdout, u, sgn, w, r, lz); break;
+        case PRRFN: writek(filtable[PRRFN], u, sgn, w, r, lz); break;
+        case ERRORFN: writek(stdout, u, sgn, w, r, lz); break;
+        case LISTFN: writek(stdout, u, sgn, w, r, lz); break;
+        case INPUTFN:
+        case COMMANDFN: errore(modnam, __LINE__, WRITEONREADONLYFILE);
+            break;
+
+    } else {
+
+        if (filstate[fn] != fswrite)
+            errore(modnam, __LINE__, FILEMODEINCORRECT);
+        writek(filtable[fn], u, sgn, w, r, lz);
+
+    }
+
+}
+
+/* write long integer to Pascal file, as its sign and magnitude */
+static void writelpf(pasfil* f, plint l, long w, long r, long lz)
+
+{
+
+    if (l < 0) {
+
+        if (r != 10) errore(modnam, __LINE__, NONDECIMALRADIXOFNEGATIVE);
+        /* the negation is done as a cardinal, which gives the magnitude of
+           the most negative as well */
+        writekpf(f, -(plcrd)l, TRUE, w, r, lz);
+
+    } else writekpf(f, l, FALSE, w, r, lz);
+
+}
+
+/*******************************************************************************
+
+Read long cardinal with sign
+
+Reads a long from the given file with field, as its magnitude, which is
+returned as a long cardinal, and its sign. If signed is true a '-' is accepted
+and the magnitude can be up to that of the most negative long integer for that,
+and the most positive otherwise. If not, the magnitude can be up to the largest
+long cardinal.
+
+*******************************************************************************/
+
+static plcrd readk(filnum fn, long* w, boolean fld, long r, boolean sgnd,
+                   boolean* neg)
+{
+
+    plcrd u;
+    plcrd d;
+    plcrd mx; /* maximum magnitude */
+
+   *neg = FALSE;
+   /* skip leading spaces */
+   while (chkbuf(fn, *w) == ' ' && !chkend(fn, *w)) getbuf(fn, w);
+   if (!(chkbuf(fn, *w) == '+' || (chkbuf(fn, *w) == '-' && sgnd) ||
+         chkbuf(fn, *w) == '$' || chkbuf(fn, *w) == '&' ||
+         chkbuf(fn, *w) == '%' ||
+         valchr(chkbuf(fn, *w),r)))
+        errore(modnam, __LINE__, INVALIDINTEGERFORMAT);
+   if (chkbuf(fn, *w) == '$') { getbuf(fn, w); r = 16; }
+   else if (chkbuf(fn, *w) == '&') { getbuf(fn, w); r = 8; }
+   else if (chkbuf(fn, *w) == '%') { getbuf(fn, w); r = 2; }
+   else if (chkbuf(fn, *w) == '+') getbuf(fn, w);
+   else if (chkbuf(fn, *w) == '-') { getbuf(fn, w); *neg = TRUE; }
+   if (!(valchr(chkbuf(fn, *w),r)))
+     errore(modnam, __LINE__, INVALIDINTEGERFORMAT);
+   if (!sgnd) mx = ~(plcrd)0; /* set maximum magnitude */
+   else if (*neg) mx = LNGSGN;
+   else mx = LNGSGN-1;
+   u = 0; /* clear initial value */
+   while (valchr(chkbuf(fn, *w),r)) { /* parse digit */
+     while (chkbuf(fn, *w) == '_' && !chkend(fn, *w)) getbuf(fn, w);
+     if (valchr(chkbuf(fn, *w),r)) {
+       if (isdigit(chkbuf(fn, *w))) d = chkbuf(fn, *w)-'0';
+       else d = tolower(chkbuf(fn, *w))-'a'+10;
+       if (u > mx/r || u == mx/r && d > mx%r)
+         errore(modnam, __LINE__, INTEGERVALUEOVERFLOW);
+       u = u*r+d; /* add in new digit */
+       getbuf(fn, w);
+     }
+   }
+   /* if fielded, validate the rest of the field is blank */
+   if (fld) while (!chkend(fn, *w)) {
+     if (chkbuf(fn, *w) != ' ') errore(modnam, __LINE__, FIELDNOTBLANK);
+     getbuf(fn, w);
+   }
+
+   return u;
+
+}
+
+/* read long integer from Pascal file to address */
+static void readlpf(pasfil* f, void* l, long* w, boolean fld, long r)
+
+{
+
+    plcrd   u;
+    boolean neg;
+
+    valfilrm(f); /* validate file for reading */
+    u = readk(*f, w, fld, r, TRUE, &neg);
+    putk(l, neg ? -u : u); /* place with sign */
+
+}
+
+/* read long cardinal from Pascal file to address */
+static void readkpf(pasfil* f, void* k, long* w, boolean fld, long r)
+
+{
+
+    boolean neg;
+
+    valfilrm(f); /* validate file for reading */
+    putk(k, readk(*f, w, fld, r, FALSE, &neg));
+
+}
+
+/** ****************************************************************************
+
+Write long integer and long cardinal in radix
+
+Writes out the given long in the given radix, with the given field width. There
+is a form with leading zero padding of each, where the field width is padded
+out with leading zeros.
+
+*******************************************************************************/
+
+void psystem_wrl(
+    /* Pascal file to write to */ pasfil* f,
+    /* Long integer to write */   void*   l,
+    /* Field width */             long    w,
+    /* Radix */                   long    r
+)
+
+{
+
+    writelpf(f, getl(l), w, r, FALSE); /* output in radix, not zero padded */
+
+}
+
+void psystem_wlz(
+    /* Pascal file to write to */ pasfil* f,
+    /* Long integer to write */   void*   l,
+    /* Field width */             long    w,
+    /* Radix */                   long    r
+)
+
+{
+
+    writelpf(f, getl(l), w, r, TRUE); /* output in radix, zero padded */
+
+}
+
+void psystem_wrk(
+    /* Pascal file to write to */ pasfil* f,
+    /* Long cardinal to write */  void*   k,
+    /* Field width */             long    w,
+    /* Radix */                   long    r
+)
+
+{
+
+    /* output in radix, not zero padded */
+    writekpf(f, getk(k), FALSE, w, r, FALSE);
+
+}
+
+void psystem_wkz(
+    /* Pascal file to write to */ pasfil* f,
+    /* Long cardinal to write */  void*   k,
+    /* Field width */             long    w,
+    /* Radix */                   long    r
+)
+
+{
+
+    writekpf(f, getk(k), FALSE, w, r, TRUE); /* output in radix, zero padded */
+
+}
+
+/** ****************************************************************************
+
+Read long integer and long cardinal from text file in radix
+
+Reads a long from the given text file in the given radix and places it. There
+is a form with field of each, see the Pascaline specification. Only the
+characters in the indicated field will be used, even if followed by other
+digits.
+
+*******************************************************************************/
+
+void psystem_rdl(
+    /* Pascal file to read from */ pasfil* f,
+    /* long integer to read */     void*   l,
+    /* Radix */                    long    r
+)
+
+{
+
+    long w;
+
+    w = LONG_MAX;
+    readlpf(f, l, &w, FALSE, r);
+
+}
+
+void psystem_rdlf(
+    /* Pascal file to read from */ pasfil* f,
+    /* long integer to read */     void*   l,
+    /* Field */                    long    w,
+    /* Radix */                    long    r
+)
+
+{
+
+    readlpf(f, l, &w, TRUE, r);
+
+}
+
+void psystem_rdk(
+    /* Pascal file to read from */ pasfil* f,
+    /* long cardinal to read */    void*   k,
+    /* Radix */                    long    r
+)
+
+{
+
+    long w;
+
+    w = LONG_MAX;
+    readkpf(f, k, &w, FALSE, r);
+
+}
+
+void psystem_rdkf(
+    /* Pascal file to read from */ pasfil* f,
+    /* long cardinal to read */    void*   k,
+    /* Field */                    long    w,
+    /* Radix */                    long    r
+)
+
+{
+
+    readkpf(f, k, &w, TRUE, r);
+
+}
+
 /** ****************************************************************************
 
 Initialize psystem support module

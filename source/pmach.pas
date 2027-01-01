@@ -352,7 +352,7 @@ const
       ExternalsNotEnabled                = 121;
       privexceptiontop                   = 121;
 
-      maxsp       = 115;  { number of predefined procedures/functions }
+      maxsp       = 123;  { number of predefined procedures/functions }
       maxins      = 255;  { maximum instruction code, 0-255 or byte }
       fillen      = 2000; { maximum length of filenames }
       maxsym      = 20;   { maximum length of symbol/module name }
@@ -379,7 +379,7 @@ type
                      pi_sroi,    {   3 } pi_lda,     {   4 } pi_lao,     {   5 }
                      pi_stoi,    {   6 } pi_ldcs,    {   7 } pi_cjp,     {   8 }
                      pi_indi,    {   9 } pi_inci,    {  10 } pi_mst,     {  11 }
-                     pi_cup,     {  12 } pi_rip,     {  13 } pi_retp,    {  14 }
+                     pi_cup,     {  12 } pi_rip,     {  13 } pi_adl,     {  14 }
                      pi_csp,     {  15 } pi_ixa,     {  16 } pi_equa,    {  17 }
                      pi_neqa,    {  18 } pi_brk,     {  19 } pi_lnp,     {  20 }
                      pi_cal,     {  21 } pi_ret,     {  22 } pi_ujp,     {  23 }
@@ -406,10 +406,10 @@ type
                      pi_stoc,    {  84 } pi_inda,    {  85 } pi_indr,    {  86 }
                      pi_inds,    {  87 } pi_indb,    {  88 } pi_indc,    {  89 }
                      pi_inca,    {  90 } pi_suv,     {  91 } pi_vbs,     {  92 }
-                     pi_incb,    {  93 } pi_incc,    {  94 } pi_chka,    {  95 }
-                     pi_vbe,     {  96 } pi_chks,    {  97 } pi_chkb,    {  98 }
-                     pi_chkc,    {  99 } pi_cvbi,    { 100 } pi_ivtx,    { 101 }
-                     pi_ivtb,    { 102 } pi_decb,    { 103 } pi_decc,    { 104 }
+                     pi_sbl,     {  93 } pi_mpl,     {  94 } pi_chka,    {  95 }
+                     pi_vbe,     {  96 } pi_chks,    {  97 } pi_dvl,     {  98 }
+                     pi_mdl,     {  99 } pi_cvbi,    { 100 } pi_ivtx,    { 101 }
+                     pi_ivtb,    { 102 } pi_adk,     { 103 } pi_sbk,     { 104 }
                      pi_loda,    { 105 } pi_lodr,    { 106 } pi_lods,    { 107 }
                      pi_lodb,    { 108 } pi_lodc,    { 109 } pi_rgs,     { 110 }
                      pi_ivtc,    { 111 } pi_ipj,     { 112 } pi_cip,     { 113 }
@@ -417,22 +417,22 @@ type
                      pi_dmp,     { 117 } pi_swp,     { 118 } pi_tjp,     { 119 }
                      pi_lip,     { 120 } pi_cvbc,    { 121 } pi_vis,     { 122 }
                      pi_ldci,    { 123 } pi_ldcr,    { 124 } pi_ldcn,    { 125 }
-                     pi_ldcb,    { 126 } pi_ldcc,    { 127 } pi_reti,    { 128 }
-                     pi_retr,    { 129 } pi_retc,    { 130 } pi_retb,    { 131 }
-                     pi_reta,    { 132 } pi_vip,     { 133 } pi_ordb,    { 134 }
-                     pi_lcp,     { 135 } pi_ordc,    { 136 } pi_equi,    { 137 }
-                     pi_equr,    { 138 } pi_equb,    { 139 } pi_equs,    { 140 }
-                     pi_equc,    { 141 } pi_equm,    { 142 } pi_neqi,    { 143 }
-                     pi_neqr,    { 144 } pi_neqb,    { 145 } pi_neqs,    { 146 }
-                     pi_neqc,    { 147 } pi_neqm,    { 148 } pi_geqi,    { 149 }
-                     pi_geqr,    { 150 } pi_geqb,    { 151 } pi_geqs,    { 152 }
-                     pi_geqc,    { 153 } pi_geqm,    { 154 } pi_grti,    { 155 }
-                     pi_grtr,    { 156 } pi_grtb,    { 157 } pi_grts,    { 158 }
-                     pi_grtc,    { 159 } pi_grtm,    { 160 } pi_leqi,    { 161 }
-                     pi_leqr,    { 162 } pi_leqb,    { 163 } pi_leqs,    { 164 }
-                     pi_leqc,    { 165 } pi_leqm,    { 166 } pi_lesi,    { 167 }
-                     pi_lesr,    { 168 } pi_lesb,    { 169 } pi_less,    { 170 }
-                     pi_lesc,    { 171 } pi_lesm,    { 172 } pi_chku,    { 173 }
+                     pi_ldcb,    { 126 } pi_ldcc,    { 127 } pi_mpk,     { 128 }
+                     pi_dvk,     { 129 } pi_retc,    { 130 } pi_retb,    { 131 }
+                     pi_reta,    { 132 } pi_vip,     { 133 } pi_mdk,     { 134 }
+                     pi_lcp,     { 135 } pi_anl,     { 136 } pi_equi,    { 137 }
+                     pi_equr,    { 138 } pi_orl,     { 139 } pi_equs,    { 140 }
+                     pi_xrl,     { 141 } pi_equm,    { 142 } pi_neqi,    { 143 }
+                     pi_neqr,    { 144 } pi_ngl,     { 145 } pi_neqs,    { 146 }
+                     pi_abl,     { 147 } pi_neqm,    { 148 } pi_geqi,    { 149 }
+                     pi_geqr,    { 150 } pi_eql,     { 151 } pi_geqs,    { 152 }
+                     pi_gtl,     { 153 } pi_geqm,    { 154 } pi_grti,    { 155 }
+                     pi_grtr,    { 156 } pi_gtk,     { 157 } pi_grts,    { 158 }
+                     pi_sxl,     { 159 } pi_grtm,    { 160 } pi_leqi,    { 161 }
+                     pi_leqr,    { 162 } pi_zxl,     { 163 } pi_leqs,    { 164 }
+                     pi_lti,     { 165 } pi_leqm,    { 166 } pi_lesi,    { 167 }
+                     pi_lesr,    { 168 } pi_ltu,     { 169 } pi_less,    { 170 }
+                     pi_kti,     { 171 } pi_lesm,    { 172 } pi_chku,    { 173 }
                      pi_mrkl,    { 174 } pi_ckvi,    { 175 } pi_cps,     { 176 }
                      pi_cpc,     { 177 } pi_aps,     { 178 } pi_ckvb,    { 179 }
                      pi_ckvc,    { 180 } pi_adu,     { 181 } pi_sbu,     { 182 }
@@ -441,9 +441,9 @@ type
                      pi_inv,     { 189 } pi_ckla,    { 190 } pi_cta,     { 191 }
                      pi_ivti,    { 192 } pi_lodx,    { 193 } pi_ldox,    { 194 }
                      pi_strx,    { 195 } pi_srox,    { 196 } pi_stox,    { 197 }
-                     pi_indx,    { 198 } pi_chkx,    { 199 } pi_ordx,    { 200 }
-                     pi_incx,    { 201 } pi_decx,    { 202 } pi_ckvx,    { 203 }
-                     pi_retx,    { 204 } pi_noti,    { 205 } pi_xor,     { 206 }
+                     pi_indx,    { 198 } pi_ktu,     { 199 } pi_ltk,     { 200 }
+                     pi_fll,     { 201 } pi_flk,     { 202 } pi_ckvx,    { 203 }
+                     pi_mkl,     { 204 } pi_noti,    { 205 } pi_xor,     { 206 }
                      pi_bge,     { 207 } pi_ede,     { 208 } pi_mse,     { 209 }
                      pi_apc,     { 210 } pi_cxs,     { 211 } pi_cxc,     { 212 }
                      pi_lft,     { 213 } pi_max,     { 214 } pi_equv,    { 215 }
@@ -1344,6 +1344,91 @@ end;
 
 }
 
+{ The long integer and long cardinal are two words in store, the low word
+  first. They are calculated in the long types of the host. }
+
+{ find the number of values of a word }
+function lngwrd: lcardinal;
+var k: lcardinal;
+begin k := umax; lngwrd := k+1 end;
+
+{ find maximum long cardinal }
+function lcdmax: lcardinal;
+begin lcdmax := (lngwrd-1)*lngwrd+(lngwrd-1) end;
+
+{ find maximum long integer }
+function lngmax: linteger;
+var k: lcardinal;
+begin k := (lngwrd div 2-1)*lngwrd+(lngwrd-1); lngmax := k end;
+
+{ get long cardinal from store }
+function getlcd(a: address): lcardinal;
+var k: lcardinal;
+begin k := i2u(getint(a+intsize)); getlcd := k*lngwrd+i2u(getint(a)) end;
+
+{ put long cardinal to store }
+procedure putlcd(a: address; k: lcardinal);
+var lo, hi: cardinal;
+begin
+  lo := k mod lngwrd; hi := k div lngwrd;
+  putint(a, u2i(lo)); putint(a+intsize, u2i(hi))
+end;
+
+{ get long integer from store }
+function getlng(a: address): linteger;
+var k: lcardinal; l: linteger;
+begin
+  if getint(a+intsize) >= 0 then begin k := getlcd(a); getlng := k end
+  else begin
+    { negative: found from the not of it, which is not }
+    k := umax-i2u(getint(a+intsize));
+    k := k*lngwrd+(umax-i2u(getint(a)));
+    l := k; getlng := -l-1
+  end
+end;
+
+{ put long integer to store }
+procedure putlng(a: address; l: linteger);
+var k: lcardinal; lo, hi: cardinal;
+begin
+  if l >= 0 then begin k := l; putlcd(a, k) end
+  else begin
+    { negative: placed as the not of the not of it }
+    l := -(l+1); k := l; lo := k mod lngwrd; hi := k div lngwrd;
+    putint(a, u2i(umax-lo)); putint(a+intsize, u2i(umax-hi))
+  end
+end;
+
+{ check long integer is not the most negative pattern, which has no
+  positive }
+procedure lngchk(l: linteger);
+begin if l < -lngmax then errore(IntegerValueOverflow) end;
+
+{ add, subtract and multiply long integers, with overflow check }
+function lngadd(a, b: linteger): linteger;
+begin
+  if b > 0 then begin if a > lngmax-b then errore(IntegerValueOverflow) end
+  else if b < 0 then
+    begin if a < -lngmax-b then errore(IntegerValueOverflow) end;
+  lngadd := a+b
+end;
+
+function lngsub(a, b: linteger): linteger;
+begin
+  if b < 0 then begin if a > lngmax+b then errore(IntegerValueOverflow) end
+  else if b > 0 then
+    begin if a < -lngmax+b then errore(IntegerValueOverflow) end;
+  lngsub := a-b
+end;
+
+function lngmul(a, b: linteger): linteger;
+begin
+  lngchk(a); lngchk(b);
+  if (a <> 0) and (b <> 0) then
+    if abs(a) > lngmax div abs(b) then errore(IntegerValueOverflow);
+  lngmul := a*b
+end;
+
 procedure popint(var i: integer); begin i := getint(sp); sp := sp+intsize end;
 procedure pshint(i: integer); begin sp := sp-intsize; putint(sp, i) end;
 procedure poprel(var r: real); begin r := getrel(sp); sp := sp+realsize end;
@@ -1776,6 +1861,7 @@ procedure callsp;
        fld: boolean;
        rx: integer;
        u: cardinal;
+       lk: lcardinal; ll: linteger; lsgn: boolean;
 
    function buffn(fn: fileno): char;
    begin 
@@ -2196,6 +2282,98 @@ procedure callsp;
        if lz then filllz(fl-d) else write(f, ' ':fl-d);
      for i := maxubf-d+1 to maxubf do write(f, digit[i]);
      if (fl < 1) and (abs(fl) > d) then write(f, ' ':abs(fl)-d)
+   end;
+
+   { write long cardinal with sign, as writeu writes a cardinal. A long
+     integer is written as its sign and magnitude. }
+   procedure writek(var f: text; w: lcardinal; sgn: boolean; fl: integer;
+                    r: integer; lz: boolean);
+   const maxkbf = 140; { size of conversion buffer, for binary digits }
+   var digit: array [1..maxkbf] of char; i: integer;
+       d, ds, dg: integer; rc: lcardinal;
+   procedure filllz(n: integer);
+   begin while n > 0 do begin write(f, '0'); n := n-1 end
+   end;
+   begin
+     for i := 1 to maxkbf do digit[i] := ' ';
+     i := maxkbf; d := 0; rc := r;
+     repeat
+       dg := w mod rc;
+       if dg < 10 then digit[i] := chr(dg+ord('0'))
+       else digit[i] := chr(dg-10+ord('a'));
+       w := w div rc; i := i-1; d := d+1
+     until w = 0;
+     if sgn then ds := d+1 else ds := d; { add sign }
+     if ds > abs(fl) then if fl < 0 then fl := -ds else fl := ds;
+     if (fl > 0) and (fl > ds) then
+       if lz then filllz(fl-ds) else write(f, ' ':fl-ds);
+     if sgn then write(f, '-');
+     for i := maxkbf-d+1 to maxkbf do write(f, digit[i]);
+     if (fl < 1) and (abs(fl) > ds) then write(f, ' ':abs(fl)-ds)
+   end;
+
+   { Read long as its magnitude and sign, as readu reads a cardinal. If
+     sgnd is true, a '-' is accepted, and the magnitude is held to that of
+     a long integer. If not, it is held to that of a long cardinal. }
+   procedure readk(fn: fileno; var u: lcardinal; var neg: boolean;
+                   var w: integer; fld: boolean; r: integer; sgnd: boolean);
+   var d: integer; rc, dc, mx: lcardinal;
+   function chkbuf: char;
+   begin if w > 0 then chkbuf := buffn(fn) else chkbuf := ' ' end;
+   procedure getbuf;
+   begin
+     if w > 0 then begin
+       if eoffn(fn) then errore(EndOfFile);
+       getfn(fn); w := w-1
+     end
+   end;
+   function chkend: boolean;
+   begin
+     chkend := (w = 0) or eoffn(fn)
+   end;
+   function valchr: boolean;
+   begin
+     valchr := 
+       ((chkbuf in ['0'..'9','_']) and (r = 10)) or
+       ((lcase(chkbuf) in ['0'..'9','a'..'f','_']) and (r = 16)) or
+       ((chkbuf in ['0'..'1','_']) and (r = 2)) or
+       ((chkbuf in ['0'..'7','_']) and (r = 8))
+   end;
+   begin
+      neg := false;
+      { skip leading spaces }
+      while (chkbuf = ' ') and not chkend do getbuf;
+      if not (chkbuf in ['+', '$','%','&']) and not valchr and
+         not ((chkbuf = '-') and sgnd) then
+        errore(InvalidIntegerFormat);
+      if chkbuf = '$' then begin getbuf; r := 16 end
+      else if chkbuf = '%' then begin getbuf; r := 2 end
+      else if chkbuf = '&' then begin getbuf; r := 8 end
+      else if chkbuf = '+' then getbuf
+      else if chkbuf = '-' then begin getbuf; neg := true end;
+      if not valchr then errore(InvalidIntegerFormat);
+      { find maximum magnitude }
+      if sgnd then mx := lngmax else mx := lcdmax;
+      u := 0; { clear initial value }
+      rc := r;
+      while valchr do begin { parse digit }
+        while (chkbuf = '_') and not chkend do getbuf;
+        if valchr then begin
+          if chkbuf in ['0'..'9'] then d := ord(chkbuf)-ord('0')
+          else d := ord(lcase(chkbuf))-ord('a')+10;
+          dc := d;
+          if (u > mx div rc) or
+             ((u = mx div rc) and (dc > mx mod rc)) then
+            errore(IntegerValueOverFlow);
+          u := u*rc+dc; { add in new digit }
+          getbuf
+        end
+      end;
+      { if fielded, validate the rest of the field is blank }
+      if fld then while not chkend do begin
+        if chkbuf <> ' ' then errore(FieldNotBlank);
+        getbuf
+      end
    end;
 
    procedure writerf(var f: text; r: real; fl: integer; fr: integer);
@@ -2845,6 +3023,58 @@ begin (*callsp*)
                            readu(fn, u, w, fld, rx);
                            putint(ad1, u2i(u))
                       end;
+           116(*wrl*),
+           117(*wlz*),
+           118(*wrk*),
+           119(*wkz*): begin popint(rd); popint(w); popadr(ad1); popadr(ad);
+                            lz := (q = 117) or (q = 119);
+                            { find the magnitude and sign }
+                            lsgn := false;
+                            if q <= 117 then begin
+                              ll := getlng(ad1);
+                              if ll < 0 then begin
+                                if rd <> 10 then
+                                  errore(NondecimalRadixOfNegative);
+                                lsgn := true; ll := -(ll+1); lk := ll;
+                                lk := lk+1
+                              end else lk := ll
+                            end else lk := getlcd(ad1);
+                            valfil(ad); fn := store[ad];
+                            if (w < 1) and iso7185 then
+                              errore(InvalidFieldSpecification);
+                            if fn <= commandfn then case fn of
+                                 outputfn: begin 
+                                   writek(output, lk, lsgn, w, rd, lz);
+                                   newline := false end;
+                                 prrfn: writek(prr, lk, lsgn, w, rd, lz);
+                                 errorfn: begin 
+                                   writek(output, lk, lsgn, w, rd, lz);
+                                   newline := false end;
+                                 listfn: begin 
+                                   writek(output, lk, lsgn, w, rd, lz);
+                                   newline := false end;
+                                 prdfn,inputfn,
+                                 commandfn: errore(WriteOnReadOnlyFile)
+                              end
+                            else begin
+                                if filstate[fn] <> fwrite then
+                                   errore(FileModeIncorrect);
+                                writek(filtable[fn], lk, lsgn, w, rd, lz)
+                            end
+                      end;
+           120(*rdl*),
+           121(*rdlf*),
+           122(*rdk*),
+           123(*rdkf*): begin w := pmmaxint; fld := (q = 121) or (q = 123);
+                           popint(rx); if fld then popint(w);
+                           popadr(ad1); popadr(ad);
+                           valfil(ad); fn := store[ad]; 
+                           readk(fn, lk, lsgn, w, fld, rx, q <= 121);
+                           if q <= 121 then begin
+                             ll := lk; if lsgn then ll := -ll;
+                             putlng(ad1, ll)
+                           end else putlcd(ad1, lk)
+                      end;
                        
       end;(*case q*)
 end;(*callsp*)
@@ -2852,7 +3082,7 @@ end;(*callsp*)
 procedure sinins;
 var ad,ad1,ad2,ad3,ad4: address; b: boolean; i,j,i1,i2 : integer; c1: char;
     i3,i4: integer; r1,r2: real; b1: boolean; s1,s2: settype;
-    u1,u2: cardinal; 
+    u1,u2: cardinal; ln1,ln2: linteger; lk1,lk2: lcardinal; 
     a1,a2,a3: address;
 begin
   if pc >= pctop then errorv(PCOutOfRange);
@@ -2957,9 +3187,6 @@ begin
     pi_indb: begin getq; popadr(ad); pshint(ord(getbol(ad+q))) end;
     pi_indc: begin getq; popadr(ad); pshint(ord(getchr(ad+q))) end;
 
-    pi_incb,
-    pi_incc,
-    pi_incx,
     pi_inci: begin getq; popint(i1);
                    if dochkovf then if (i1<0) = (q<0) then
                       if maxint-abs(i1) < abs(q) then
@@ -3028,11 +3255,7 @@ begin
                    { clean result }
                    putint(sp, ord(getbol(sp)))
                  end;
-    pi_retp,
-    pi_reti,
-    pi_retx,
     pi_rets,
-    pi_retr,
     pi_reta: begin getq;
                    ep := getadr(mp+markep);
                    sp := mp; { index old mp }
@@ -3056,8 +3279,6 @@ begin
     pi_ixa: begin getq; popint(i); popadr(a1); pshadr(q*i+a1) end;
 
     pi_equa: begin popadr(a2); popadr(a1); pshint(ord(a1=a2)) end;
-    pi_equb,
-    pi_equc,
     pi_equi: begin popint(i2); popint(i1); pshint(ord(i1=i2)) end;
     pi_equr: begin poprel(r2); poprel(r1); pshint(ord(r1=r2)) end;
     pi_equs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
@@ -3068,8 +3289,6 @@ begin
                         compare(b, a1, a2); pshint(ord(b)) end;
 
     pi_neqa: begin popadr(a2); popadr(a1); pshint(ord(a1<>a2)) end;
-    pi_neqb,
-    pi_neqc,
     pi_neqi: begin popint(i2); popint(i1); pshint(ord(i1<>i2)) end;
     pi_neqr: begin poprel(r2); poprel(r1); pshint(ord(r1<>r2)) end;
     pi_neqs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
@@ -3079,8 +3298,6 @@ begin
     pi_neqv: begin popadr(a2); popint(i); q := i; popadr(a1); popint(i1);
                         compare(b, a1, a2); pshint(ord(not b)) end;
 
-    pi_geqb,
-    pi_geqc,
     pi_geqi: begin popint(i2); popint(i1); pshint(ord(i1>=i2)) end;
     pi_geqr: begin poprel(r2); poprel(r1); pshint(ord(r1>=r2)) end;
     pi_geqs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
@@ -3092,8 +3309,6 @@ begin
                         compare(b, a1, a2);
                         pshint(ord(b or (store[a1] >= store[a2]))) end;
 
-    pi_grtb,
-    pi_grtc,
     pi_grti: begin popint(i2); popint(i1); pshint(ord(i1>i2)) end;
     pi_grtr: begin poprel(r2); poprel(r1); pshint(ord(r1>r2)) end;
     pi_grts: errorv(SetInclusion);
@@ -3104,8 +3319,6 @@ begin
                         compare(b, a1, a2);
                         pshint(ord(not b and (store[a1] > store[a2]))) end;
 
-    pi_leqb,
-    pi_leqc,
     pi_leqi: begin popint(i2); popint(i1); pshint(ord(i1<=i2)) end;
     pi_leqr: begin poprel(r2); poprel(r1); pshint(ord(r1<=r2)) end;
     pi_leqs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
@@ -3117,8 +3330,6 @@ begin
                         compare(b, a1, a2);
                         pshint(ord(b or (store[a1] <= store[a2]))) end;
 
-    pi_lesb,
-    pi_lesc,
     pi_lesi: begin popint(i2); popint(i1); pshint(ord(i1<i2)) end;
     pi_lesr: begin poprel(r2); poprel(r1); pshint(ord(r1<r2)) end;
     pi_less: errorv(SetInclusion);
@@ -3164,9 +3375,6 @@ begin
                    for j := getint(q+intsize)+1 to sethigh do
                      if j in s1 then errorv(SetElementOutOfRange);
                  end;
-    pi_chkb,
-    pi_chkc,
-    pi_chkx,
     pi_chki: begin getq; popint(i1); pshint(i1);
                   if (i1 < getint(q)) or (i1 > getint(q+intsize)) then
                   errore(ValueOutOfRange)
@@ -3317,9 +3525,6 @@ begin
                 end;
     pi_lca: begin getq; pshadr(q) end;
 
-    pi_decb,
-    pi_decc,
-    pi_decx,
     pi_deci: begin getq; popint(i1);
                     if dochkovf then if (i1<0) <> (q<0) then
                       if maxint-abs(i1) < abs(q) then
@@ -3328,9 +3533,117 @@ begin
 
     pi_stp: stopins := true;
 
-    pi_ordb,
-    pi_ordc,
-    pi_ordx,
+    { Long integer and long cardinal. The operands are the addresses of
+      them, and the address for a long result is the last operand, and is
+      left as the result. }
+    pi_adl: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  putlng(ad3, lngadd(getlng(ad1), getlng(ad2)));
+                  pshadr(ad3) end;
+    pi_sbl: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  putlng(ad3, lngsub(getlng(ad1), getlng(ad2)));
+                  pshadr(ad3) end;
+    pi_mpl: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  putlng(ad3, lngmul(getlng(ad1), getlng(ad2)));
+                  pshadr(ad3) end;
+    pi_dvl: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  ln1 := getlng(ad1); ln2 := getlng(ad2);
+                  if ln2 = 0 then errore(ZeroDivide);
+                  lngchk(ln1); lngchk(ln2);
+                  putlng(ad3, ln1 div ln2); pshadr(ad3) end;
+    pi_mdl: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  ln1 := getlng(ad1); ln2 := getlng(ad2);
+                  if ln2 <= 0 then errore(InvalidDivisorToMod);
+                  putlng(ad3, ln1 mod ln2); pshadr(ad3) end;
+    pi_adk: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  lk1 := getlcd(ad1); lk2 := getlcd(ad2);
+                  if lk2 > lcdmax-lk1 then errore(IntegerValueOverflow);
+                  putlcd(ad3, lk1+lk2); pshadr(ad3) end;
+    pi_sbk: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  lk1 := getlcd(ad1); lk2 := getlcd(ad2);
+                  if lk2 > lk1 then errore(IntegerValueOverflow);
+                  putlcd(ad3, lk1-lk2); pshadr(ad3) end;
+    pi_mpk: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  lk1 := getlcd(ad1); lk2 := getlcd(ad2);
+                  if lk1 <> 0 then if lk2 > lcdmax div lk1 then
+                    errore(IntegerValueOverflow);
+                  putlcd(ad3, lk1*lk2); pshadr(ad3) end;
+    pi_dvk: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  lk1 := getlcd(ad1); lk2 := getlcd(ad2);
+                  if lk2 = 0 then errore(ZeroDivide);
+                  putlcd(ad3, lk1 div lk2); pshadr(ad3) end;
+    pi_mdk: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  lk1 := getlcd(ad1); lk2 := getlcd(ad2);
+                  if lk2 = 0 then errore(InvalidDivisorToMod);
+                  putlcd(ad3, lk1 mod lk2); pshadr(ad3) end;
+    pi_anl: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  u1 := uand(i2u(getint(ad1)), i2u(getint(ad2)));
+                  u2 := uand(i2u(getint(ad1+intsize)),
+                             i2u(getint(ad2+intsize)));
+                  putint(ad3, u2i(u1)); putint(ad3+intsize, u2i(u2));
+                  pshadr(ad3) end;
+    pi_orl: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  u1 := uor(i2u(getint(ad1)), i2u(getint(ad2)));
+                  u2 := uor(i2u(getint(ad1+intsize)),
+                            i2u(getint(ad2+intsize)));
+                  putint(ad3, u2i(u1)); putint(ad3+intsize, u2i(u2));
+                  pshadr(ad3) end;
+    pi_xrl: begin popadr(ad3); popadr(ad2); popadr(ad1);
+                  u1 := uxor(i2u(getint(ad1)), i2u(getint(ad2)));
+                  u2 := uxor(i2u(getint(ad1+intsize)),
+                             i2u(getint(ad2+intsize)));
+                  putint(ad3, u2i(u1)); putint(ad3+intsize, u2i(u2));
+                  pshadr(ad3) end;
+    pi_ngl: begin popadr(ad2); popadr(ad1); ln1 := getlng(ad1);
+                  lngchk(ln1); putlng(ad2, -ln1); pshadr(ad2) end;
+    pi_abl: begin popadr(ad2); popadr(ad1); ln1 := getlng(ad1);
+                  lngchk(ln1); putlng(ad2, abs(ln1)); pshadr(ad2) end;
+    pi_eql: begin popadr(ad2); popadr(ad1);
+                  pshint(ord((getint(ad1) = getint(ad2)) and
+                             (getint(ad1+intsize) = getint(ad2+intsize))))
+            end;
+    pi_gtl: begin popadr(ad2); popadr(ad1);
+                  i1 := getint(ad1+intsize); i2 := getint(ad2+intsize);
+                  pshint(ord((i1 > i2) or
+                             ((i1 = i2) and
+                              (i2u(getint(ad1)) > i2u(getint(ad2))))))
+            end;
+    pi_gtk: begin popadr(ad2); popadr(ad1);
+                  u1 := i2u(getint(ad1+intsize));
+                  u2 := i2u(getint(ad2+intsize));
+                  pshint(ord((u1 > u2) or
+                             ((u1 = u2) and
+                              (i2u(getint(ad1)) > i2u(getint(ad2))))))
+            end;
+    pi_sxl: begin popadr(ad1); popint(i1); putint(ad1, i1);
+                  if i1 < 0 then putint(ad1+intsize, -1)
+                  else putint(ad1+intsize, 0);
+                  pshadr(ad1) end;
+    pi_zxl: begin popadr(ad1); popint(i1); putint(ad1, i1);
+                  putint(ad1+intsize, 0); pshadr(ad1) end;
+    pi_lti: begin popadr(ad1); i1 := getint(ad1);
+                  i2 := getint(ad1+intsize);
+                  if not (((i2 = 0) and (i1 >= 0)) or
+                          ((i2 = -1) and (i1 < 0))) then
+                    errore(ValueOutOfRange);
+                  pshint(i1) end;
+    pi_ltu,
+    pi_ktu: begin popadr(ad1); i1 := getint(ad1);
+                  if getint(ad1+intsize) <> 0 then errore(ValueOutOfRange);
+                  pshint(i1) end;
+    pi_kti: begin popadr(ad1); i1 := getint(ad1);
+                  if (getint(ad1+intsize) <> 0) or (i1 < 0) then
+                    errore(ValueOutOfRange);
+                  pshint(i1) end;
+    pi_ltk: begin popadr(ad1);
+                  if getint(ad1+intsize) < 0 then errore(ValueOutOfRange);
+                  pshadr(ad1) end;
+    pi_fll: begin popadr(ad1); ln1 := getlng(ad1); r1 := ln1;
+                  pshrel(r1) end;
+    pi_flk: begin popadr(ad1); lk1 := getlcd(ad1); r1 := lk1;
+                  pshrel(r1) end;
+    pi_mkl: begin popadr(ad1); popint(i2); popint(i1); putint(ad1, i1);
+                  putint(ad1+intsize, i2); pshadr(ad1) end;
+
     pi_ordi: ; { ord is a no-op }
 
     pi_chr: ; { chr is a no-op }

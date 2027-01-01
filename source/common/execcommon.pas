@@ -36,6 +36,37 @@ type str = packed array [1..strmax] of char;
      bytcon = packed array of byte; { container for open byte-array params }
      bytconp = ^bytcon;
 
+{ get long cardinal from vm. It is two words, the low word first. }
+
+function extgetlcd(a: address): lcardinal;
+
+var r: record case boolean of false: (i: integer); true: (c: cardinal) end;
+    w, k: lcardinal;
+
+begin
+
+   w := maxcrd; w := w+1; { find the number of values of a word }
+   r.i := getint(a+intsize); k := r.c; { get high word }
+   r.i := getint(a); { get low word }
+   extgetlcd := k*w+r.c
+
+end;
+
+{ put long cardinal to vm }
+
+procedure extputlcd(a: address; k: lcardinal);
+
+var r: record case boolean of false: (i: integer); true: (c: cardinal) end;
+    w: lcardinal;
+
+begin
+
+   w := maxcrd; w := w+1; { find the number of values of a word }
+   r.c := k mod w; putint(a, r.i); { put low word }
+   r.c := k div w; putint(a+intsize, r.i) { put high word }
+
+end;
+
 { load string from vm }
 
 procedure getstr(sa: address; var s: string);
@@ -993,18 +1024,18 @@ begin
 
     case routine of
 
-       1: begin { addrnet@p_vc_u }
+       1: begin { addrnet@p_vc_k }
 
            getstr(params+adrsize, s);
            a1 := getadr(params);
            lcardinal1 := 0;
            network.addrnet(s, lcardinal1);
-           putint(a1, lcardinal1);
+           extputlcd(a1, lcardinal1);
            params := params+strparsiz+adrsize;
 
        end;
 
-       2: begin { addrnetv6@p_vc_u_u }
+       2: begin { addrnetv6@p_vc_k_k }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -1012,71 +1043,80 @@ begin
            a2 := getadr(params);
            lcardinal2 := 0;
            network.addrnetv6(s, lcardinal1, lcardinal2);
-           putint(a1, lcardinal1);
-           putint(a2, lcardinal2);
+           extputlcd(a1, lcardinal1);
+           extputlcd(a2, lcardinal2);
            params := params+strparsiz+adrsize+adrsize;
 
        end;
 
-       3: begin { maxmsg@f_u_i }
+       3: begin { maxmsg@f_k_i }
 
-           a1 := getint(params+intsize);
+           a1 := getadr(params+intsize);
+           lcardinal1 := extgetlcd(a1);
            a2 := getint(params);
-           rv := ord(network.maxmsg(a1, a2));
-           params := params+intsize+intsize;
+           rv := ord(network.maxmsg(lcardinal1, a2));
+           params := params+adrsize+intsize;
            putint(params, rv);
 
        end;
 
-       4: begin { maxmsgv6@f_u_u_i }
+       4: begin { maxmsgv6@f_k_k_i }
 
-           a1 := getint(params+intsize+intsize);
+           a1 := getadr(params+intsize+adrsize);
+           lcardinal1 := extgetlcd(a1);
+           a2 := getadr(params+intsize);
+           lcardinal2 := extgetlcd(a2);
+           a3 := getint(params);
+           rv := ord(network.maxmsgv6(lcardinal1, lcardinal2, a3));
+           params := params+adrsize+adrsize+intsize;
+           putint(params, rv);
+
+       end;
+
+       5: begin { relymsg@f_k }
+
+           a1 := getadr(params);
+           lcardinal1 := extgetlcd(a1);
+           rv := ord(network.relymsg(lcardinal1));
+           params := params+adrsize;
+           putint(params, rv);
+
+       end;
+
+       6: begin { relymsgv6@f_k_k }
+
+           a1 := getadr(params+adrsize);
+           lcardinal1 := extgetlcd(a1);
+           a2 := getadr(params);
+           lcardinal2 := extgetlcd(a2);
+           rv := ord(network.relymsgv6(lcardinal1, lcardinal2));
+           params := params+adrsize+adrsize;
+           putint(params, rv);
+
+       end;
+
+       7: begin { openmsg@f_k_i_i }
+
+           a1 := getadr(params+intsize+intsize);
+           lcardinal1 := extgetlcd(a1);
            a2 := getint(params+intsize);
            a3 := getint(params);
-           rv := ord(network.maxmsgv6(a1, a2, a3));
-           params := params+intsize+intsize+intsize;
+           rv := ord(network.openmsg(lcardinal1, a2, a3));
+           params := params+adrsize+intsize+intsize;
            putint(params, rv);
 
        end;
 
-       5: begin { relymsg@f_u }
+       8: begin { openmsgv6@f_k_k_i_i }
 
-           a1 := getint(params);
-           rv := ord(network.relymsg(a1));
-           params := params+intsize;
-           putint(params, rv);
-
-       end;
-
-       6: begin { relymsgv6@f_u_u }
-
-           a1 := getint(params+intsize);
-           a2 := getint(params);
-           rv := ord(network.relymsgv6(a1, a2));
-           params := params+intsize+intsize;
-           putint(params, rv);
-
-       end;
-
-       7: begin { openmsg@f_u_i_i }
-
-           a1 := getint(params+intsize+intsize);
-           a2 := getint(params+intsize);
-           a3 := getint(params);
-           rv := ord(network.openmsg(a1, a2, a3));
-           params := params+intsize+intsize+intsize;
-           putint(params, rv);
-
-       end;
-
-       8: begin { openmsgv6@f_u_u_i_i }
-
-           a1 := getint(params+intsize+intsize+intsize);
-           a2 := getint(params+intsize+intsize);
+           a1 := getadr(params+intsize+intsize+adrsize);
+           lcardinal1 := extgetlcd(a1);
+           a2 := getadr(params+intsize+intsize);
+           lcardinal2 := extgetlcd(a2);
            a3 := getint(params+intsize);
            a4 := getint(params);
-           rv := ord(network.openmsgv6(a1, a2, a3, a4));
-           params := params+intsize+intsize+intsize+intsize;
+           rv := ord(network.openmsgv6(lcardinal1, lcardinal2, a3, a4));
+           params := params+adrsize+adrsize+intsize+intsize;
            putint(params, rv);
 
        end;
@@ -1169,42 +1209,45 @@ begin
 
        end;
 
-       18: begin { opennet@p_fc_fc_u_i_i }
+       18: begin { opennet@p_fc_fc_k_i_i }
 
-           ad := getadr(params+intsize+intsize+intsize+adrsize); valfil(ad); fn := getbyt(ad);
+           ad := getadr(params+intsize+intsize+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
            a1 := fn;
-           ad := getadr(params+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
+           ad := getadr(params+intsize+intsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
            a2 := fn;
-           a3 := getint(params+intsize+intsize);
+           a3 := getadr(params+intsize+intsize);
+           lcardinal1 := extgetlcd(a3);
            a4 := getint(params+intsize);
            a5 := getint(params);
-           network.opennet(filtable[a1], filtable[a2], a3, a4, a5);
+           network.opennet(filtable[a1], filtable[a2], lcardinal1, a4, a5);
            { the bound connection files become readable and writable }
            filstate[a1] := fread;
            filstate[a2] := fwrite;
-           params := params+adrsize+adrsize+intsize+intsize+intsize;
+           params := params+adrsize+adrsize+adrsize+intsize+intsize;
 
        end;
 
-       19: begin { opennetv6@p_fc_fc_u_u_i_i }
+       19: begin { opennetv6@p_fc_fc_k_k_i_i }
 
-           ad := getadr(params+intsize+intsize+intsize+intsize+adrsize); valfil(ad); fn := getbyt(ad);
+           ad := getadr(params+intsize+intsize+adrsize+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
            a1 := fn;
-           ad := getadr(params+intsize+intsize+intsize+intsize); valfil(ad); fn := getbyt(ad);
+           ad := getadr(params+intsize+intsize+adrsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
            a2 := fn;
-           a3 := getint(params+intsize+intsize+intsize);
-           a4 := getint(params+intsize+intsize);
+           a3 := getadr(params+intsize+intsize+adrsize);
+           lcardinal1 := extgetlcd(a3);
+           a4 := getadr(params+intsize+intsize);
+           lcardinal2 := extgetlcd(a4);
            a5 := getint(params+intsize);
            a6 := getint(params);
-           network.opennetv6(filtable[a1], filtable[a2], a3, a4, a5, a6);
+           network.opennetv6(filtable[a1], filtable[a2], lcardinal1, lcardinal2, a5, a6);
            { the bound connection files become readable and writable }
            filstate[a1] := fread;
            filstate[a2] := fwrite;
-           params := params+adrsize+adrsize+intsize+intsize+intsize+intsize;
+           params := params+adrsize+adrsize+adrsize+adrsize+intsize+intsize;
 
        end;
 
