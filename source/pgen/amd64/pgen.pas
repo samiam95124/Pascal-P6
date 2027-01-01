@@ -765,7 +765,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
       28, 30, 17, 137, 139, 141, 18, 143, 145, 
       147, 19, 149, 151, 153, 20, 155, 157, 159, 21, 
       161, 163, 165, 167, 169, 171,
-      256, 257, 264, 265, 266, 267: begin ep^.r1 := r1;
+      256, 257, 264, 265, 266, 267,
+      309{adsi}, 310{sbsi}, 312{adsu}, 313{sbsu}: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, ep^.r1, r2); assreg(ep^.r, rf, rgnull, rgnull) 
       end;
@@ -1110,8 +1111,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {dvi,dvu,mpu}
-      53,259,258: begin 
+      {dvi,dvu,mpu,mpsu}
+      53,259,258,314: begin 
         dstreg(rgrax); dstreg(rgrdx);
         if (r1 = rgnull) and (rgrax in rf) then ep^.r1 := rgrax
         else ep^.r1 := r1;
@@ -1123,6 +1124,14 @@ override procedure assemble; (*translate symbolic code into machine code and sto
       {mpi}
       51: begin ep^.r1 := r1; 
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
+        assreg(ep^.l, rf, ep^.r1, rgnull);
+        assreg(ep^.r, rf, rgnull, rgnull)
+      end;
+
+      {mpsi}
+      311: begin ep^.r1 := r1; 
+        if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
+        getreg(ep^.t1, rf); { holds the sign of the product }
         assreg(ep^.l, rf, ep^.r1, rgnull);
         assreg(ep^.r, rf, rgnull, rgnull)
       end;
@@ -1815,6 +1824,63 @@ override procedure assemble; (*translate symbolic code into machine code and sto
             wrtcps(' call psystem_errore # process error');
             wrtins('1:')
           end
+        end;
+
+        { The processor has no saturated arithmetic for a word. It is done
+          by the overflow of the plain instruction. For integer the sign
+          of a sum or difference that overflowed is the reverse of the
+          true one, so the limit is made from it. The limits are those of
+          the word, maxint and -maxint-1. }
+
+        {adsi,sbsi}
+        309,310: begin
+          if ep^.op = 309 then
+            wrtins(' add %1,%2 # add integers saturated', ep^.r^.r1, ep^.l^.r1)
+          else
+            wrtins(' sub %1,%2 # subtract integers saturated', ep^.r^.r1, ep^.l^.r1);
+          wrtins(' jno 1f # skip no overflow');
+          wrtins(' sarq $63,%1 # all ones if it overflowed above', ep^.l^.r1);
+          wrtins(' btcq $63,%1 # maxint if so, else the most negative', ep^.l^.r1);
+          wrtins('1:')
+        end;
+
+        {mpsi}
+        311: begin
+          wrtins(' movq %1,%2 # find the sign of the product', ep^.l^.r1, ep^.t1);
+          wrtins(' xorq %1,%2', ep^.r^.r1, ep^.t1);
+          wrtins(' imulq %1,%2 # multiply integers saturated', ep^.r^.r1, ep^.l^.r1);
+          wrtins(' jno 1f # skip no overflow');
+          wrtins(' sarq $63,%1 # all ones if negative', ep^.t1);
+          wrtins(' notq %1 # all ones if positive', ep^.t1);
+          wrtins(' btcq $63,%1 # maxint if so, else the most negative', ep^.t1);
+          wrtins(' movq %1,%2 # place', ep^.t1, ep^.l^.r1);
+          wrtins('1:')
+        end;
+
+        {adsu}
+        312: begin
+          wrtins(' add %1,%2 # add cardinals saturated', ep^.r^.r1, ep^.l^.r1);
+          wrtins(' jnc 1f # skip no overflow');
+          wrtins(' movq $-1,%1 # set the maximum', ep^.l^.r1);
+          wrtins('1:')
+        end;
+
+        {sbsu}
+        313: begin
+          wrtins(' sub %1,%2 # subtract cardinals saturated', ep^.r^.r1, ep^.l^.r1);
+          wrtins(' jnc 1f # skip no overflow');
+          wrtins(' xorq %1,%1 # set zero', ep^.l^.r1);
+          wrtins('1:')
+        end;
+
+        {mpsu}
+        314: begin
+          wrtins(' mulq %1 # multiply cardinals saturated', ep^.r^.r1);
+          wrtins(' jnc 1f # skip no overflow');
+          wrtins(' movq $-1,%rax # set the maximum');
+          wrtins('1:');
+          if ep^.r1 <> rgrax then
+            wrtins(' movq %rax,%1 # move result into place', ep^.r1)
         end;
 
         {adu}
@@ -3303,8 +3369,8 @@ begin { assemble }
       q1 := -p*ptrsize; getexp(ep); attach(ep); pshstk(ep) 
     end;
 
-    {adi,adr,sbi,sbr,adu,sbu}
-    28, 29, 30, 31, 256, 257: begin
+    {adi,adr,sbi,sbr,adu,sbu,adsi,sbsi,adsu,sbsu}
+    28, 29, 30, 31, 256, 257, 309, 310, 312, 313: begin
       getexp(ep); popstk(ep^.r);
       popstk(ep^.l); pshstk(ep)
     end;
@@ -3565,7 +3631,8 @@ begin { assemble }
     end;
 
     {and,ior,xor,inn,mod,mpi,mpr,dvi,dvr,mpu,dvu,mdu,andu,ioru,xoru}
-    43,44,48,49,51,52,53,54,206,258,259,260,268,269,270: begin
+    43,44,48,49,51,52,53,54,206,258,259,260,268,269,270,
+    311{mpsi},314{mpsu}: begin
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 

@@ -83,6 +83,15 @@ label skip_over;
 { test constant expressions }
 
 const not_exp = not 42;
+      sat_ca = maxint /+ 1;
+      sat_cb = -maxint /- 2;
+      sat_cc = maxint /* 2;
+      sat_cd = 5 /+ 3 /* 2;
+      sat_ce = 3 /- 5;
+      sat_cf = maxcrd /+ 1;
+      sat_cg = -5 + 3;
+      sat_ch = 5 - (-3);
+      sat_ci = 0 * 5;
       mlt_exp = 13*10;
       div_exp = 124 div 5;
       rdiv_exp = 1.234/543.22;
@@ -174,6 +183,10 @@ var ps:         pstring;
     srp:       ^sreal;
     srf:       file of sreal;
     rla:       real;
+    sta, stb, stc: integer;
+    sua, sub, suc: cardinal;
+    sts:       0..100;
+    stn:       -10..10;
 
 { allocate variable length string }
 function str(s: string): pstring;
@@ -533,6 +546,42 @@ operator /(a, b: enum_b): enum_b;
 begin
 
    result enum_b(ord(a) div ord(b))
+
+end;
+
+operator /+(a, b: enum_b): enum_b;
+
+var i: integer;
+
+begin
+
+   i := ord(a)+ord(b);
+   if i > ord(white) then i := ord(white);
+   result enum_b(i)
+
+end;
+
+operator /-(a, b: enum_b): enum_b;
+
+var i: integer;
+
+begin
+
+   i := ord(a)-ord(b);
+   if i < ord(red) then i := ord(red);
+   result enum_b(i)
+
+end;
+
+operator /*(a, b: enum_b): enum_b;
+
+var i: integer;
+
+begin
+
+   i := ord(a)*ord(b);
+   if i > ord(white) then i := ord(white);
+   result enum_b(i)
 
 end;
 
@@ -2682,7 +2731,89 @@ begin
 
 *******************************************************************************}
 
-   ! not implemented
+   { The vector and matrix forms are not implemented, see 6.35. The ends are
+     tested as the specification gives, >= maxint and <= -maxint. }
+
+   { integer }
+   sta := 42; stb := 12;
+   writeln('sat1: ', sta /+ stb:1, ' ', sta /- stb:1, ' ', sta /* stb:1, ' ',
+           stb /- sta:1, ' s/b 54 30 504 -30');
+   sta := maxint; stb := 1;
+   writeln('sat2: ', sta /+ stb >= maxint:5, ' ', sta /+ sta >= maxint:5, ' ',
+           sta /* 2 >= maxint:5, ' ', sta /* sta >= maxint:5,
+           ' s/b  true  true  true  true');
+   writeln('sat3: ', sta /- stb = maxint-1:5, ' s/b  true');
+   sta := -maxint;
+   writeln('sat4: ', sta /- stb <= -maxint:5, ' ', sta /+ sta <= -maxint:5, ' ',
+           sta /* 2 <= -maxint:5, ' s/b  true  true  true');
+   writeln('sat5: ', sta /* sta >= maxint:5, ' ', sta /* (-2) >= maxint:5, ' ',
+           sta /+ stb = -maxint+1:5, ' s/b  true  true  true');
+   sta := maxint; stb := -maxint;
+   writeln('sat6: ', sta /+ stb:1, ' ', sta /- stb >= maxint:5, ' ',
+           stb /- sta <= -maxint:5, ' s/b 0  true  true');
+   writeln('sat7: ', sta /* stb <= -maxint:5, ' ', stb /* sta <= -maxint:5,
+           ' s/b  true  true');
+   sta := 3037000500; stb := 3037000500;
+   writeln('sat8: ', sta /* stb >= maxint:5, ' ', sta /* (-stb) <= -maxint:5,
+           ' s/b  true  true');
+   sta := 3037000499;
+   writeln('sat9: ', sta /* sta:1, ' s/b 9223372030926249001');
+   writeln('sat10: ', sta /* 0:1, ' ', 0 /* sta:1, ' ', sta /* 1:1,
+           ' s/b 0 0 3037000499');
+   sta := maxint; stc := 0;
+   writeln('sat11: ', stc /- sta <= -maxint:5, ' ',
+           (stc /- sta) /- 1 <= -maxint:5, ' s/b  true  true');
+   stb := sta /+ 100;
+   writeln('sat12: ', stb >= maxint:5, ' s/b  true');
+   stb := (-sta) /- 100;
+   writeln('sat13: ', stb <= -maxint:5, ' s/b  true');
+   { precedence }
+   sta := 2; stb := 3; stc := 4;
+   writeln('sat14: ', sta /+ stb /* stc:1, ' ', sta /* stb /+ stc:1, ' ',
+           sta /- stb /- stc:1, ' s/b 14 10 -5');
+   writeln('sat15: ', sta + stb /* stc - 1:1, ' ', (sta /+ stb) /* stc:1, ' ',
+           -sta /+ stb:1, ' s/b 13 20 1');
+   { subranges }
+   sts := 100; stn := -10;
+   writeln('sat16: ', sts /+ stn:1, ' ', sts /* stn:1, ' ', stn /- sts:1,
+           ' s/b 90 -1000 -110');
+   { cardinal }
+   sua := 42; sub := 12;
+   writeln('sat17: ', sua /+ sub:1, ' ', sua /- sub:1, ' ', sua /* sub:1, ' ',
+           sub /- sua:1, ' s/b 54 30 504 0');
+   sua := maxcrd; sub := 1;
+   writeln('sat18: ', sua /+ sub = maxcrd:5, ' ', sua /+ sua = maxcrd:5, ' ',
+           sua /* 2 = maxcrd:5, ' ', sua /* sua = maxcrd:5,
+           ' s/b  true  true  true  true');
+   writeln('sat19: ', sua /- sub = maxcrd-1:5, ' ', sub /- sua:1,
+           ' s/b  true 0');
+   sua := 4294967296; suc := sua /* sua;
+   writeln('sat20: ', suc = maxcrd:5, ' s/b  true');
+   sua := 4294967295; suc := sua /* sua;
+   writeln('sat21: ', suc:1, ' s/b 18446744065119617025');
+   sua := 9223372036854775808; sub := sua;
+   writeln('sat22: ', sua /+ sub = maxcrd:5, ' ', sua /+ (sub-1) = maxcrd:5,
+           ' s/b  true  true');
+   writeln('sat23: ', sua /* 0:1, ' ', sua /- sua:1, ' s/b 0 0');
+   { cardinal with integer }
+   sua := 5; sta := 3;
+   writeln('sat24: ', sua /+ sta:1, ' ', sta /- sua:1, ' ', sua /* sta:1,
+           ' s/b 8 -2 15');
+   { operator overloads }
+   writeln('sat25: ', ord(green /+ blue):1, ' ', ord(black /+ cyan):1,
+           ' s/b 3 6');
+   writeln('sat26: ', ord(cyan /- green):1, ' ', ord(green /- cyan):1,
+           ' s/b 2 0');
+   writeln('sat27: ', ord(green /* blue):1, ' ', ord(cyan /* purple):1,
+           ' s/b 2 6');
+   writeln('sat28: ', ord(green /+ green /* blue):1, ' s/b 3');
+   { constants }
+   writeln('sat29: ', sat_ca >= maxint:5, ' ', sat_cb <= -maxint:5, ' ',
+           sat_cc >= maxint:5, ' ', sat_cf = maxcrd:5,
+           ' s/b  true  true  true  true');
+   writeln('sat30: ', sat_cd:1, ' ', sat_ce:1, ' s/b 11 -2');
+   { plain constant expressions of mixed sign }
+   writeln('sat31: ', sat_cg:1, ' ', sat_ch:1, ' ', sat_ci:1, ' s/b -2 8 0');
 
 {*******************************************************************************
 

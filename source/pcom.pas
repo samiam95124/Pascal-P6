@@ -157,7 +157,7 @@ const
    recal      = stackal;
    maxaddr    = pmmaxint;
    maxsp      = 129;  { number of standard procedures/functions }
-   maxins     = 167;  { maximum number of instructions }
+   maxins     = 170;  { maximum number of instructions }
    maxids     = 250;  { maximum characters in id string (basically, a full line) }
    maxstd     = 87;   { number of standard identifiers }
    maxres     = 68;   { number of reserved words }
@@ -213,7 +213,9 @@ type
                resultsy,operatorsy,outsy,propertysy,channelsy,streamsy,othersy,
                hexsy,octsy,binsy,numsy);
      operatort = (mul,rdiv,andop,idiv,imod,plus,minus,orop,ltop,leop,geop,gtop,
-                  neop,eqop,inop,noop,xorop,notop,bcmop);
+                  neop,eqop,inop,noop,xorop,notop,
+                  smul,splus,sminus, { saturated *, + and - }
+                  bcmop);
      setofsys = set of symbol;
      chtp = (letter,number,special,illegal,
              chstrquo,chcolon,chperiod,chlt,chgt,chlparen,chspace,chlcmt,chrem,
@@ -2372,7 +2374,13 @@ end;
        end;
       special:
         begin sy := ssy[ch]; op := sop[ch];
-          nextch
+          nextch;
+          { the saturated operators /*, /+ and /- }
+          if (op = rdiv) and not iso7185 then begin
+            if ch = '*' then begin op := smul; nextch end
+            else if ch = '+' then begin sy := addop; op := splus; nextch end
+            else if ch = '-' then begin sy := addop; op := sminus; nextch end
+          end
         end;
       chspace: sy := othersy
     end; (*case*)
@@ -3593,6 +3601,9 @@ end;
         165: write(prr, 'Widen real to next real type');
         166: write(prr, 'Widen second real to next real type');
         167: write(prr, 'Narrow real to next real type');
+        168: write(prr, 'Add saturated');
+        169: write(prr, 'Subtract saturated');
+        170: write(prr, 'Multiply saturated');
         132: write(prr, 'Add cardinals');
         133: write(prr, 'Subtract cardinals');
         134: write(prr, 'Multiply cardinals');
@@ -4216,6 +4227,18 @@ end;
     ic := ic + 1; mes(fop)
   end (*gen0u*);
 
+  { generate a saturated instruction, which is followed by the letter of its
+    type, 'i' for integer or 'u' for cardinal }
+  procedure gen0s(fop: oprange; c: char);
+  begin
+    if prcode then begin
+      write(prr,mn[fop]:11,c);
+      lftjst(4+parfld-1);
+      intmsg(fop)
+    end;
+    ic := ic + 1; mes(fop)
+  end (*gen0s*);
+
   { generate a real instruction in the form for the real type given, which
     is the instruction followed by 's' for sreal and 'l' for lreal }
   procedure genrl(fop: oprange; fsp: stp);
@@ -4764,9 +4787,10 @@ end;
 
   procedure constterm(fsys: setofsys; var fsp: stp; var fvalu: valu);
   var lvp: csp; lv: valu; lop: operatort; lsp: stp; lc, rc: cardinal;
+      ovf: boolean;
   begin
     constfactor(fsys+[mulop], fsp, fvalu);
-    while (sy = mulop) and (op in [mul,rdiv,idiv,imod,andop]) do begin
+    while (sy = mulop) and (op in [mul,rdiv,idiv,imod,andop,smul]) do begin
       chkstd; lv := fvalu; lsp := fsp; lop := op; insymbol;
       constfactor(fsys+[mulop], fsp, fvalu);
       lvp := nil;
@@ -4784,6 +4808,13 @@ end;
                            begin error(306); lc := 0 end;
                        fvalu.ival := c2i(lc*rc)
                      end;
+          { /* } smul: begin
+                        ovf := false;
+                        if (lc <> 0) and (rc <> 0) then
+                          ovf := lc > i2c(crdmax) div rc;
+                        if ovf then fvalu.ival := crdmax
+                        else fvalu.ival := c2i(lc*rc)
+                      end;
           { / } rdiv: lvp^.rval := cstrel(lsp, lv)/cstrel(fsp, fvalu);
           { div } idiv: if rc = 0 then error(300)
                         else fvalu.ival := c2i(lc div rc);
@@ -4792,11 +4823,22 @@ end;
           { and } andop: fvalu.ival := c2i(lc and rc)
         end
       end else case lop of { operator }
+        { /* } smul: if (lsp = intptr) and (fsp = intptr) then begin
+                      ovf := false;
+                      if (lv.ival <> 0) and (fvalu.ival <> 0) then
+                        ovf := abs(lv.ival) > pmmaxint div abs(fvalu.ival);
+                      if ovf then begin
+                        if (lv.ival < 0) = (fvalu.ival < 0) then
+                          fvalu.ival := pmmaxint
+                        else fvalu.ival := -pmmaxint-1
+                      end else fvalu.ival := lv.ival*fvalu.ival
+                    end else error(134);
         { * } mul: if (lsp = intptr) and (fsp = intptr) then begin
+                     ovf := false;
                      if (lv.ival <> 0) and (fvalu.ival <> 0) then
-                       if abs(lv.ival) > pmmaxint div abs(fvalu.ival) then
-                         begin error(306); fvalu.ival := 0 end
-                      else fvalu.ival := lv.ival*fvalu.ival
+                       ovf := abs(lv.ival) > pmmaxint div abs(fvalu.ival);
+                     if ovf then begin error(306); fvalu.ival := 0 end
+                     else fvalu.ival := lv.ival*fvalu.ival
                     end else if (lsp = realptr) and (fsp = realptr) then
                       lvp^.rval := lv.valp^.rval*fvalu.valp^.rval
                     else if (lsp = realptr) and ((fsp = intptr) or
@@ -4838,7 +4880,7 @@ end;
 
   procedure constexpr(fsys: setofsys; var fsp: stp; var fvalu: valu);
   var sign: (none,pos,neg); lvp,svp: csp; lv: valu; lop: operatort; lsp: stp;
-      lc, rc: cardinal;
+      lc, rc: cardinal; ovf: boolean;
   begin sign := none; svp := nil;
     if (sy = addop) and (op in [plus,minus]) then
               begin if op = plus then sign := pos else sign := neg;
@@ -4867,7 +4909,7 @@ end;
           fvalu.valp := lvp; svp := lvp;
         end else begin fvalu.intval := true; fvalu.ival := 0 end
     end;
-    while (sy = addop) and (op in [plus,minus,orop,xorop]) do begin
+    while (sy = addop) and (op in [plus,minus,orop,xorop,splus,sminus]) do begin
       chkstd; lv := fvalu; lsp := fsp; lop := op; insymbol;
       constterm(fsys+[addop], fsp, fvalu);
       lvp := nil;
@@ -4887,15 +4929,38 @@ end;
                          if rc > lc then begin error(306); rc := lc end;
                          fvalu.ival := c2i(lc-rc)
                        end;
+          { /+ } splus: if lc > i2c(crdmax)-rc then fvalu.ival := crdmax
+                        else fvalu.ival := c2i(lc+rc);
+          { /- } sminus: if rc > lc then fvalu.ival := 0
+                         else fvalu.ival := c2i(lc-rc);
           { or } orop: fvalu.ival := c2i(lc or rc);
           { xor } xorop: fvalu.ival := c2i(lc xor rc)
         end
       end else case lop of { operator }
+        { /+ } splus: if (lsp = intptr) and (fsp = intptr) then begin
+                        ovf := false;
+                        if (lv.ival<0) = (fvalu.ival<0) then
+                          ovf := pmmaxint-abs(lv.ival) < abs(fvalu.ival);
+                        if ovf then begin
+                          if lv.ival < 0 then fvalu.ival := -pmmaxint-1
+                          else fvalu.ival := pmmaxint
+                        end else fvalu.ival := lv.ival+fvalu.ival
+                      end else error(134);
+        { /- } sminus: if (lsp = intptr) and (fsp = intptr) then begin
+                         ovf := false;
+                         if (lv.ival<0) <> (fvalu.ival<0) then
+                           ovf := pmmaxint-abs(lv.ival) < abs(fvalu.ival);
+                         if ovf then begin
+                           if lv.ival < 0 then fvalu.ival := -pmmaxint-1
+                           else fvalu.ival := pmmaxint
+                         end else fvalu.ival := lv.ival-fvalu.ival
+                       end else error(134);
         { + } plus: if (lsp = intptr) and (fsp = intptr) then begin
+                      ovf := false;
                       if (lv.ival<0) = (fvalu.ival<0) then
-                        if pmmaxint-abs(lv.ival) < abs(fvalu.ival) then
-                          begin error(306); fvalu.ival := 0 end
-                        else fvalu.ival := lv.ival+fvalu.ival
+                        ovf := pmmaxint-abs(lv.ival) < abs(fvalu.ival);
+                      if ovf then begin error(306); fvalu.ival := 0 end
+                      else fvalu.ival := lv.ival+fvalu.ival
                     end else if (lsp = realptr) and (fsp = realptr) then
                       lvp^.rval := lv.valp^.rval+fvalu.valp^.rval
                     else if (lsp = realptr) and ((fsp = intptr) or
@@ -4906,9 +4971,10 @@ end;
                       lvp^.rval := cstrel(lsp, lv)+fvalu.valp^.rval
                     else error(134);
         { - } minus: if (lsp = intptr) and (fsp = intptr) then begin
-                       if (lv.ival<0) <> (fvalu.ival>0) then
-                         if pmmaxint-abs(lv.ival) < abs(fvalu.ival) then
-                           begin error(306); fvalu.ival := 0 end
+                       ovf := false;
+                       if (lv.ival<0) <> (fvalu.ival<0) then
+                         ovf := pmmaxint-abs(lv.ival) < abs(fvalu.ival);
+                       if ovf then begin error(306); fvalu.ival := 0 end
                        else fvalu.ival := lv.ival-fvalu.ival
                      end else if (lsp = realptr) and (fsp = realptr) then
                        lvp^.rval := lv.valp^.rval-fvalu.valp^.rval
@@ -5530,7 +5596,7 @@ end;
     else if (lattr.typtr = realptr) and (gattr.typtr = crdptr) then
       begin gen0u(10(*flt*)); gattr.typtr := realptr end;
     gattr.nneg := lattr.nneg and gattr.nneg and
-                  (lop in [mul,idiv,imod,andop,plus,orop,xorop])
+                  (lop in [mul,idiv,imod,andop,plus,orop,xorop,smul,splus])
   end;
 
   { rationalize binary container operator }
@@ -8245,6 +8311,16 @@ end;
                           end
                   end
                 end;
+      (* /* *)  smul: begin fndopr2(lop, lattr, fcp);
+                  if fcp <> nil then callop2(fcp, lattr) else begin
+                    intcrdopr(lattr, lop);
+                    if (lattr.typtr = intptr) and (gattr.typtr = intptr) then
+                      gen0s(170(*mps*),'i')
+                    else if (lattr.typtr = crdptr) and
+                            (gattr.typtr = crdptr) then gen0s(170(*mps*),'u')
+                    else begin error(134); gattr.typtr := nil end
+                  end
+                end;
       (* / *)   rdiv: begin fndopr2(lop, lattr, fcp);
                   if fcp <> nil then callop2(fcp, lattr) else begin
                     intcrdopr(lattr, lop);
@@ -8342,6 +8418,19 @@ end;
             if lngt(lattr.typtr) or lngt(gattr.typtr) then
               lngbin(lattr, lop)
             else case lop of
+    (*/+,/-*)  splus,sminus: begin fndopr2(lop, lattr, fcp);
+                 if fcp <> nil then callop2(fcp, lattr) else begin
+                   intcrdopr(lattr, lop);
+                   if (lattr.typtr = intptr) and (gattr.typtr = intptr) then begin
+                     if lop = splus then gen0s(168(*ads*),'i')
+                     else gen0s(169(*sbs*),'i')
+                   end else if (lattr.typtr = crdptr) and
+                               (gattr.typtr = crdptr) then begin
+                     if lop = splus then gen0s(168(*ads*),'u')
+                     else gen0s(169(*sbs*),'u')
+                   end else begin error(134); gattr.typtr := nil end
+                 end
+               end;
     (*+,-*)    plus,minus: begin fndopr2(lop, lattr, fcp);
                  if fcp <> nil then callop2(fcp, lattr) else begin
                    intcrdopr(lattr, lop);
@@ -10356,6 +10445,8 @@ end;
               neop:  ops := '<>       '; eqop:  ops := '=        ';
               inop:  ops := 'in       '; xorop: ops := 'xor      ';
               notop: ops := 'not      '; bcmop: ops := ':=       ';
+              smul:  ops := '/*       '; splus: ops := '/+       ';
+              sminus: ops := '/-       ';
             end;
             strassvr(name, ops)
           end else strassvf(name, ids);
@@ -13146,6 +13237,7 @@ end;
       mn[157] :='lti'; mn[158] :='ltu'; mn[159] :='kti'; mn[160] :='ktu';
       mn[161] :='ltk'; mn[162] :='fll'; mn[163] :='flk'; mn[164] :='mkl';
       mn[165] :='wdr'; mn[166] :='wdo'; mn[167] :='nrr';
+      mn[168] :='ads'; mn[169] :='sbs'; mn[170] :='mps';
 
     end (*instrmnemonics*) ;
 
@@ -13303,6 +13395,8 @@ end;
       cdx[164] := +intsize*2;
       cdx[165] := 0;                     cdx[166] := 0;
       cdx[167] := 0;
+      cdx[168] := +intsize;              cdx[169] := +intsize;
+      cdx[170] := +intsize;
 
       { secondary table order is i, r, b, c, a, s, m }
       cdxs[1][1] := +(adrsize+intsize);  { stoi }

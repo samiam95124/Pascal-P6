@@ -515,28 +515,28 @@ typedef enum {
     pi_deci,    /*  57 */ pi_stp,     /*  58 */ pi_ordi,    /*  59 */
     pi_chr,     /*  60 */ pi_ujc,     /*  61 */ pi_rnd,     /*  62 */
     pi_pck,     /*  63 */ pi_upk,     /*  64 */ pi_ldoa,    /*  65 */
-    pi_ldor,    /*  66 */ pi_ldos,    /*  67 */ pi_ldob,    /*  68 */
+    pi_ldor,    /*  66 */ pi_ldos,    /*  67 */ pi_sbsu,    /*  68 */
     pi_flos,    /*  69 */ pi_stra,    /*  70 */ pi_strr,    /*  71 */
-    pi_strs,    /*  72 */ pi_strb,    /*  73 */ pi_strc,    /*  74 */
+    pi_strs,    /*  72 */ pi_strb,    /*  73 */ pi_adsi,    /*  74 */
     pi_sroa,    /*  75 */ pi_sror,    /*  76 */ pi_sros,    /*  77 */
     pi_srob,    /*  78 */ pi_srors,   /*  79 */ pi_stoa,    /*  80 */
     pi_stor,    /*  81 */ pi_stos,    /*  82 */ pi_stob,    /*  83 */
-    pi_stoc,    /*  84 */ pi_inda,    /*  85 */ pi_indr,    /*  86 */
-    pi_inds,    /*  87 */ pi_indb,    /*  88 */ pi_adrs,    /*  89 */
+    pi_sbsi,    /*  84 */ pi_inda,    /*  85 */ pi_indr,    /*  86 */
+    pi_inds,    /*  87 */ pi_mpsu,    /*  88 */ pi_adrs,    /*  89 */
     pi_inca,    /*  90 */ pi_suv,     /*  91 */ pi_vbs,     /*  92 */
     pi_sbl,     /*  93 */ pi_mpl,     /*  94 */ pi_chka,    /*  95 */
     pi_vbe,     /*  96 */ pi_chks,    /*  97 */ pi_dvl,     /*  98 */
     pi_mdl,     /*  99 */ pi_cvbi,    /* 100 */ pi_ivtx,    /* 101 */
     pi_indrs,   /* 102 */ pi_adk,     /* 103 */ pi_sbk,     /* 104 */
     pi_loda,    /* 105 */ pi_lodr,    /* 106 */ pi_lods,    /* 107 */
-    pi_lodb,    /* 108 */ pi_flts,    /* 109 */ pi_rgs,     /* 110 */
+    pi_adsu,    /* 108 */ pi_flts,    /* 109 */ pi_rgs,     /* 110 */
     pi_stors,   /* 111 */ pi_ipj,     /* 112 */ pi_cip,     /* 113 */
     pi_lpa,     /* 114 */ pi_cvbx,    /* 115 */ pi_sbrs,    /* 116 */
     pi_dmp,     /* 117 */ pi_swp,     /* 118 */ pi_tjp,     /* 119 */
     pi_lip,     /* 120 */ pi_mprs,    /* 121 */ pi_vis,     /* 122 */
     pi_ldci,    /* 123 */ pi_ldcr,    /* 124 */ pi_ldcn,    /* 125 */
     pi_ldcb,    /* 126 */ pi_ldcc,    /* 127 */ pi_mpk,     /* 128 */
-    pi_dvk,     /* 129 */ pi_retc,    /* 130 */ pi_retb,    /* 131 */
+    pi_dvk,     /* 129 */ pi_retc,    /* 130 */ pi_mpsi,    /* 131 */
     pi_reta,    /* 132 */ pi_vip,     /* 133 */ pi_mdk,     /* 134 */
     pi_lcp,     /* 135 */ pi_anl,     /* 136 */ pi_equi,    /* 137 */
     pi_equr,    /* 138 */ pi_orl,     /* 139 */ pi_equs,    /* 140 */
@@ -3219,7 +3219,7 @@ void sinins()
 {
     address ad,ad1,ad2,ad3,ad4; boolean b; long i,j,k,i1,i2; char c, c1; long i3,i4;
     double r1,r2; boolean b1,b2; settype s1,s2; address a1,a2,a3;
-    unsigned long u1,u2;
+    unsigned long u1, u2, u3;
     plint ln1,ln2,ln3; plcrd lk1,lk2,lk3;
 
     /* instruction execution trace diagnostic */
@@ -3241,14 +3241,12 @@ void sinins()
     case pi_loda: getp(); getq(); pshadr(getadr(getadr(mp-p*PTRSIZE) + q)); break;
     case pi_lodr: getp(); getq(); pshrel(getrel(getadr(mp-p*PTRSIZE) + q)); break;
     case pi_lods: getp(); getq(); pshadr(getadr(mp-p*PTRSIZE) + q); break;
-    case pi_lodb: getp(); getq(); pshint(getbol(getadr(mp-p*PTRSIZE) + q)); break;
 
     case pi_ldoi: getq(); pshint(getint(q)); break;
     case pi_ldox: getq(); pshint(getbyt(q)); break;
     case pi_ldoa: getq(); pshadr(getadr(q)); break;
     case pi_ldor: getq(); pshrel(getrel(q)); break;
     case pi_ldos: getq(); pshadr(q); break;
-    case pi_ldob: getq(); pshint(getbol(q)); break;
 
     case pi_stri: getp(); getq(); popint(i); putint(getadr(mp-p*PTRSIZE)+q, i); break;
     case pi_strx: getp(); getq(); popint(i); putbyt(getadr(mp-p*PTRSIZE)+q, i); break;
@@ -3257,8 +3255,6 @@ void sinins()
     case pi_strs: getp(); getq(); popadr(ad); getset(ad, s1); putset(getadr(mp-p*PTRSIZE)+q, s1); break;
     case pi_strb: getp(); getq(); popint(i1); b1 = i1 != 0;
                        putbol(getadr(mp-p*PTRSIZE)+q, b1); break;
-    case pi_strc: getp(); getq(); popint(i1); c1 = i1;
-                         putchr(getadr(mp-p*PTRSIZE)+q, c1); break;
 
     case pi_sroi: getq(); popint(i); putint(q, i); break;
     case pi_srox: getq(); popint(i); putbyt(q, i); break;
@@ -3276,8 +3272,6 @@ void sinins()
     case pi_stor: poprel(r1); popadr(ad); putrel(ad, r1); break;
     case pi_stos: popadr(ad); getset(ad, s1); popadr(ad1); putset(ad1, s1); break;
     case pi_stob: popint(i1); b1 = i1 != 0; popadr(ad); putbol(ad, b1);
-                       break;
-    case pi_stoc: popint(i1); c1 = i1; popadr(ad); putchr(ad, c1);
                        break;
 
     case pi_stom: getq(); getq1(); ad1 = getadr(sp+q1); ad2 = sp;
@@ -3311,7 +3305,6 @@ void sinins()
     case pi_inda: getq(); popadr(ad); ad1 = getadr(ad+q); pshadr(ad1); break;
     case pi_indr: getq(); popadr(ad); pshrel(getrel(ad+q)); break;
     case pi_inds: getq(); popadr(ad); pshadr(ad+q); break;
-    case pi_indb: getq(); popadr(ad); pshint(getbol(ad+q)); break;
     case pi_inci: getq(); popint(i1);
                    if (dochkovf) if (i1<0 == q<0)
                       if (LONG_MAX-labs(i1) < labs(q))
@@ -3372,16 +3365,6 @@ void sinins()
                    putint(sp, getchr(sp));
                    break;
 
-    case pi_retb:  getq();
-                   ep = getadr(mp+MARKEP);
-                   sp = mp; /* index old mark */
-                   popadr(mp); /* restore old mp */
-                   sp = sp+MARKSIZE; /* skip mark */
-                   popadr(pc); /* load return address */
-                   sp = sp+q; /* remove parameters */
-                   /* clean result */
-                   putint(sp, getbol(sp));
-                   break;
     case pi_rets:
     case pi_reta: getq();
                    ep = getadr(mp+MARKEP);
@@ -3747,6 +3730,36 @@ void sinins()
     case pi_flts: popint(i1); pshrel((float)i1); break;
     case pi_flos: poprel(r1); popint(i1); pshrel((float)i1); pshrel(r1); break;
     case pi_nrrs: poprel(r1); pshrel((float)r1); break;
+
+    /* Saturated add, subtract and multiply. A result that would overflow
+       is the limit of the word on that side: maxint or -maxint-1 for
+       integer, the maximum or 0 for cardinal. */
+    case pi_adsi: popint(i2); popint(i1);
+                  if (__builtin_add_overflow(i1, i2, &i3))
+                    i3 = i1 < 0 ? LONG_MIN : LONG_MAX;
+                  pshint(i3); break;
+    case pi_sbsi: popint(i2); popint(i1);
+                  if (__builtin_sub_overflow(i1, i2, &i3))
+                    i3 = i1 < 0 ? LONG_MIN : LONG_MAX;
+                  pshint(i3); break;
+    case pi_mpsi: popint(i2); popint(i1);
+                  if (__builtin_mul_overflow(i1, i2, &i3))
+                    i3 = (i1 < 0) == (i2 < 0) ? LONG_MAX : LONG_MIN;
+                  pshint(i3); break;
+    case pi_adsu: popint(i2); popint(i1);
+                  if (__builtin_add_overflow((unsigned long)i1,
+                                             (unsigned long)i2, &u3))
+                    u3 = ULONG_MAX;
+                  pshint((long)u3); break;
+    case pi_sbsu: popint(i2); popint(i1);
+                  if ((unsigned long)i2 > (unsigned long)i1) u3 = 0;
+                  else u3 = (unsigned long)i1 - (unsigned long)i2;
+                  pshint((long)u3); break;
+    case pi_mpsu: popint(i2); popint(i1);
+                  if (__builtin_mul_overflow((unsigned long)i1,
+                                             (unsigned long)i2, &u3))
+                    u3 = ULONG_MAX;
+                  pshint((long)u3); break;
 
     case pi_mkl: popadr(ad1); popint(i2); popint(i1);
                  putint(ad1, i1); putint(ad1+INTSIZE, i2); pshadr(ad1); break;

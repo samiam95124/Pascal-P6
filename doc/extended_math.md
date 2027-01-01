@@ -376,3 +376,77 @@ remains 'n'.
 - source/parser.pas (the language server front end) still has sreal and
   lreal as real.
 - The arm64 generator has the same changes as amd64 but has not been run.
+
+## saturated operators as implemented
+
+See the Pascaline specification, 6.36. The operators are:
+
+| Operator | Meaning | Level |
+|---|---|---|
+| /+ | saturated add | as + |
+| /- | saturated subtract | as - |
+| /* | saturated multiply | as * |
+
+The scanner takes each as one symbol, and only outside of ISO 7185 mode. In
+Pascal a / is never followed by a sign or a *, so nothing that compiled
+before reads differently.
+
+A saturated operator does not overflow. A result past the end of the type is
+left at the end it passed. As 6.36 says, there is no standard value for the
+two ends, and the test is
+
+    a >= maxint
+    a <= -maxint
+
+Here the ends are those of the machine word, which is what a processor with
+saturated instructions gives:
+
+| Type | Upper | Lower |
+|---|---|---|
+| integer | maxint | -maxint-1 |
+| cardinal | maxcrd | 0 |
+
+### the operators
+
+| Instruction | Meaning |
+|---|---|
+| adsi | add integers saturated |
+| sbsi | subtract integers saturated |
+| mpsi | multiply integers saturated |
+| adsu | add cardinals saturated |
+| sbsu | subtract cardinals saturated |
+| mpsu | multiply cardinals saturated |
+
+The operands are integer or cardinal, and integer with cardinal is reconciled
+as for the plain operators. The operators are also done in constant
+expressions.
+
+In the interpreters these took the codes of instructions that are the same
+as another: strc and stoc (as strx and stox), retb (as retc), and lodb, ldob
+and indb (as lodx, ldox and indx). The instruction catalog did not grow.
+
+In the generators:
+
+- amd64 has saturated add and subtract only for packed bytes and 16 bit
+  words, so the operators are done by the overflow and carry flags of the
+  plain instruction.
+- arm64 has sqadd, uqadd, sqsub and uqsub for 64 bits, but only on the
+  vector registers, and no 64 bit saturated multiply. For a single word it
+  is as short to use the flags, and that is what is generated.
+- LLVM has intrinsics for the saturated add and subtract (llvm.sadd.sat and
+  so on), which are used, so the target's own instructions are taken where
+  it has them. The multiply is done by the multiply with overflow.
+
+### operator overloads
+
+/+, /- and /* can be overloaded as any other operator:
+
+    operator /+(a, b: color): color;
+
+In the link name of the overload they are $sadd, $ssub and $smul.
+
+### not done
+
+- The vector and matrix forms of 6.36. They need the matrix mathematics of
+  6.35, which is not implemented.
+- linteger and lcardinal operands.

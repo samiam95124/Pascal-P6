@@ -290,7 +290,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
       28, 30, 17, 137, 139, 141, 18, 143, 145,
       147, 19, 149, 151, 153, 20, 155, 157, 159, 21,
       161, 163, 165, 167, 169, 171,
-      256, 257, 264, 265, 266, 267: begin ep^.r1 := r1;
+      256, 257, 264, 265, 266, 267,
+      309{adsi}, 310{sbsi}, 312{adsu}, 313{sbsu}: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, ep^.r1, r2); assreg(ep^.r, rf, rgnull, rgnull)
       end;
@@ -615,8 +616,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         assreg(ep^.r, rf, rgnull, rgnull)
       end;
 
-      {mpi,mpu}
-      51,258: begin ep^.r1 := r1;
+      {mpi,mpu,mpsi,mpsu}
+      51,258,311,314: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, ep^.r1, rgnull);
         assreg(ep^.r, rf, rgnull, rgnull)
@@ -1131,6 +1132,59 @@ override procedure assemble; (*translate symbolic code into machine code and sto
             wrtins(' bl psystem_errore // process error');
             wrtins('1:')
           end
+        end;
+
+        { The processor has saturated add and subtract (sqadd, uqadd, sqsub,
+          uqsub), but only on the vector registers, and none for the 64 bit
+          multiply. For a single word it is as short to do it by the flags
+          of the plain instruction, and the result is the same. For integer
+          the sign of a sum or difference that overflowed is the reverse of
+          the true one, so the limit is made from it. The limits are those
+          of the word, maxint and -maxint-1. }
+
+        {adsi,sbsi}
+        309,310: begin
+          if ep^.op = 309 then
+            wrtins(' adds %1, %1, %2 // add integers saturated', ep^.l^.r1, ep^.r^.r1)
+          else
+            wrtins(' subs %1, %1, %2 // subtract integers saturated', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' b.vc 1f // skip no overflow');
+          wrtins(' asr x9, %1, #63 // all ones if it overflowed above', ep^.l^.r1);
+          wrtins(' eor %1, x9, #0x8000000000000000 // maxint if so, else the most negative', ep^.l^.r1);
+          wrtins('1:')
+        end;
+
+        {mpsi}
+        311: begin
+          wrtins(' eor x10, %1, %2 // find the sign of the product', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' smulh x9, %1, %2 // find upper product', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' mul %1, %1, %2 // multiply integers saturated', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' cmp x9, %1, asr #63 // check upper is the sign', ep^.l^.r1);
+          wrtins(' b.eq 1f // skip no overflow');
+          wrtins(' asr x10, x10, #63 // all ones if negative');
+          wrtins(' mvn x10, x10 // all ones if positive');
+          wrtins(' eor %1, x10, #0x8000000000000000 // maxint if so, else the most negative', ep^.l^.r1);
+          wrtins('1:')
+        end;
+
+        {adsu}
+        312: begin
+          wrtins(' adds %1, %1, %2 // add cardinals saturated', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' csinv %1, %1, xzr, cc // the maximum on carry', ep^.l^.r1)
+        end;
+
+        {sbsu}
+        313: begin
+          wrtins(' subs %1, %1, %2 // subtract cardinals saturated', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' csel %1, %1, xzr, cs // zero on borrow', ep^.l^.r1)
+        end;
+
+        {mpsu}
+        314: begin
+          wrtins(' umulh x9, %1, %2 // find upper product', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' mul %1, %1, %2 // multiply cardinals saturated', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' cmp x9, #0 // check overflow');
+          wrtins(' csinv %1, %1, xzr, eq // the maximum if so', ep^.l^.r1)
         end;
 
         {adu}
@@ -2517,8 +2571,8 @@ begin { assemble }
       q1 := -p*ptrsize; getexp(ep); attach(ep); pshstk(ep)
     end;
 
-    {adi,adr,sbi,sbr,adu,sbu}
-    28, 29, 30, 31, 256, 257: begin
+    {adi,adr,sbi,sbr,adu,sbu,adsi,sbsi,adsu,sbsu}
+    28, 29, 30, 31, 256, 257, 309, 310, 312, 313: begin
       getexp(ep); popstk(ep^.r);
       popstk(ep^.l); pshstk(ep)
     end;
@@ -2789,7 +2843,8 @@ begin { assemble }
     end;
 
     {and,ior,xor,dif,int,uni,inn,mod,mpi,mpr,dvi,dvr,rgs}
-    43,44,48,49,51,52,53,54,206,258,259,260,268,269,270: begin
+    43,44,48,49,51,52,53,54,206,258,259,260,268,269,270,
+    311{mpsi},314{mpsu}: begin
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 
