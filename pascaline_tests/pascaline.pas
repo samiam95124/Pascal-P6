@@ -143,6 +143,10 @@ fixed f_i: integer = 432;
 type enum_a   = (one, two, three);
      enum_b   = (red, green, blue, cyan, purple, black, white);
      string10 = packed array 10 of char;
+     vec_i    = array 5 of integer;
+     vec_b    = array 5 of byte;
+     vec_r    = array [1..4] of real;
+     vec_c    = array 3 of cardinal;
      pinteger = ^integer;
      rec1     = record i: integer; c: char end;
 
@@ -186,6 +190,15 @@ var ps:         pstring;
     sta, stb, stc: integer;
     sua, sub, suc: cardinal;
     sts:       0..100;
+    vma, vmb, vmc: vec_i;
+    vba, vbb:  vec_b;
+    vra, vrb:  vec_r;
+    vca, vcb:  vec_c;
+    vmr:       record n: integer; v: vec_i end;
+    vmp:       ^vec_i;
+    vmm:       array 2 of vec_i;
+    vmn:       integer;
+    vmx:       real;
     stn:       -10..10;
 
 { allocate variable length string }
@@ -346,6 +359,95 @@ begin
 
 end;
 }
+
+{ vector mathematics }
+
+procedure prtvi(view v: vec_i);
+
+var i: integer;
+
+begin
+
+   for i := 1 to 5 do write(v[i]:1, ' ')
+
+end;
+
+procedure prtvb(view v: vec_b);
+
+var i: integer;
+
+begin
+
+   for i := 1 to 5 do write(v[i]:1, ' ')
+
+end;
+
+procedure prtvr(view v: vec_r);
+
+var i: integer;
+
+begin
+
+   for i := 1 to 4 do write(v[i]:1:2, ' ')
+
+end;
+
+procedure prtvc(var v: vector);
+
+var i: integer;
+
+begin
+
+   for i := 1 to max(v) do write(v[i]:1, ' ')
+
+end;
+
+procedure vecpar(var v, w: vector; k: integer);
+
+begin
+
+   v := 7;
+   w := v+k;
+   v := v*w-1
+
+end;
+
+procedure vecloc(l: integer);
+
+var v1(l), v2(l): vector;
+    i:            integer;
+
+begin
+
+   v1 := 3;
+   for i := 1 to l do v2[i] := i;
+   v1 := v1+v2*2;
+   write('vector25: '); prtvc(v1); writeln('s/b 5 7 9 11');
+   vecpar(v1, v2, 2);
+   write('vector26: '); prtvc(v1); prtvc(v2);
+   writeln('s/b 62 62 62 62 9 9 9 9')
+
+end;
+
+function vecsq(i: integer): integer;
+
+begin
+
+   vecsq := i*i
+
+end;
+
+function vecsum(view v: vec_i): integer;
+
+var i, t: integer;
+
+begin
+
+   t := 0;
+   for i := 1 to 5 do t := t+v[i];
+   vecsum := t
+
+end;
 
 { parameterized variables }
 
@@ -2723,7 +2825,105 @@ begin
 
 *******************************************************************************}
 
-   ! not implemented
+   { vectors. Matrixes are not implemented. }
+   for vmn := 1 to 5 do begin vma[vmn] := vmn; vmb[vmn] := 10*vmn end;
+   vmc := vma+vmb;
+   write('vector1: '); prtvi(vmc); writeln('s/b 11 22 33 44 55');
+   vmc := vmb-vma;
+   write('vector2: '); prtvi(vmc); writeln('s/b 9 18 27 36 45');
+   vmc := vma*vmb;
+   write('vector3: '); prtvi(vmc); writeln('s/b 10 40 90 160 250');
+   vmc := vma+1;
+   write('vector4: '); prtvi(vmc); writeln('s/b 2 3 4 5 6');
+   vmc := 100-vma;
+   write('vector5: '); prtvi(vmc); writeln('s/b 99 98 97 96 95');
+   vmc := vma*2;
+   write('vector6: '); prtvi(vmc); writeln('s/b 2 4 6 8 10');
+   vmc := -vma;
+   write('vector7: '); prtvi(vmc); writeln('s/b -1 -2 -3 -4 -5');
+   vmc := +vma;
+   write('vector8: '); prtvi(vmc); writeln('s/b 1 2 3 4 5');
+   vmc := 1;
+   write('vector9: '); prtvi(vmc); writeln('s/b 1 1 1 1 1');
+   vmc := vma+vmb*vma-3;
+   write('vector10: '); prtvi(vmc); writeln('s/b 8 39 90 161 252');
+   vmc := (vma+vmb)*(vma-1);
+   write('vector11: '); prtvi(vmc); writeln('s/b 0 22 66 132 220');
+   { the vector assigned is also an operand }
+   vmc := vma; vmc := vmc+vmc*vmc;
+   write('vector12: '); prtvi(vmc); writeln('s/b 2 6 12 20 30');
+   { single values that are expressions }
+   vmn := 4;
+   vmc := vmb+vmn*2;
+   write('vector13: '); prtvi(vmc); writeln('s/b 18 28 38 48 58');
+   vmc := vmb+vecsq(3);
+   write('vector14: '); prtvi(vmc); writeln('s/b 19 29 39 49 59');
+   vmc := vmb+vma[2];
+   write('vector15: '); prtvi(vmc); writeln('s/b 12 22 32 42 52');
+   vmc := vma+vecsum(vmb);
+   write('vector16: '); prtvi(vmc); writeln('s/b 151 152 153 154 155');
+   { plain copy is still a copy }
+   vmc := vmb;
+   write('vector17: '); prtvi(vmc); writeln('s/b 10 20 30 40 50');
+   { vectors by other accesses }
+   vmr.v := vmb+1; vmr.n := 5;
+   vmc := vmr.v*2+vmr.n;
+   write('vector18: '); prtvi(vmc); writeln('s/b 27 47 67 87 107');
+   new(vmp); vmp^ := vmb-5;
+   vmc := vmp^+vmp^;
+   write('vector19: '); prtvi(vmc); writeln('s/b 10 30 50 70 90');
+   dispose(vmp);
+   vmm[1] := vmb; vmm[2] := vmm[1]+1;
+   vmc := vmm[2]-vmm[1]+vmm[2];
+   write('vector20: '); prtvi(vmc); writeln('s/b 12 22 32 42 52');
+   vmn := 2; vmm[vmn] := 9;
+   vmc := vmm[vmn]*vmn;
+   write('vector21: '); prtvi(vmc); writeln('s/b 18 18 18 18 18');
+   { byte }
+   for vmn := 1 to 5 do begin vba[vmn] := vmn; vbb[vmn] := 20*vmn end;
+   vba := vba+vbb;
+   write('vector22: '); prtvb(vba); writeln('s/b 21 42 63 84 105');
+   vba := vba*2+1;
+   write('vector23: '); prtvb(vba); writeln('s/b 43 85 127 169 211');
+   vbb := 255;
+   write('vector24: '); prtvb(vbb); writeln('s/b 255 255 255 255 255');
+   { containers }
+   vecloc(4);
+   { real }
+   for vmn := 1 to 4 do begin vra[vmn] := vmn/2; vrb[vmn] := vmn end;
+   vra := vra+vrb;
+   write('vector27: '); prtvr(vra); writeln('s/b 1.50 3.00 4.50 6.00');
+   vra := vra*2.5-vrb;
+   write('vector28: '); prtvr(vra); writeln('s/b 2.75 5.50 8.25 11.00');
+   vra := -vra;
+   write('vector29: '); prtvr(vra); writeln('s/b -2.75 -5.50 -8.25 -11.00');
+   vra := 1;
+   write('vector30: '); prtvr(vra); writeln('s/b 1.00 1.00 1.00 1.00');
+   vmx := 0.25;
+   vra := vrb*vmx+2;
+   write('vector31: '); prtvr(vra); writeln('s/b 2.25 2.50 2.75 3.00');
+   { cardinal }
+   vca := maxcrd; vcb := vca-1;
+   writeln('vector32: ', vcb[1]:1, ' ', vcb[3]:1,
+           ' s/b 18446744073709551614 18446744073709551614');
+   { saturated }
+   vcb := vcb /+ 5;
+   writeln('vector33: ', vcb[1] = maxcrd:5, ' ', vcb[3] = maxcrd:5,
+           ' s/b  true  true');
+   vca := 3; vcb := vca /- 5;
+   writeln('vector34: ', vcb[1]:1, ' ', vcb[3]:1, ' s/b 0 0');
+   vma := maxint;
+   vmc := vma /+ vmb;
+   writeln('vector35: ', vmc[1] >= maxint:5, ' ', vmc[5] >= maxint:5,
+           ' s/b  true  true');
+   vmc := -vma /- vmb;
+   writeln('vector36: ', vmc[1] <= -maxint:5, ' ', vmc[5] <= -maxint:5,
+           ' s/b  true  true');
+   vmc := vma /* 2;
+   writeln('vector37: ', vmc[3] >= maxint:5, ' s/b  true');
+   vma := 3;
+   vmc := vma /* vmb /+ 1;
+   write('vector38: '); prtvi(vmc); writeln('s/b 31 61 91 121 151');
 
 {*******************************************************************************
 

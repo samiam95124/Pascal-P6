@@ -614,6 +614,18 @@ var
 
     gattr: attr;                    (*describes the expr currently compiled*)
 
+                                    (*vector assignment:*)
+                                    (********************)
+
+    vecmode: boolean;               { compiling the expression of a vector
+                                      assignment, done element by element }
+    vectyp: stp;                    { type of the vector assigned }
+    vecidx: stkoff;                 { temp of the element index }
+    vecfix: boolean;                { its length is fixed }
+    veclen: integer;                { length if fixed }
+    veclnt: stkoff;                 { temp of the length if not }
+    veccnt: integer;                { vector operands seen }
+
                                     (*structured constants:*)
                                     (***********************)
 
@@ -5035,6 +5047,25 @@ end;
     containers := cc
   end;
 
+  { Check type is a vector. This is a single dimension array, or container,
+    of integers or reals, with an integer index that starts at 1. See
+    Pascaline 6.35. }
+  function vecqual(fsp: stp): boolean;
+  var f: boolean; lmin, lmax: integer; ep: stp;
+  begin f := false;
+    if fsp <> nil then begin ep := nil;
+      if fsp^.form = arrays then begin
+        if fsp^.inxtype <> nil then if intt(fsp^.inxtype) then begin
+          getbounds(fsp^.inxtype, lmin, lmax);
+          if lmin = 1 then ep := fsp^.aeltype
+        end
+      end else if fsp^.form = arrayc then ep := fsp^.abstype;
+      if ep <> nil then
+        f := intt(ep) or crdt(ep) or lngt(ep) or realt(ep)
+    end;
+    vecqual := f
+  end;
+
   { find base size of container or array series }
   function containerbase(lsp: stp): integer;
   var bp: stp;
@@ -5903,7 +5934,7 @@ end;
   procedure selector(fsys: setofsys; fcp: ctp; skp: boolean);
   var lattr: attr; lcp: ctp; lsize: addrrange; lmin,lmax: integer;
       id: stp; lastptr: boolean; cc: integer; ct: boolean;
-      filadr: stkoff;
+      filadr: stkoff; vms: boolean;
   function schblk(fcp: ctp): boolean;
   var i: disprange; f: boolean;
   begin
@@ -6106,7 +6137,10 @@ end;
                   if not arrayt(typtr) then begin error(138); typtr := nil end
                 end;
               loadaddress;
+              { an index is not a vector operand }
+              vms := vecmode; vecmode := false;
               insymbol; expression(fsys + [comma,rbrack], false);
+              vecmode := vms;
               load;
               cvtint; { a cardinal indexes as an integer }
               if gattr.typtr <> nil then
@@ -6306,7 +6340,7 @@ end;
   end;
 
   procedure call(fsys: setofsys; fcp: ctp; inherit: boolean; isfunc: boolean);
-    var lkey: keyrng;
+    var lkey: keyrng; vms: boolean;
 
     procedure variable(fsys: setofsys; threaten: boolean);
       var lcp: ctp;
@@ -7752,6 +7786,8 @@ end;
     end (*callnonstandard*) ;
 
   begin (*call*)
+    { parameters are not vector operands }
+    vms := vecmode; vecmode := false;
     if fcp^.pfdeckind = standard then
       begin lkey := fcp^.key; if inherit then error(233);
         if fcp^.klass = proc then
@@ -7809,7 +7845,8 @@ end;
               if sy = rparent then insymbol else error(4)
           end;
       end (*standard procedures and functions*)
-    else begin callnonstandard(fcp,inherit); markline end
+    else begin callnonstandard(fcp,inherit); markline end;
+    vecmode := vms
   end (*call*) ;
 
   function psize(sp: stp): addrrange;
@@ -7858,6 +7895,66 @@ end;
   end;
 
   { call operator type with 2 parameters }
+  { In a vector assignment, turn the access of a whole vector in gattr to that
+    of its element at the index of the assignment. An operand (opr) is
+    checked to be of the length of the vector assigned, where that is not
+    known by its type. }
+  procedure vecelem(opr: boolean);
+  var lattr, sattr: attr; lsize: addrrange; lmin, lmax: integer;
+      tmpoff: stkoff;
+  begin
+    if opr and debug and (vectyp <> nil) then begin
+      if gattr.typtr^.form = arrayc then begin
+        { Find the length of the container, and check it against that
+          assigned. The access is used twice, so an address that was found
+          is kept. }
+        sattr := gattr;
+        if gattr.access = indrct then begin
+          gettmp(tmpoff, ptrsize, true);
+          gen2t(56(*str*),level,tmpoff,nilptr);
+          gen2t(54(*lod*),level,tmpoff,nilptr)
+        end;
+        loadaddress; gen2(51(*ldc*),1,1); gen1(106(*max*),1);
+        if vecfix then gen2t(45(*chk*),veclen,veclen,intptr)
+        else begin
+          gen2t(54(*lod*),level,veclnt,intptr); gen0(21(*sbi*));
+          gen2t(45(*chk*),0,0,intptr)
+        end;
+        gen1(71(*dmp*),intsize);
+        gattr := sattr;
+        if gattr.access = indrct then gen2t(54(*lod*),level,tmpoff,nilptr)
+      end else if not vecfix then begin
+        { fixed operand to a container }
+        getbounds(gattr.typtr^.inxtype, lmin, lmax);
+        gen2t(54(*lod*),level,veclnt,intptr);
+        gen2t(45(*chk*),lmax,lmax,intptr);
+        gen1(71(*dmp*),intsize)
+      end
+    end;
+    lattr := gattr; loadaddress;
+    gen2t(54(*lod*),level,vecidx,intptr);
+    with lattr.typtr^ do begin
+      { the index is in the bounds by the type, containers check it }
+      if form = arrays then gen1t(31(*dec*),1,intptr);
+      with gattr do begin
+        if lattr.typtr^.form = arrays then typtr := aeltype
+        else typtr := abstype;
+        kind := varbl;
+        access := indrct; idplmt := 0; packing := false;
+        packcom := false; tagfield := false; ptrref := false;
+        vartl := -1; pickup := false; dblptr := false
+      end;
+      if gattr.typtr <> nil then begin
+        gattr.packcom := lattr.packing;
+        gattr.packing := lattr.packing or gattr.typtr^.packing;
+        lsize := gattr.typtr^.size;
+        if form = arrays then gen1(36(*ixa*),lsize)
+        else gen1(103(*cxs*),lsize)
+      end
+    end;
+    veccnt := veccnt+1
+  end;
+
   procedure callop2(fcp: ctp; var lattr: attr);
     var frlab: integer; lsize: addrrange;
         locpar, locpars, lpl, lpr, lpls, lprs: addrrange;
@@ -7924,19 +8021,20 @@ end;
   procedure expression(fsys: setofsys; threaten: boolean);
     var lattr: attr; lop: operatort; typind: char; lsize, lsizspc: addrrange;
         fcp: ctp; lschrcst, rschrcst, revcmp: boolean;
-        lc, rc: char;
+        lc, rc: char; vc: integer;
 
     procedure simpleexpression(fsys: setofsys; threaten: boolean);
       var lattr: attr; lop: operatort; fsy: symbol; fop: operatort; fcp: ctp;
-          tmpoff: stkoff;
+          tmpoff: stkoff; vc: integer;
 
       procedure term(fsys: setofsys; threaten: boolean);
         var lattr: attr; lop: operatort; fcp: ctp; tmpoff: stkoff;
+            vc: integer;
 
         procedure factor(fsys: setofsys; threaten: boolean);
           var lcp,fcp: ctp; lvp: csp; varpart: boolean; inherit: boolean;
               cstpart: setty; lsp: stp; tattr, rattr: attr; test: boolean;
-              tmpoff: stkoff;
+              tmpoff: stkoff; vc: integer;
         begin
           if not (sy in facbegsys) then
             begin error(58); skip(fsys + facbegsys);
@@ -8027,6 +8125,14 @@ end;
                               if forcnt > 0 then error(195);
                               if part = ptview then error(290)
                             end;
+                            { a whole vector in a vector assignment is its
+                              element }
+                            if vecmode then
+                              if (gattr.typtr <> nil) and
+                                 (gattr.kind = varbl) then
+                                if arrayt(gattr.typtr) then
+                                  if comptypes(vectyp, gattr.typtr) then
+                                    vecelem(true);
                             if gattr.typtr<>nil then(*elim.subr.types to*)
                               with gattr,typtr^ do(*simplify later tests*)
                           end
@@ -8077,7 +8183,9 @@ end;
                     if sy = rparent then insymbol else error(4)
                   end;
         (*not*)   notsy:
-                  begin insymbol; factor(fsys, false);
+                  begin vc := veccnt; insymbol; factor(fsys, false);
+                    { vectors take only +, - and * }
+                    if vecmode and (veccnt <> vc) then error(134);
                     if gattr.kind <> expr then
                       if gattr.typtr <> nil then
                         if not structt(gattr.typtr) then load else loadaddress;
@@ -8263,6 +8371,7 @@ end;
         end (*factor*) ;
 
       begin (*term*)
+        vc := veccnt;
         factor(fsys + [mulop], threaten);
         while sy = mulop do
           begin
@@ -8271,6 +8380,9 @@ end;
                 if not structt(gattr.typtr) then load else loadaddress;
             lattr := gattr; lop := op;
             insymbol; factor(fsys + [mulop], threaten);
+            { vectors take only +, - and * }
+            if vecmode and (veccnt <> vc) and not (lop in [mul,smul]) then
+              error(134);
             if gattr.kind <> expr then
               if gattr.typtr <> nil then
                 if not structt(gattr.typtr) then load else loadaddress;
@@ -8375,6 +8487,7 @@ end;
       end (*term*) ;
 
     begin (*simpleexpression*)
+      vc := veccnt;
       fsy := sy; fop := op;
       if (sy = addop) and (op in [plus,minus]) then insymbol;
       term(fsys + [addop], threaten);
@@ -8411,6 +8524,9 @@ end;
               if not structt(gattr.typtr) then load else loadaddress;
           lattr := gattr; lop := op;
           insymbol; term(fsys + [addop], threaten);
+          { vectors take only +, - and * }
+          if vecmode and (veccnt <> vc) and
+             not (lop in [plus,minus,splus,sminus]) then error(134);
           if gattr.kind <> expr then
             if gattr.typtr <> nil then
               if not structt(gattr.typtr) then load else loadaddress;
@@ -8483,6 +8599,7 @@ end;
     end (*simpleexpression*) ;
 
   begin (*expression*)
+    vc := veccnt;
     revcmp := false;
     simpleexpression(fsys + [relop], threaten);
     lschrcst := ischrcst(gattr);
@@ -8500,6 +8617,8 @@ end;
             gen0t(58(*ord*),gattr.typtr)
       end;
       insymbol; simpleexpression(fsys, threaten);
+      { vectors take only +, - and * }
+      if vecmode and (veccnt <> vc) then error(134);
       rschrcst := ischrcst(gattr);
       if rschrcst then rc := chr(gattr.cval.ival);
       if gattr.typtr <> nil then
@@ -10785,6 +10904,9 @@ end;
       procedure assignment(fcp: ctp; skp: boolean);
         var lattr, lattr2: attr; tagasc, schrcst: boolean; fcp2: ctp; 
             len: addrrange;
+            vec, adv, spl, vfix, mm: boolean; fcp3: ctp;
+            idxtmp, adrtmp, lentmp: stkoff; ltop, lend: integer;
+            lmin, lmax: integer;
       begin 
         tagasc := false; selector(fsys + [becomes],fcp,skp);
         if (sy = becomes) or skp then
@@ -10801,6 +10923,65 @@ end;
             if gattr.kind = varbl then 
               tagasc := gattr.tagfield and (debug or chkvbk);
             lattr2 := gattr; { save access before load }
+            { Find if this is an assignment to a vector as a whole, Pascaline
+              6.35. That is done as the equivalent loop: each element is
+              assigned the expression, in which each whole vector is its
+              element of the same index. A plain copy of a vector, and the
+              result of a function, are left to the assignment of arrays. }
+            vec := false; adv := false; spl := false; vfix := false;
+            idxtmp := 0; adrtmp := 0; lentmp := 0; lmax := 0;
+            if not iso7185 and not skp and (sy = becomes) and
+               (gattr.typtr <> nil) and not tagasc then
+              if (gattr.kind = varbl) and (gattr.access <> inxd) and
+                 vecqual(gattr.typtr) then
+                if not isasgnopr(gattr.typtr) then begin
+              insymbol; adv := true; vec := true;
+              if sy = ident then begin
+                searchidnenm([types,konst,vars,fixedt,field,func,proc],fcp3,mm);
+                if fcp3 = nil then vec := false
+                else if arrayt(fcp3^.idtype) then
+                  if (fcp3^.klass = func) or (ch = ';') then vec := false
+              end
+            end;
+            if vec then begin
+              vectyp := gattr.typtr;
+              { an address that was found is kept, and not found again for
+                each element }
+              spl := gattr.access = indrct;
+              if spl then begin
+                gettmp(adrtmp, ptrsize, true);
+                gen2t(56(*str*),level,adrtmp,nilptr)
+              end;
+              gettmp(idxtmp, intsize, true);
+              vfix := vectyp^.form = arrays;
+              if vfix then getbounds(vectyp^.inxtype, lmin, lmax)
+              else begin { container, find the length }
+                gettmp(lentmp, intsize, true);
+                if spl then gen2t(54(*lod*),level,adrtmp,nilptr);
+                loadaddress; gen2(51(*ldc*),1,1);
+                gen1(106(*max*),1);
+                gen2t(56(*str*),level,lentmp,intptr);
+                gattr := lattr2
+              end;
+              gen2(51(*ldc*),1,1); gen2t(56(*str*),level,idxtmp,intptr);
+              genlabel(ltop); prtlabel(ltop);
+              if prcode then writeln(prr);
+              gen2t(54(*lod*),level,idxtmp,intptr);
+              if vfix then gen2(51(*ldc*),1,lmax)
+              else gen2t(54(*lod*),level,lentmp,intptr);
+              gen2(52(*leq*),ord('i'),1);
+              genlabel(lend);
+              if prcode then begin
+                write(prr,' ':8,mn[33(*fjp*)]:4,' '); prtlabel(lend);
+                writeln(prr)
+              end;
+              ic := ic + 1; mes(33(*fjp*));
+              { the element assigned }
+              if spl then gen2t(54(*lod*),level,adrtmp,nilptr);
+              vecidx := idxtmp; vecfix := vfix; veclen := lmax;
+              veclnt := lentmp; vecelem(false); veccnt := 0;
+              lattr2 := gattr
+            end;
             if gattr.typtr <> nil then
               if (gattr.access<>drct) or structt(gattr.typtr) or
                  tagasc or isasgnopr(gattr.typtr) then begin
@@ -10814,7 +10995,9 @@ end;
                       (gattr.dplmt <> 0) then
                 if gattr.kind <> expr then loadaddress;
             lattr := gattr;
-            insymbol; expression(fsys, false); schrcst := ischrcst(gattr);
+            if not adv then insymbol;
+            vecmode := vec; expression(fsys, false); vecmode := false;
+            schrcst := ischrcst(gattr);
             if (lattr.typtr <> nil) and (gattr.typtr <> nil) then
               { process expression rights as load }
               if not structt(gattr.typtr) or (gattr.kind = expr) then begin
@@ -10909,6 +11092,13 @@ end;
                   end;
                 end else error(129)
               end
+            end;
+            if vec then begin { next element }
+              gen2t(54(*lod*),level,idxtmp,intptr);
+              gen1t(34(*inc*),1,intptr);
+              gen2t(56(*str*),level,idxtmp,intptr);
+              genujpxjpcal(57(*ujp*),ltop); prtlabel(lend);
+              if prcode then writeln(prr)
             end
           end (*sy = becomes*)
         else error(51)
@@ -13040,6 +13230,8 @@ end;
     for i := 1 to maxftl do errtbl[i] := 0; { initialize error tracking }
     for i := 1 to maxftl do errltb[i] := nil;
     toterr := 0; { clear error count }
+    vecmode := false; vectyp := nil; vecidx := 0; veccnt := 0;
+    vecfix := true; veclen := 0; veclnt := 0;
     { clear the recycling tracking counters }
     strcnt := 0; { strings }
     cspcnt := 0; { constants }
