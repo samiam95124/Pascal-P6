@@ -540,10 +540,13 @@ begin
          if v >= r then error(f, edigbrx) { does not fit radix }
          else begin { ok }
 
-            { check for overflow }
+            { Check for overflow. A number above maxint is not an error here,
+              since it can be a cardinal, whose range is the compiler's to
+              check. The value is not used by the scan, and is held at
+              maxint. }
             if ((f^.nxtint > maxint div r) or 
                ((f^.nxtint = maxint div r) and (v > maxint mod r))) then 
-               error(f, enumovf)
+               f^.nxtint := maxint
             else f^.nxtint := f^.nxtint * r + v { scale and add in }
 
          end;

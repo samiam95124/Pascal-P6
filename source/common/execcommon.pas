@@ -993,7 +993,7 @@ begin
 
     case routine of
 
-       1: begin { addrnet@p_vc_x(0,9223372036854775807)i }
+       1: begin { addrnet@p_vc_u }
 
            getstr(params+adrsize, s);
            a1 := getadr(params);
@@ -1004,7 +1004,7 @@ begin
 
        end;
 
-       2: begin { addrnetv6@p_vc_x(0,9223372036854775807)i_x(0,92233 }
+       2: begin { addrnetv6@p_vc_u_u }
 
            getstr(params+adrsize+adrsize, s);
            a1 := getadr(params+adrsize);
@@ -1018,7 +1018,7 @@ begin
 
        end;
 
-       3: begin { maxmsg@f_x(0,9223372036854775807)i_i }
+       3: begin { maxmsg@f_u_i }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -1028,7 +1028,7 @@ begin
 
        end;
 
-       4: begin { maxmsgv6@f_x(0,9223372036854775807)i_x(0,92233720 }
+       4: begin { maxmsgv6@f_u_u_i }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -1039,7 +1039,7 @@ begin
 
        end;
 
-       5: begin { relymsg@f_x(0,9223372036854775807)i }
+       5: begin { relymsg@f_u }
 
            a1 := getint(params);
            rv := ord(network.relymsg(a1));
@@ -1048,7 +1048,7 @@ begin
 
        end;
 
-       6: begin { relymsgv6@f_x(0,9223372036854775807)i_x(0,92233720 }
+       6: begin { relymsgv6@f_u_u }
 
            a1 := getint(params+intsize);
            a2 := getint(params);
@@ -1058,7 +1058,7 @@ begin
 
        end;
 
-       7: begin { openmsg@f_x(0,9223372036854775807)i_i_i }
+       7: begin { openmsg@f_u_i_i }
 
            a1 := getint(params+intsize+intsize);
            a2 := getint(params+intsize);
@@ -1069,7 +1069,7 @@ begin
 
        end;
 
-       8: begin { openmsgv6@f_x(0,9223372036854775807)i_x(0,92233720 }
+       8: begin { openmsgv6@f_u_u_i_i }
 
            a1 := getint(params+intsize+intsize+intsize);
            a2 := getint(params+intsize+intsize);
@@ -1169,7 +1169,7 @@ begin
 
        end;
 
-       18: begin { opennet@p_fc_fc_x(0,9223372036854775807)i_i_i }
+       18: begin { opennet@p_fc_fc_u_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);
@@ -1188,7 +1188,7 @@ begin
 
        end;
 
-       19: begin { opennetv6@p_fc_fc_x(0,9223372036854775807)i_x(0,92 }
+       19: begin { opennetv6@p_fc_fc_u_u_i_i }
 
            ad := getadr(params+intsize+intsize+intsize+intsize+adrsize); valfil(ad); fn := getbyt(ad);
            if fn <= commandfn then errore(FileModeIncorrect);

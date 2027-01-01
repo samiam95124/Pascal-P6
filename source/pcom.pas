@@ -156,8 +156,8 @@ const
    parmsize   = stackelsize;
    recal      = stackal;
    maxaddr    = pmmaxint;
-   maxsp      = 115;  { number of standard procedures/functions }
-   maxins     = 131;  { maximum number of instructions }
+   maxsp      = 119;  { number of standard procedures/functions }
+   maxins     = 136;  { maximum number of instructions }
    maxids     = 250;  { maximum characters in id string (basically, a full line) }
    maxstd     = 87;   { number of standard identifiers }
    maxres     = 68;   { number of reserved words }
@@ -351,6 +351,11 @@ type
      vaccess = (drct,indrct,inxd);
 
      attr = record symptr: ctp; typtr: stp; spv: boolean;
+              { operand is an integer known to be non-negative (a constant
+                or a subrange without negative values). Such an operand
+                combines with a cardinal without conversion. Set by load,
+                and only valid for a loaded integer operand. }
+              nneg: boolean;
               case kind: attrkind of
                 cst:   (cval: valu);
                 varbl: (packing: boolean; packcom: boolean;
@@ -615,6 +620,10 @@ var
     ordint: array [char] of integer;
 
     intlabel,mxint10,maxpow10: integer;
+    { Maximum value of cardinal on the target. Cardinal values are kept in
+      integers in the compiler (constants, bounds) as the bit pattern of
+      the unsigned value, see crd() and int(). }
+    crdmax: integer;
     entname: integer;
     errtbl: array [1..maxftl] of integer; { error occurence tracking }
     errltb: array [1..maxftl] of errptr; { error line tracking }
@@ -1272,6 +1281,35 @@ begin
   bxor := r
 end;
 
+{ Cardinals in the compiler
+
+  The compiler keeps the value of a cardinal constant or bound in an integer,
+  as the bit pattern of the unsigned value. The values above maxint thus
+  appear negative where the target integer is the size of ours, and must not
+  be compared or calculated as integers. i2c() gives the cardinal such a
+  pattern stands for, which the compiler can calculate with, and c2i() the
+  pattern for a cardinal. }
+
+function i2c(i: integer): cardinal;
+var r: record case boolean of false: (i: integer); true: (c: cardinal) end;
+begin r.i := i; i2c := r.c end;
+
+function c2i(c: cardinal): integer;
+var r: record case boolean of false: (i: integer); true: (c: cardinal) end;
+begin r.c := c; c2i := r.i end;
+
+{ find if cardinal, given as pattern, is above the target maxint }
+function crdbig(i: integer): boolean;
+begin crdbig := (i < 0) or (i > pmmaxint) end;
+
+{ find cardinals, given as patterns, a <= b }
+function crdleq(a, b: integer): boolean;
+begin
+  { compared as patterns: with the upper bits the same the integers order as
+    the cardinals, and otherwise the one with it set is the greater }
+  if (a < 0) = (b < 0) then crdleq := a <= b else crdleq := b < 0
+end;
+
 (*--------------------------------------------------------------------*)
 
 { Language extension routines }
@@ -1860,6 +1898,7 @@ end;
     description in the global variables sy, op, id, val and lgth*)
     label 1, 2;
     var i,k,v,r: integer;
+        vc, dc, rc: cardinal;
         string: csstr;
         lvp: csp; test, ferr: boolean;
         iscmte: boolean;
@@ -2100,15 +2139,19 @@ end;
           else if chartp[ch] = chbin then begin chkstd; r := 2; nextch end;
           if (r = 10) or (chartp[ch] = number) or (chartp[ch] = letter) then
           begin
-            v := 0;
+            { the number is gathered as a cardinal, since it can be up to
+              the cardinal maximum of the target }
+            vc := 0; rc := r;
             repeat
-              if ch <> '_' then
-                if v <= pmmaxint div r then
-                  v := v*r+ordint[ch]
-                else begin error(203); v := 0 end;
+              if ch <> '_' then begin
+                dc := ordint[ch];
+                if vc <= (i2c(crdmax)-dc) div rc then vc := vc*rc+dc
+                else begin error(203); vc := 0 end
+              end;
               nextch
             until (chartp[ch] <> number) and ((ch <> '_') or iso7185) and
                   ((chartp[ch] <> letter) or (r < 16) or iso7185);
+            v := c2i(vc);
             { separator must be non-alpha numeric or 'e' with decimal radix }
             if ((chartp[ch] = letter) and not ((lcase(ch) = 'e') and (r = 10))) or
                (chartp[ch] = number) then error(241);
@@ -2120,7 +2163,7 @@ end;
               begin
                 { its a real, reject non-decimal radixes }
                 if r <> 10 then error(305);
-                rv := v; ev := 0;
+                rv := vc; ev := 0;
                 if ch = '.' then begin
                   nextch;
                   if chartp[ch] <> number then error(201);
@@ -2362,7 +2405,11 @@ end;
   function digits(i: integer): integer;
   var dc: integer;
   begin
-    dc := 0; if i < 0 then begin i := -i; dc := dc+1 end;
+    dc := 0;
+    if i < 0 then begin dc := dc+1;
+      { the most negative integer has no positive, but has its digits }
+      if i+maxint < 0 then i := maxint else i := -i
+    end;
     if i = 0 then dc := 1
     else while i > 0 do begin i := i div 10; dc := dc+1 end;
     digits := dc
@@ -2560,6 +2607,10 @@ end;
             if fsp = intptr then
               begin fmin := -pmmaxint; fmax := pmmaxint
               end
+            else if fsp = crdptr then
+              { note the maximum is a cardinal pattern }
+              begin fmin := 0; fmax := crdmax
+              end
             else
               { enumerated type: bounds come from the constant list. Guard on
                 form = scalar so fconst (a scalar-variant field) is never read
@@ -2588,22 +2639,26 @@ end;
     end
   end;
 
+  function basetype(fsp: stp): stp; forward;
+
   function isbyte(fsp: stp): boolean;
     { check structure is byte }
   var fmin, fmax: integer;
   begin
     isbyte := false;
     { only an ordinal type (scalar/subrange, but not real) can be a byte; a
-      structured file component (record/array/etc.) is never a byte }
+      structured file component (record/array/etc.) is never a byte. Nor is a
+      cardinal or a subrange of it, which reaches above maxint and whose
+      bounds are not integers. }
     if fsp <> nil then
-      if fsp <> realptr then
+      if (fsp <> realptr) and (basetype(fsp) <> crdptr) then
         if fsp^.form <= subrange then begin
           getbounds(fsp, fmin, fmax);
           isbyte := (fmin >= 0) and (fmax <= 255)
         end
   end;
 
-  function basetype(fsp: stp): stp;
+  function basetype{(fsp: stp): stp};
     { remove any subrange types }
   function issub(fsp: stp): boolean;
   begin
@@ -2625,7 +2680,7 @@ end;
       with fsp^ do
         case form of
           scalar:   
-                    if fsp=intptr then alignquot := intal
+                    if (fsp=intptr) or (fsp=crdptr) then alignquot := intal
                     else if fsp=boolptr then alignquot := boolal
                     else if scalkind=declared then begin
                       if isbyte(fsp) then alignquot := 1
@@ -3099,6 +3154,7 @@ end;
     if tp <> nil then with tp^ do case form of
       scalar: begin
                 if tp = intptr then wrtchr('i')
+                else if tp = crdptr then wrtchr('u')
                 else if tp = boolptr then wrtchr('b')
                 else if tp = charptr then wrtchr('c')
                 else if tp = realptr then wrtchr('n')
@@ -3446,6 +3502,11 @@ end;
         129: write(prr, 'Store exception vector');
         130: write(prr, 'Make dynamic complex pointer');
         131: write(prr, 'Convert string to C string');
+        132: write(prr, 'Add cardinals');
+        133: write(prr, 'Subtract cardinals');
+        134: write(prr, 'Multiply cardinals');
+        135: write(prr, 'Divide cardinals');
+        136: write(prr, 'Modulo cardinals');
       end
     end
   end;
@@ -3570,6 +3631,10 @@ end;
       113: writeln(prr, 'Read byte integer from text file in radix 8 with range check and field');
       114: writeln(prr, 'Read byte integer from text file in radix 2 with range check and field');
       115: writeln(prr, 'Set program error return');
+      116: writeln(prr, 'Write cardinal to text file in radix');
+      117: writeln(prr, 'Write cardinal to text file in radix with leading zeros');
+      118: writeln(prr, 'Read cardinal from text file in radix');
+      119: writeln(prr, 'Read cardinal from text file in radix with field');
     end
   end;
 
@@ -3581,6 +3646,23 @@ end;
       t := basetype(fsp);
       if t = intptr then intt := true
     end
+  end;
+
+  { check cardinal or subrange of }
+  function crdt(fsp: stp): boolean;
+  begin crdt := false;
+    if fsp <> nil then crdt := basetype(fsp) = crdptr
+  end;
+
+  { check integer or cardinal or subrange of }
+  function intct(fsp: stp): boolean;
+  begin intct := intt(fsp) or crdt(fsp) end;
+
+  { check one type integer and the other cardinal, or subranges of. These
+    are assignment compatible, with a check of the value. }
+  function intcrd(fsp1, fsp2: stp): boolean;
+  begin
+    intcrd := (intt(fsp1) and crdt(fsp2)) or (crdt(fsp1) and intt(fsp2))
   end;
 
   { check real }
@@ -3703,15 +3785,26 @@ end;
     if (fl > 0) and prcode then write(prr, ' ':fl)
   end;
 
+  { Write integer parameter to intermediate. Cardinals are written as the
+    integer of the same pattern. The most negative integer, which is one of
+    those, cannot be written as an integer, since it has no positive, and is
+    written as the sign and the cardinal. }
+  procedure wrtpar(a: integer);
+  var f: boolean;
+  begin
+    f := false; if a < 0 then f := a+maxint < 0;
+    if f then write(prr,'-',i2c(a):1) else write(prr,a:1)
+  end;
+
   procedure par1(a: integer);
   begin
-    if prcode then write(prr,a:1); 
+    if prcode then wrtpar(a); 
     lftjst(parfld-1-digits(a))
   end;
 
   procedure par2(a, b: integer);
   begin
-    write(prr,a:1, ' ', b:1); 
+    wrtpar(a); write(prr,' '); wrtpar(b); 
     lftjst(parfld-1-(digits(a)+digits(b)+1))
   end;
 
@@ -3733,7 +3826,7 @@ end;
       if fsp<>nil then
         with fsp^ do
           case form of
-           scalar: if fsp=intptr then ss := 1
+           scalar: if (fsp=intptr) or (fsp=crdptr) then ss := 1
                    else
                      if fsp=boolptr then ss := 3
                      else
@@ -3860,7 +3953,7 @@ end;
               if chr(fp1) = 'm' then begin write(prr,' ':4); par1(fp2) end
               else lftjst(4+parfld-1);
               case chr(fp1) of
-                'i': mesl(cdxs[cdx[fop]][1]);
+                'i', 'u': mesl(cdxs[cdx[fop]][1]);
                 'r': mesl(cdxs[cdx[fop]][2]);
                 'b': mesl(cdxs[cdx[fop]][3]);
                 'c': mesl(cdxs[cdx[fop]][4]);
@@ -3921,7 +4014,9 @@ end;
     if (fsp <> nil) and prcode then
       with fsp^ do
         case form of
-         scalar: if fsp=intptr then write(prr,'i')
+         { a cardinal is loaded, stored and so on as an integer, only
+           the calculations on it differ }
+         scalar: if (fsp=intptr) or (fsp=crdptr) then write(prr,'i')
                  else
                    if fsp=boolptr then write(prr,'b')
                    else
@@ -3951,6 +4046,29 @@ end;
     end;
     ic := ic + 1; mest(fop, fsp)
   end (*gen0t*);
+
+  { generate the cardinal form of an instruction, which is the instruction
+    with the type indicator 'u' }
+  procedure gen0u(fop: oprange);
+  begin
+    if prcode then begin
+      write(prr,mn[fop]:11,'u');
+      lftjst(4+parfld-1);
+      intmsg(fop)
+    end;
+    ic := ic + 1; mes(fop)
+  end (*gen0u*);
+
+  { generate the cardinal form of an instruction with two parameters (the
+    bounds check) }
+  procedure gen2u(fop: oprange; fp1,fp2: integer);
+  begin
+    if prcode then begin
+      write(prr,mn[fop]:11,'u',' ':4);
+      par2(fp1, fp2); intmsg(fop)
+    end;
+    ic := ic + 1; mest(fop, intptr)
+  end (*gen2u*);
 
   procedure gen1ts(fop: oprange; fp2: integer; fsp: stp; symptr: ctp);
   var fl: integer;
@@ -4346,6 +4464,33 @@ end;
 
   procedure constexpr(fsys: setofsys; var fsp: stp; var fvalu: valu); forward;
 
+  { find real value of integer or cardinal constant }
+  function cstrel(fsp: stp; var fvalu: valu): real;
+  begin
+    if fsp = crdptr then cstrel := i2c(fvalu.ival) else cstrel := fvalu.ival
+  end;
+
+  { Reconcile an integer and a cardinal constant for a binary operator. An
+    integer that is not negative joins the cardinal as a cardinal. A negative
+    one makes the operation an integer one, and the cardinal must fit that. }
+  procedure cstintcrd(var lsp: stp; var lv: valu; var fsp: stp;
+                      var fvalu: valu);
+  begin
+    if (lsp = crdptr) and (fsp = intptr) then begin
+      if fvalu.ival >= 0 then fsp := crdptr
+      else begin
+        if crdbig(lv.ival) then begin error(306); lv.ival := 0 end;
+        lsp := intptr
+      end
+    end else if (lsp = intptr) and (fsp = crdptr) then begin
+      if lv.ival >= 0 then lsp := crdptr
+      else begin
+        if crdbig(fvalu.ival) then begin error(306); fvalu.ival := 0 end;
+        fsp := intptr
+      end
+    end
+  end;
+
   procedure constfactor(fsys: setofsys; var fsp: stp; var fvalu: valu);
     var lsp: stp; lcp: ctp; lvp: csp; test: boolean; lv: valu; i: integer;
   begin lsp := nil; fvalu.intval := true; fvalu.ival := 0;
@@ -4359,7 +4504,9 @@ end;
           lsp := fsp
         end else if sy = notsy then begin chkstd;
           insymbol; constfactor(fsys+[rparent], fsp, fvalu);
-          if (fsp <> intptr) and (fsp <> boolptr) then error(134)
+          if fsp = crdptr then
+            fvalu.ival := c2i(i2c(crdmax)-i2c(fvalu.ival))
+          else if (fsp <> intptr) and (fsp <> boolptr) then error(134)
           else if fvalu.ival < 0 then error(213)
           else fvalu.ival := bnot(fvalu.ival);
           { not boolean does not quite work here }
@@ -4420,7 +4567,11 @@ end;
               end
             else
               if sy = intconst then
-                begin lsp := intptr; fvalu := val; insymbol end
+                begin
+                  { a number above maxint is a cardinal }
+                  if crdbig(val.ival) then lsp := crdptr else lsp := intptr;
+                  fvalu := val; insymbol
+                end
               else
                 if sy = realconst then
                   begin lsp := realptr; fvalu := val; insymbol end
@@ -4434,7 +4585,7 @@ end;
   end (*constfactor*) ;
 
   procedure constterm(fsys: setofsys; var fsp: stp; var fvalu: valu);
-  var lvp: csp; lv: valu; lop: operatort; lsp: stp;
+  var lvp: csp; lv: valu; lop: operatort; lsp: stp; lc, rc: cardinal;
   begin
     constfactor(fsys+[mulop], fsp, fvalu);
     while (sy = mulop) and (op in [mul,rdiv,idiv,imod,andop]) do begin
@@ -4444,7 +4595,25 @@ end;
       if ((lop in [mul,minus]) and ((lsp = realptr) or (fsp = realptr))) or
          (lop = rdiv) then
         begin new(lvp,reel); pshcst(lvp); lvp^.cclass := reel end;
-      case lop of { operator }
+      cstintcrd(lsp, lv, fsp, fvalu); { reconcile integer and cardinal }
+      if (lsp = crdptr) and (fsp = crdptr) then begin
+        { cardinal operators }
+        lc := i2c(lv.ival); rc := i2c(fvalu.ival);
+        case lop of { operator }
+          { * } mul: begin
+                       if (lc <> 0) and (rc <> 0) then
+                         if lc > i2c(crdmax) div rc then
+                           begin error(306); lc := 0 end;
+                       fvalu.ival := c2i(lc*rc)
+                     end;
+          { / } rdiv: lvp^.rval := cstrel(lsp, lv)/cstrel(fsp, fvalu);
+          { div } idiv: if rc = 0 then error(300)
+                        else fvalu.ival := c2i(lc div rc);
+          { mod } imod: if rc = 0 then error(300)
+                        else fvalu.ival := c2i(lc mod rc);
+          { and } andop: fvalu.ival := c2i(lc and rc)
+        end
+      end else case lop of { operator }
         { * } mul: if (lsp = intptr) and (fsp = intptr) then begin
                      if (lv.ival <> 0) and (fvalu.ival <> 0) then
                        if abs(lv.ival) > pmmaxint div abs(fvalu.ival) then
@@ -4452,19 +4621,23 @@ end;
                       else fvalu.ival := lv.ival*fvalu.ival
                     end else if (lsp = realptr) and (fsp = realptr) then
                       lvp^.rval := lv.valp^.rval*fvalu.valp^.rval
-                    else if (lsp = realptr) and (fsp = intptr) then
-                      lvp^.rval := lv.valp^.rval*fvalu.ival
-                    else if (lsp = intptr) and (fsp = realptr) then
-                      lvp^.rval := lv.ival*fvalu.valp^.rval
+                    else if (lsp = realptr) and ((fsp = intptr) or
+                                                 (fsp = crdptr)) then
+                      lvp^.rval := lv.valp^.rval*cstrel(fsp, fvalu)
+                    else if ((lsp = intptr) or (lsp = crdptr)) and
+                            (fsp = realptr) then
+                      lvp^.rval := cstrel(lsp, lv)*fvalu.valp^.rval
                     else error(134);
         { / } rdiv: if (lsp = intptr) and (fsp = intptr) then
                        lvp^.rval := lv.ival/fvalu.ival
                      else if (lsp = realptr) and (fsp = realptr) then
                        lvp^.rval := lv.valp^.rval/fvalu.valp^.rval
-                     else if (lsp = realptr) and (fsp = intptr) then
-                       lvp^.rval := lv.valp^.rval/fvalu.ival
-                     else if (lsp = intptr) and (fsp = realptr) then
-                       lvp^.rval := lv.ival/fvalu.valp^.rval
+                     else if (lsp = realptr) and ((fsp = intptr) or
+                                                  (fsp = crdptr)) then
+                       lvp^.rval := lv.valp^.rval/cstrel(fsp, fvalu)
+                     else if ((lsp = intptr) or (lsp = crdptr)) and
+                             (fsp = realptr) then
+                       lvp^.rval := cstrel(lsp, lv)/fvalu.valp^.rval
                      else error(134);
         { div } idiv: if (lsp = intptr) and (fsp = intptr) then
                        fvalu.ival := lv.ival div fvalu.ival
@@ -4487,6 +4660,7 @@ end;
 
   procedure constexpr(fsys: setofsys; var fsp: stp; var fvalu: valu);
   var sign: (none,pos,neg); lvp,svp: csp; lv: valu; lop: operatort; lsp: stp;
+      lc, rc: cardinal;
   begin sign := none; svp := nil;
     if (sy = addop) and (op in [plus,minus]) then
               begin if op = plus then sign := pos else sign := neg;
@@ -4494,9 +4668,14 @@ end;
               end;
     constterm(fsys+[addop], fsp, fvalu);
     if sign > none then begin { apply sign to number }
-      if (fsp <> intptr) and (fsp <> realptr) then error(106);
+      if (fsp <> intptr) and (fsp <> crdptr) and (fsp <> realptr) then
+        error(106);
       if sign = neg then { must flip sign }
-        if fsp = intptr then fvalu.ival := -fvalu.ival
+        if fsp = crdptr then begin
+          { the negative of a cardinal is an integer, which it must fit }
+          if crdbig(fvalu.ival) then begin error(306); fvalu.ival := 0 end;
+          fvalu.ival := -fvalu.ival; fsp := intptr
+        end else if fsp = intptr then fvalu.ival := -fvalu.ival
         else if fsp = realptr then begin new(lvp,reel); pshcst(lvp);
           lvp^.cclass := reel; lvp^.rval := -fvalu.valp^.rval;
           fvalu.valp := lvp; svp := lvp;
@@ -4508,7 +4687,24 @@ end;
       lvp := nil;
       if (lop in [plus,minus]) and ((lsp = realptr) or (fsp = realptr)) then
         begin new(lvp,reel); pshcst(lvp); lvp^.cclass := reel end;
-      case lop of { operator }
+      cstintcrd(lsp, lv, fsp, fvalu); { reconcile integer and cardinal }
+      if (lsp = crdptr) and (fsp = crdptr) then begin
+        { cardinal operators }
+        lc := i2c(lv.ival); rc := i2c(fvalu.ival);
+        case lop of { operator }
+          { + } plus: begin
+                        if lc > i2c(crdmax)-rc then
+                          begin error(306); lc := 0; rc := 0 end;
+                        fvalu.ival := c2i(lc+rc)
+                      end;
+          { - } minus: begin
+                         if rc > lc then begin error(306); rc := lc end;
+                         fvalu.ival := c2i(lc-rc)
+                       end;
+          { or } orop: fvalu.ival := c2i(lc or rc);
+          { xor } xorop: fvalu.ival := c2i(lc xor rc)
+        end
+      end else case lop of { operator }
         { + } plus: if (lsp = intptr) and (fsp = intptr) then begin
                       if (lv.ival<0) = (fvalu.ival<0) then
                         if pmmaxint-abs(lv.ival) < abs(fvalu.ival) then
@@ -4516,10 +4712,12 @@ end;
                         else fvalu.ival := lv.ival+fvalu.ival
                     end else if (lsp = realptr) and (fsp = realptr) then
                       lvp^.rval := lv.valp^.rval+fvalu.valp^.rval
-                    else if (lsp = realptr) and (fsp = intptr) then
-                      lvp^.rval := lv.valp^.rval+fvalu.ival
-                    else if (lsp = intptr) and (fsp = realptr) then
-                      lvp^.rval := lv.ival+fvalu.valp^.rval
+                    else if (lsp = realptr) and ((fsp = intptr) or
+                                                 (fsp = crdptr)) then
+                      lvp^.rval := lv.valp^.rval+cstrel(fsp, fvalu)
+                    else if ((lsp = intptr) or (lsp = crdptr)) and
+                            (fsp = realptr) then
+                      lvp^.rval := cstrel(lsp, lv)+fvalu.valp^.rval
                     else error(134);
         { - } minus: if (lsp = intptr) and (fsp = intptr) then begin
                        if (lv.ival<0) <> (fvalu.ival>0) then
@@ -4528,10 +4726,12 @@ end;
                        else fvalu.ival := lv.ival-fvalu.ival
                      end else if (lsp = realptr) and (fsp = realptr) then
                        lvp^.rval := lv.valp^.rval-fvalu.valp^.rval
-                     else if (lsp = realptr) and (fsp = intptr) then
-                       lvp^.rval := lv.valp^.rval-fvalu.ival
-                     else if (lsp = intptr) and (fsp = realptr) then
-                       lvp^.rval := lv.ival-fvalu.valp^.rval
+                    else if (lsp = realptr) and ((fsp = intptr) or
+                                                 (fsp = crdptr)) then
+                      lvp^.rval := lv.valp^.rval-cstrel(fsp, fvalu)
+                    else if ((lsp = intptr) or (lsp = crdptr)) and
+                            (fsp = realptr) then
+                      lvp^.rval := cstrel(lsp, lv)-fvalu.valp^.rval
                      else error(134);
         { or } orop: if ((lsp = intptr) and (fsp = intptr)) or
                          ((lsp = boolptr) and (fsp = boolptr)) then
@@ -4560,12 +4760,15 @@ end;
       fsp2 := fsp;
       if fsp^.form = power then fsp := fsp^.elset;
       if fsp <> nil then
-        if fsp <> intptr then
+        if (fsp <> intptr) and (fsp <> crdptr) then
           if fsp <> realptr then
             if fsp^.form <= subrange then
               begin
                 getbounds(fsp,lmin,lmax);
-                gen2t(45(*chk*),lmin,lmax,fsp2)
+                { the bounds of a subrange of cardinal are cardinals, and
+                  are checked as such }
+                if crdt(fsp) then gen2u(45(*chk*),lmin,lmax)
+                else gen2t(45(*chk*),lmin,lmax,fsp2)
               end
     end
   end (*checkbnds*);
@@ -4597,6 +4800,19 @@ end;
     with gattr do
       if typtr <> nil then
         begin
+          { find if the operand is an integer known not to be negative, which
+            lets it join a cardinal without conversion. A cardinal constant
+            that is not above maxint is the same thing, and is made that. }
+          if kind = cst then begin
+            if typtr = crdptr then
+              begin if not crdbig(cval.ival) then typtr := intptr end;
+            nneg := false;
+            if typtr = intptr then nneg := cval.ival >= 0
+          end else if kind = varbl then begin
+            nneg := false;
+            if typtr^.form = subrange then
+              if basetype(typtr) = intptr then nneg := typtr^.min.ival >= 0
+          end;
           case kind of
             cst: if (typtr^.form <= subrange) and (typtr <> realptr) then
                      if typtr = boolptr then gen2(51(*ldc*),3,cval.ival)
@@ -4788,6 +5004,71 @@ end;
           inxd:   error(402)
         end
   end (*store*) ;
+
+  { convert loaded cardinal operand to integer. It is checked to lie in the
+    integers. }
+  procedure cvtint;
+  begin
+    if gattr.typtr = crdptr then begin
+      if debug then gen2t(45(*chk*),0,pmmaxint,intptr);
+      gattr.typtr := intptr; gattr.nneg := true
+    end
+  end;
+
+  { convert loaded integer operand to cardinal. It is checked not to be
+    negative, unless that is known. The check is the same one as for cardinal
+    to integer, since a negative integer and a cardinal above maxint are the
+    same patterns. }
+  procedure cvtcrd;
+  begin
+    if gattr.typtr = intptr then begin
+      if debug and not gattr.nneg then gen2t(45(*chk*),0,pmmaxint,intptr);
+      gattr.typtr := crdptr
+    end
+  end;
+
+  { convert loaded operand to the type of the place it is assigned or passed
+    to, for integer, cardinal and real between each other (integer to real is
+    done by the callers) }
+  procedure cvtasg(fsp: stp);
+  begin
+    if gattr.typtr <> nil then
+      if intt(fsp) then cvtint
+      else if crdt(fsp) then cvtcrd
+      else if realt(fsp) and (gattr.typtr = crdptr) then
+        begin gen0u(10(*flt*)); gattr.typtr := realptr end
+  end;
+
+  { Reconcile the operands of a binary operator between integer and cardinal.
+    The left is in lattr and the right in gattr, and both are loaded. If one
+    is integer and the other cardinal, and the integer is known not to be
+    negative, then it is taken as a cardinal. Otherwise the cardinal is
+    converted to integer. Also reconciles cardinal with real by conversion to
+    real.  On return the types are the same if the operands can be combined.
+    The result of the operator is marked as not negative if that follows from
+    the operands and the operator. }
+  procedure intcrdopr(var lattr: attr; lop: operatort);
+  begin
+    if (lattr.typtr = crdptr) and (gattr.typtr = intptr) then begin
+      if gattr.nneg then gattr.typtr := crdptr
+      else begin
+        { convert left, under the right }
+        if debug then begin
+          gen1(72(*swp*),intsize);
+          gen2t(45(*chk*),0,pmmaxint,intptr);
+          gen1(72(*swp*),intsize)
+        end;
+        lattr.typtr := intptr; lattr.nneg := true
+      end
+    end else if (lattr.typtr = intptr) and (gattr.typtr = crdptr) then begin
+      if lattr.nneg then lattr.typtr := crdptr else cvtint
+    end else if (lattr.typtr = crdptr) and (gattr.typtr = realptr) then
+      begin gen0u(9(*flo*)); lattr.typtr := realptr end
+    else if (lattr.typtr = realptr) and (gattr.typtr = crdptr) then
+      begin gen0u(10(*flt*)); gattr.typtr := realptr end;
+    gattr.nneg := lattr.nneg and gattr.nneg and
+                  (lop in [mul,idiv,imod,andop,plus,orop,xorop])
+  end;
 
   { rationalize binary container operator }
   procedure containerop(var lattr: attr);
@@ -5295,6 +5576,7 @@ end;
               loadaddress;
               insymbol; expression(fsys + [comma,rbrack], false);
               load;
+              cvtint; { a cardinal indexes as an integer }
               if gattr.typtr <> nil then
                 if gattr.typtr^.form<>scalar then error(113)
                 else if not comptypes(gattr.typtr,intptr) then
@@ -5671,14 +5953,20 @@ end;
                 end else begin
                   expression(fsys + [comma,rparent], false);
                   if gattr.typtr <> nil then
-                    if basetype(gattr.typtr) <> intptr then error(116);
-                  load; fld := true
+                    if not intct(gattr.typtr) then error(116);
+                  load; cvtint; fld := true
                 end
               end;
               if lsp <> nil then
                 if (lsp^.form <= subrange) or
                    (stringt(lsp) and not iso7185) then
-                  if comptypes(intptr,lsp) then begin
+                  if crdt(lsp) then begin
+                    { cardinals take the radix as a parameter. Note a
+                      subrange of cardinal is not bounds checked as read. }
+                    gen2(51(*ldc*),1,r);
+                    if fld then gen1(30(*csp*),119(*rduf*))
+                    else gen1(30(*csp*),118(*rdu*))
+                  end else if comptypes(intptr,lsp) then begin
                     if debug then begin
                       getbounds(lsp, lmin, lmax);
                       gen1t(51(*ldc*),lmin,basetype(lsp));
@@ -5882,7 +6170,7 @@ end;
           if sy = hexsy then begin r := 16; insymbol end
           else if sy = octsy then begin r := 8; insymbol end
           else if sy = binsy then begin r := 2; insymbol end;
-          if (r <> 10) and (lsp <> intptr) then error(214);
+          if (r <> 10) and (lsp <> intptr) and (lsp <> crdptr) then error(214);
           spad := false; { set no padded string }
           ledz := false; { set no leading zero }
           if sy = colon then
@@ -5895,8 +6183,8 @@ end;
                   begin chkstd; ledz := true; insymbol end;
                 expression(fsys + [comma,colon,rparent], false);
                 if gattr.typtr <> nil then
-                  if basetype(gattr.typtr) <> intptr then error(116);
-                load;
+                  if not intct(gattr.typtr) then error(116);
+                load; cvtint;
               end;
               default := false
             end
@@ -5909,7 +6197,14 @@ end;
               if lsp <> realptr then error(124);
               load; default1 := false
             end else default1 := true;
-          if lsp = intptr then
+          if lsp = crdptr then
+            begin if default then gen2(51(*ldc*),1,intdeff);
+              { cardinals take the radix as a parameter }
+              gen2(51(*ldc*),1,r);
+              if ledz then gen1(30(*csp*),117(*wuz*))
+              else gen1(30(*csp*),116(*wru*))
+            end
+          else if lsp = intptr then
             begin if default then gen2(51(*ldc*),1,intdeff);
               if ledz then begin { leading zeros }
                 if r = 10 then gen1(30(*csp*),69(*wiz*))
@@ -5961,7 +6256,8 @@ end;
         end else begin { binary file }
           if not comptypes(lsp1^.filtype,lsp) then error(129);
           if lsp <> nil then
-            if (lsp = intptr) and not byt then gen1(30(*csp*),31(*wbi*))
+            if ((lsp = intptr) or (lsp = crdptr)) and not byt then
+              gen1(30(*csp*),31(*wbi*))
             else
               if lsp = realptr then gen1(30(*csp*),32(*wbr*))
               else
@@ -6173,16 +6469,26 @@ end;
     begin
       if gattr.typtr <> nil then
         if gattr.typtr = intptr then gen0(0(*abi*))
+        else if gattr.typtr = crdptr then { a cardinal is its own absolute }
         else
           if gattr.typtr = realptr then gen0(1(*abr*))
           else begin error(125); gattr.typtr := intptr end
     end (*abs*) ;
 
     procedure sqrfunction;
+    var tmpoff: stkoff;
     begin
       if gattr.typtr <> nil then
         if gattr.typtr = intptr then gen0(24(*sqi*))
-        else
+        else if gattr.typtr = crdptr then begin
+          { there is no square instruction for cardinal, it is multiplied
+            by itself from a temp }
+          gettmp(tmpoff, intsize, true);
+          gen2t(56(*str*),level,tmpoff,intptr);
+          gen2t(54(*lod*),level,tmpoff,intptr);
+          gen2t(54(*lod*),level,tmpoff,intptr);
+          gen0(134(*mpu*))
+        end else
           if gattr.typtr = realptr then gen0(25(*sqr*))
           else begin error(125); gattr.typtr := intptr end
     end (*sqr*) ;
@@ -6206,13 +6512,15 @@ end;
     procedure oddfunction;
     begin
       if gattr.typtr <> nil then
-        if gattr.typtr <> intptr then error(125);
+        if (gattr.typtr <> intptr) and (gattr.typtr <> crdptr) then
+          error(125);
       gen0(20(*odd*));
       gattr.typtr := boolptr
     end (*odd*) ;
 
     procedure ordfunction;
     begin
+      cvtint; { the ordinal of a cardinal is it as an integer }
       if gattr.typtr <> nil then
         if gattr.typtr^.form >= pointer then error(125);
       gen0t(58(*ord*),gattr.typtr);
@@ -6221,6 +6529,7 @@ end;
 
     procedure chrfunction;
     begin
+      cvtint;
       if gattr.typtr <> nil then
         if gattr.typtr <> intptr then error(125);
       gen0(59(*chr*));
@@ -6231,7 +6540,11 @@ end;
     begin
       if gattr.typtr <> nil then
         if gattr.typtr^.form <> scalar then error(125);
-      if lkey = 7 then gen1t(31(*dec*),1,gattr.typtr)
+      if gattr.typtr = crdptr then begin
+        { there is no increment or decrement instruction for cardinal }
+        gen2(51(*ldc*),1,1);
+        if lkey = 7 then gen0(133(*sbu*)) else gen0(132(*adu*))
+      end else if lkey = 7 then gen1t(31(*dec*),1,gattr.typtr)
       else gen1t(34(*inc*),1,gattr.typtr)
     end (*predsucc*) ;
 
@@ -6635,7 +6948,12 @@ end;
                           chart(gattr.typtr) and (gattr.kind = cst)) then 
                         match := true
                       else if comptypes(realptr,nxt^.idtype) and
-                              (gattr.typtr = intptr) then match := true
+                              ((gattr.typtr = intptr) or
+                               (gattr.typtr = crdptr)) then match := true
+                      { integer and cardinal pass to each other by value }
+                      else if intcrd(nxt^.idtype, gattr.typtr) and
+                              ((nxt^.vkind = actual) or
+                               (nxt^.part = ptview)) then match := true
                     end;
                     if not match then nxtprc { no match get next overload }
                 until match or (fcp = nil);
@@ -6656,10 +6974,17 @@ end;
                                  ((nxt^.idtype^.form = arrayc) and 
                                   chart(gattr.typtr) and (gattr.kind = cst)) and not
                                  (comptypes(realptr,lsp) and 
-                                  (gattr.typtr = intptr)) then 
+                                  ((gattr.typtr = intptr) or
+                                   (gattr.typtr = crdptr))) and not
+                                 intcrd(lsp,gattr.typtr) then 
                                 if not e then error(142);
                               if not structt(lsp) then
                                 begin load;
+                                  { convert between integer and cardinal, and
+                                    cardinal to real }
+                                  if intcrd(lsp,gattr.typtr) or
+                                     (realt(lsp) and
+                                      (gattr.typtr = crdptr)) then cvtasg(lsp);
                                   if debug then checkbnds(lsp);
                                   if comptypes(realptr,lsp)
                                      and (gattr.typtr = intptr) then
@@ -6914,7 +7239,7 @@ end;
     if fcp^.klass = func then gencupcuf(122(*cuf*),locpar,fcp^.pfname,fcp)
     else gencupcuf(46(*cup*),locpar,fcp^.pfname,fcp); { := operator is a proc }
     gen2(117(*cpr*),lsize,locpars);
-    gattr.typtr := fcp^.idtype
+    gattr.typtr := fcp^.idtype; gattr.nneg := false
   end;
 
   { call operator type with 2 parameters }
@@ -6973,7 +7298,7 @@ end;
     if fcp^.klass = func then gencupcuf(122(*cuf*),locpar,fcp^.pfname,fcp)
     else gencupcuf(46(*cup*),locpar,fcp^.pfname,fcp); { := operator is a proc }
     gen2(117(*cpr*),lsize,locpars);
-    gattr.typtr := fcp^.idtype
+    gattr.typtr := fcp^.idtype; gattr.nneg := false
   end;
 
   procedure expression(fsys: setofsys; threaten: boolean);
@@ -7012,7 +7337,7 @@ end;
                     if hasfunc(lcp) then
                       begin call(fsys,lcp, inherit, true);
                         with gattr do
-                          begin kind := expr;
+                          begin kind := expr; nneg := false;
                             if typtr <> nil then begin
                               if typtr^.form=subrange then
                                 typtr := typtr^.rangetype;
@@ -7052,9 +7377,13 @@ end;
                                 if (gattr.typtr^.form <> scalar) and
                                    (gattr.typtr^.form <> subrange) then
                                    error(224);
+                              { convert between integer and cardinal }
+                              if intcrd(lcp^.idtype, gattr.typtr) then
+                                cvtasg(lcp^.idtype);
                               { bounds check to target type }
                               checkbnds(lcp^.idtype);
-                              gattr.typtr := lcp^.idtype { retype }
+                              gattr.typtr := lcp^.idtype; { retype }
+                              gattr.nneg := false
                             end
                         end else
                           begin selector(fsys,lcp,false);
@@ -7071,8 +7400,11 @@ end;
         (*cst*)   intconst:
                   begin
                     with gattr do
-                      begin typtr := intptr; kind := cst;
-                        cval := val
+                      begin
+                        { a number above maxint is a cardinal }
+                        if crdbig(val.ival) then typtr := crdptr
+                        else typtr := intptr;
+                        kind := cst; cval := val
                       end;
                     insymbol
                   end;
@@ -7114,10 +7446,14 @@ end;
                         if not structt(gattr.typtr) then load else loadaddress;
                     fndopr1(notop, fcp);
                     if fcp <> nil then callop1(fcp) else begin
-                      if (gattr.typtr = boolptr) or
+                      if (gattr.typtr = crdptr) and not iso7185 then begin
+                        { not of a cardinal is all of its bits reversed }
+                        gen2(51(*ldc*),1,-1); gen0u(83(*xor*))
+                      end else if (gattr.typtr = boolptr) or
                          ((gattr.typtr = intptr) and not iso7185) then
                         gen0t(19(*not*),gattr.typtr)
-                      else begin error(135); gattr.typtr := nil end
+                      else begin error(135); gattr.typtr := nil end;
+                      gattr.nneg := false
                     end
                   end;
         (*[*)     lbrack:
@@ -7294,8 +7630,11 @@ end;
               case lop of
       (***)     mul: begin fndopr2(lop, lattr, fcp);
                   if fcp <> nil then callop2(fcp, lattr) else begin
+                    intcrdopr(lattr, lop);
                     if (lattr.typtr=intptr) and (gattr.typtr=intptr)
                         then gen0(15(*mpi*))
+                    else if (lattr.typtr=crdptr) and (gattr.typtr=crdptr)
+                        then gen0(134(*mpu*))
                         else
                           begin
                             { convert either integer to real }
@@ -7324,11 +7663,16 @@ end;
                 end;
       (* / *)   rdiv: begin fndopr2(lop, lattr, fcp);
                   if fcp <> nil then callop2(fcp, lattr) else begin
-                    { convert either integer to real }
+                    intcrdopr(lattr, lop);
+                    { convert either integer or cardinal to real }
                     if gattr.typtr = intptr then
-                      begin gen0(10(*flt*)); gattr.typtr := realptr end;
+                      begin gen0(10(*flt*)); gattr.typtr := realptr end
+                    else if gattr.typtr = crdptr then
+                      begin gen0u(10(*flt*)); gattr.typtr := realptr end;
                     if lattr.typtr = intptr then
-                      begin gen0(9(*flo*)); lattr.typtr := realptr end;
+                      begin gen0(9(*flo*)); lattr.typtr := realptr end
+                    else if lattr.typtr = crdptr then
+                      begin gen0u(9(*flo*)); lattr.typtr := realptr end;
                     if (lattr.typtr = realptr) and
                        (gattr.typtr=realptr) then gen0(7(*dvr*))
                     else begin error(134); gattr.typtr := nil end
@@ -7336,23 +7680,32 @@ end;
                 end;
       (*div*)   idiv: begin fndopr2(lop, lattr, fcp);
                   if fcp <> nil then callop2(fcp, lattr) else begin
+                    intcrdopr(lattr, lop);
                     if (lattr.typtr = intptr) and (gattr.typtr = intptr) then
                       gen0(6(*dvi*))
+                    else if (lattr.typtr = crdptr) and
+                            (gattr.typtr = crdptr) then gen0(135(*dvu*))
                     else begin error(134); gattr.typtr := nil end
                   end
                 end;
       (*mod*)   imod: begin fndopr2(lop, lattr, fcp);
                   if fcp <> nil then callop2(fcp, lattr) else begin
+                    intcrdopr(lattr, lop);
                     if (lattr.typtr = intptr) and (gattr.typtr = intptr) then
                       gen0(14(*mod*))
+                    else if (lattr.typtr = crdptr) and
+                            (gattr.typtr = crdptr) then gen0(136(*mdu*))
                     else begin error(134); gattr.typtr := nil end
                   end
                 end;
       (*and*)   andop: begin fndopr2(lop, lattr, fcp);
                   if fcp <> nil then callop2(fcp, lattr) else begin
+                    intcrdopr(lattr, lop);
                     if ((lattr.typtr = boolptr) and (gattr.typtr = boolptr)) or
                        ((lattr.typtr=intptr) and (gattr.typtr=intptr) and
                         not iso7185) then gen0(4(*and*))
+                    else if (lattr.typtr=crdptr) and (gattr.typtr=crdptr) and
+                            not iso7185 then gen0u(4(*and*))
                     else begin error(134); gattr.typtr := nil end
                   end
                 end
@@ -7372,12 +7725,15 @@ end;
         fndopr1(fop, fcp);
         if fcp <> nil then callop1(fcp) else begin
           if fop = minus then begin
+            { the negative of a cardinal is an integer }
+            cvtint;
             if gattr.typtr = intptr then gen0(17(*ngi*))
             else
               if gattr.typtr = realptr then gen0(18(*ngr*))
-              else begin error(134); gattr.typtr := nil end
+              else begin error(134); gattr.typtr := nil end;
+            gattr.nneg := false
           end else begin
-            if (gattr.typtr <> intptr) and
+            if (gattr.typtr <> intptr) and (gattr.typtr <> crdptr) and
                (gattr.typtr <> realptr) then
               begin error(134); gattr.typtr := nil end
           end
@@ -7397,8 +7753,12 @@ end;
             case lop of
     (*+,-*)    plus,minus: begin fndopr2(lop, lattr, fcp);
                  if fcp <> nil then callop2(fcp, lattr) else begin
+                   intcrdopr(lattr, lop);
                    if (lattr.typtr = intptr) and (gattr.typtr = intptr) then begin
                      if lop = plus then gen0(2(*adi*)) else gen0(21(*sbi*))
+                   end else if (lattr.typtr = crdptr) and
+                               (gattr.typtr = crdptr) then begin
+                     if lop = plus then gen0(132(*adu*)) else gen0(133(*sbu*))
                    end else begin
                      { convert either integer to real }
                      if lattr.typtr = intptr then
@@ -7426,10 +7786,14 @@ end;
                end;
     (*or,xor*) orop, xorop: begin fndopr2(lop, lattr, fcp);
                  if fcp <> nil then callop2(fcp, lattr) else begin
+                   intcrdopr(lattr, lop);
                    if ((lattr.typtr=boolptr) and (gattr.typtr=boolptr)) or
                       ((lattr.typtr=intptr) and (gattr.typtr=intptr) and
                        not iso7185) then begin
                       if lop = orop then gen0(13(*ior*)) else gen0(83(*ixor*))
+                   end else if (lattr.typtr=crdptr) and (gattr.typtr=crdptr) and
+                               not iso7185 then begin
+                      if lop = orop then gen0u(13(*ior*)) else gen0u(83(*ixor*))
                    end else begin error(134); gattr.typtr := nil end
                  end
                end
@@ -7448,10 +7812,13 @@ end;
         if not structt(gattr.typtr) then load
         else loadaddress;
       lattr := gattr; lop := op;
-      if (lop = inop) and (gattr.typtr <> nil) then
+      if (lop = inop) and (gattr.typtr <> nil) then begin
+        { a cardinal is tested for membership as an integer }
+        if gattr.typtr = crdptr then begin cvtint; lattr := gattr end;
         if not comptypes(gattr.typtr,intptr) and
           (gattr.typtr^.form <= subrange) then
-            gen0t(58(*ord*),gattr.typtr);
+            gen0t(58(*ord*),gattr.typtr)
+      end;
       insymbol; simpleexpression(fsys, threaten);
       rschrcst := ischrcst(gattr);
       if rschrcst then rc := chr(gattr.cval.ival);
@@ -7469,6 +7836,7 @@ end;
             else begin error(130); gattr.typtr := nil end
           else
             begin
+              intcrdopr(lattr, lop); { reconcile integer and cardinal }
               { convert either integer to real }
               if lattr.typtr <> gattr.typtr then
                 if lattr.typtr = intptr then
@@ -7501,6 +7869,10 @@ end;
                         if lattr.typtr = boolptr then typind := 'b'
                         else
                           if lattr.typtr = charptr then typind := 'c'
+                          { cardinals are equal as integers are, but have
+                            their own order }
+                          else if (lattr.typtr = crdptr) and
+                                  not (lop in [neop,eqop]) then typind := 'u'
                           else typind := 'i';
                     pointer:
                       begin
@@ -7604,6 +7976,33 @@ end;
       procedure simpletype(fsys:setofsys; var fsp:stp; var fsize:addrrange);
         var lsp,lsp1: stp; lcp,lcp1: ctp; ttop: disprange;
             lcnt: integer; lvalu: valu; t: integer;
+
+        { Find the base type of subrange lsp, whose range type is the type
+          of its lower bound, given the type of its upper bound. The types
+          must be the same, but for integer and cardinal, which mix: the
+          subrange is of cardinal if it reaches above maxint, and otherwise
+          of integer, whatever the types of the constants that gave the
+          bounds. }
+        procedure subbase(lsp, lsp1: stp);
+        begin
+          with lsp^ do
+            if ((rangetype = intptr) or (rangetype = crdptr)) and
+               ((lsp1 = intptr) or (lsp1 = crdptr)) then begin
+              if (lsp1 = crdptr) and crdbig(max.ival) then begin
+                { reaches above maxint, and so cannot start below 0 }
+                if (rangetype = intptr) and (min.ival < 0) then
+                  begin error(107); min.ival := 0 end;
+                rangetype := crdptr
+              end else begin
+                { within the integers, a lower bound above them is also
+                  above the upper bound }
+                if (rangetype = crdptr) and crdbig(min.ival) then
+                  begin error(102); min.ival := max.ival end;
+                rangetype := intptr
+              end
+            end else if rangetype <> lsp1 then error(107)
+        end;
+
       begin fsize := 1;
         if not (sy in simptypebegsys) then
           begin error(1); skip(fsys + simptypebegsys) end;
@@ -7663,7 +8062,7 @@ end;
                         if not lvalu.intval then
                           begin lsp^.max.intval := true; lsp^.max.ival := 1 end
                         else lsp^.max := lvalu;
-                        if lsp^.rangetype <> lsp1 then error(107);
+                        subbase(lsp, lsp1);
                         if isbyte(lsp) then lsp^.size := 1
                       end
                     else
@@ -7688,7 +8087,7 @@ end;
                     constexpr(fsys,lsp1,lvalu);
                     if lvalu.intval then lsp^.max := lvalu
                     else begin lsp^.max.intval := true; lsp^.max.ival := 1 end;
-                    if lsp^.rangetype <> lsp1 then error(107);
+                    subbase(lsp, lsp1);
                     if isbyte(lsp) then lsp^.size := 1;
                     fsize := lsp^.size
                   end;
@@ -7698,7 +8097,10 @@ end;
                       if rangetype <> nil then
                         if rangetype = realptr then
                           begin error(109); rangetype := intptr end;
-                      if min.ival > max.ival then
+                      if ((rangetype = crdptr) and
+                          not crdleq(min.ival, max.ival)) or
+                         ((rangetype <> crdptr) and
+                          (min.ival > max.ival)) then
                         begin error(102);
                           { swap to fix and suppress further errors }
                           t := min.ival; min.ival := max.ival; max.ival := t
@@ -7842,8 +8244,11 @@ end;
             mint := -maxint; maxt := maxint;
             if lsp^.tagfieldp <> nil then
               if lsp^.tagfieldp^.idtype <> nil then begin
-              getbounds(lsp^.tagfieldp^.idtype, mint, maxt);
-              if maxt-mint+1 > varmax then error(239)
+              if crdt(lsp^.tagfieldp^.idtype) then error(239)
+              else begin
+                getbounds(lsp^.tagfieldp^.idtype, mint, maxt);
+                if maxt-mint+1 > varmax then error(239)
+              end
             end;
             repeat lsp2 := nil;
               if not (sy in fsys + [semicolon]) then
@@ -8034,7 +8439,9 @@ end;
                               if lsp2 = realptr then
                                 begin error(109); lsp2 := nil end
                               else
-                                if lsp2 = intptr then
+                                { a cardinal or a subrange of it reaches
+                                  above maxint, as large as integer }
+                                if (lsp2 = intptr) or crdt(lsp2) then
                                   begin error(149); lsp2 := nil end;
                               lsp^.inxtype := lsp2
                             end
@@ -8105,7 +8512,7 @@ end;
                           else
                             if lsp1 = realptr then
                               begin error(114); lsp1 := nil end
-                            else if lsp1 = intptr then
+                            else if (lsp1 = intptr) or crdt(lsp1) then
                               begin error(169); lsp1 := nil end
                             else
                               begin getbounds(lsp1,lmin,lmax);
@@ -8373,7 +8780,12 @@ end;
                         { integer to real, convert }
                         if not fvalu.intval then error(515)
                         else if prcode then writeln(prr, 'c r ', fvalu.ival:1)
-                      end else if comptypes(lsp, lsp1) then begin
+                      end else if comptypes(lsp, lsp1) or
+                                  intcrd(lsp, lsp1) then begin
+                        { integer and cardinal are given to each other if
+                          the value is in both }
+                        if intcrd(lsp, lsp1) and fvalu.intval then
+                          if crdbig(fvalu.ival) then error(246);
                         { constants possible are i: integer, r: real,
                           p: (power) set, s: string (including set), c: char,
                           b: boolean, x: byte integer }
@@ -8386,7 +8798,8 @@ end;
                           if prcode then begin
                             if size = 1 then
                               write(prr, 'c x ', fvalu.ival:1)
-                            else write(prr, 'c i ', fvalu.ival:1)
+                            else
+                              begin write(prr, 'c i '); wrtpar(fvalu.ival) end
                           end;
                           v := fvalu.ival; d := true
                         end else if (fvalu.valp^.cclass = reel) and prcode then
@@ -8395,9 +8808,13 @@ end;
                       end else error(245)
                   end;
           subrange: begin fixeditem(fsys,lsp^.rangetype,lsp^.size,v,d);
-                      if d then
-                        if (v < lsp^.min.ival) or (v > lsp^.max.ival) then
-                          error(246)
+                      if d then begin
+                        if crdt(lsp) then begin
+                          if not crdleq(lsp^.min.ival, v) or
+                             not crdleq(v, lsp^.max.ival) then error(246)
+                        end else if (v < lsp^.min.ival) or
+                                    (v > lsp^.max.ival) then error(246)
+                      end
                     end;
           power: begin { get value to satisfy entry }
                    constexpr(fsys,lsp1,fvalu);
@@ -9721,6 +10138,11 @@ end;
                   begin gen0(10(*flt*));
                     gattr.typtr := realptr
                   end;
+                { convert between integer and cardinal, and cardinal to
+                  real }
+                if intcrd(lattr.typtr,gattr.typtr) or
+                   (realt(lattr.typtr) and (gattr.typtr = crdptr)) then
+                  cvtasg(lattr.typtr);
                 if comptypes(lattr.typtr,gattr.typtr) or 
                    ((lattr.typtr^.form = arrayc) and schrcst) then begin
                   if filecomponent(gattr.typtr) then error(191);
@@ -9887,7 +10309,7 @@ end;
         label 1;
         var lsp,lsp1,lsp2: stp; fstptr,lpt1,lpt2,lpt3: cip; lvals,lvale: valu;
             laddr, lcix, lcix1, lelse, lelse2, lmin, lmax: integer;
-            test: boolean; i,occ: integer;
+            test: boolean; i,occ: integer; crdsel: boolean;
             csladr: stkoff; { case selector temp }
       function casecount(cp: cip): integer;
       var c: integer;
@@ -9899,6 +10321,11 @@ end;
       begin gettmp(csladr, intsize, false);
         expression(fsys + [ofsy,comma,colon], false); load; 
         genlabel(lcix); lelse := 0;
+        { A cardinal selects as an integer. It is not checked to be one,
+          since above maxint it is a negative integer, and no case matches
+          that: the labels of a cardinal selector cannot be negative. }
+        crdsel := gattr.typtr = crdptr;
+        if crdsel then gattr.typtr := intptr;
         lsp := gattr.typtr;
         if lsp <> nil then
           if (lsp^.form <> scalar) or (lsp = realptr) then
@@ -9924,6 +10351,13 @@ end;
                     begin lvale.intval := true; lvale.ival := 1 end;
                   if lvale.ival < lvals.ival then error(225)
                 end;
+                { a cardinal label is taken as an integer, which it must
+                  fit, and those of a cardinal selector must be cardinals }
+                if lsp1 = crdptr then begin
+                  if crdbig(lvals.ival) or crdbig(lvale.ival) then error(306);
+                  lsp1 := intptr
+                end;
+                if crdsel and (lvals.ival < 0) then error(147);
                 if lsp <> nil then
                   if comptypes(lsp,lsp1) then
                     begin lpt1 := fstptr; lpt2 := nil;
@@ -10115,7 +10549,8 @@ end;
               end;
             (* determine type of control variable [sam] *)
             if lattr.typtr = boolptr then typind := 'b'
-            else if lattr.typtr = charptr then typind := 'c';
+            else if lattr.typtr = charptr then typind := 'c'
+            else if crdt(lattr.typtr) then typind := 'u';
             if lattr.typtr <> nil then
               if (lattr.typtr^.form > subrange)
                  or comptypes(realptr,lattr.typtr) then
@@ -10130,8 +10565,9 @@ end;
             if typ <> nil then
                 if typ^.form <> scalar then error(144)
                 else
-                  if comptypes(lattr.typtr,gattr.typtr) then begin
-                    load; alignd(intptr,lc);
+                  if comptypes(lattr.typtr,gattr.typtr) or
+                     intcrd(lattr.typtr,gattr.typtr) then begin
+                    load; cvtasg(lattr.typtr); alignd(intptr,lc);
                     { store start to temp }
                     gen2t(56(*str*),level,stradr,intptr);
                   end else error(145)
@@ -10144,9 +10580,10 @@ end;
             if typ <> nil then
             if typ^.form <> scalar then error(144)
               else
-                if comptypes(lattr.typtr,gattr.typtr) then
+                if comptypes(lattr.typtr,gattr.typtr) or
+                   intcrd(lattr.typtr,gattr.typtr) then
                   begin
-                    load; alignd(intptr,lc);
+                    load; cvtasg(lattr.typtr); alignd(intptr,lc);
                     if not comptypes(lattr.typtr,intptr) then
                       gen0t(58(*ord*),gattr.typtr);
                     gen2t(56(*str*),level,endadr,intptr);
@@ -10177,10 +10614,16 @@ end;
         if not comptypes(gattr.typtr,intptr) then
           gen0t(58(*ord*),gattr.typtr);
         gen2t(54(*lod*),level,endadr,intptr);
-        gen2(47(*equ*),ord(typind),1);
+        { cardinals are equal as integers are }
+        if typind = 'u' then gen2(47(*equ*),ord('i'),1)
+        else gen2(47(*equ*),ord(typind),1);
         genujpxjpcal(73(*tjp*),lcix);
         gattr := lattr; load;
-        if lsy=tosy then gen1t(34(*inc*),1,gattr.typtr)
+        if gattr.typtr = crdptr then begin
+          { there is no increment or decrement instruction for cardinal }
+          gen2(51(*ldc*),1,1);
+          if lsy=tosy then gen0(132(*adu*)) else gen0(133(*sbu*))
+        end else if lsy=tosy then gen1t(34(*inc*),1,gattr.typtr)
         else  gen1t(31(*dec*),1,gattr.typtr);
         if debug and (lattr.typtr <> nil) then
           checkbnds(lattr.typtr);
@@ -11188,11 +11631,10 @@ end;
     with intptr^ do
       begin form := scalar; size := intsize; scalkind := standard;
             packing := false end;
-    new(crdptr,subrange); pshstc(crdptr);                      (*cardinal*)
+    new(crdptr,scalar,standard); pshstc(crdptr);               (*cardinal*)
     with crdptr^ do
-      begin form := subrange; size := intsize; rangetype := intptr;
-            min.intval := true; min.ival := 0;
-            max.intval := true; max.ival := pmmaxint; packing := false end;
+      begin form := scalar; size := intsize; scalkind := standard;
+            packing := false end;
     new(realptr,scalar,standard); pshstc(realptr);             (*real*)
     with realptr^ do
       begin form := scalar; size := realsize; scalkind := standard;
@@ -11404,8 +11846,8 @@ end;
 
     entstdintcst(36, intptr, pmmaxint);                          (*maxint*)
     entstdintcst(53, intptr, pmmaxint);                          (*maxlint*)
-    entstdintcst(55, crdptr, pmmaxint);                          (*maxcrd*)
-    entstdintcst(57, crdptr, pmmaxint);                          (*maxlcrd*)
+    entstdintcst(55, crdptr, crdmax);                            (*maxcrd*)
+    entstdintcst(57, crdptr, crdmax);                            (*maxlcrd*)
     entstdintcst(68, charptr, ordmaxchar);                     (*maxlcrd*)
     entstdrlcst(60, realptr, 1.79769313486231e308);           (*maxreal*)
     entstdrlcst(61, realptr, 1.79769313486231e308);           (*maxsreal*)
@@ -11788,7 +12230,7 @@ end;
   end;
 
   procedure initscalars;
-  var i: integer; oi: 1..maxopt;
+  var i: integer; oi: 1..maxopt; cm: cardinal;
   begin fwptr := nil; 
     for oi := 1 to maxopt do
       begin option[oi] := false; options[oi] := false end;
@@ -11849,8 +12291,19 @@ end;
     (* note in the above reservation of buffer store for 2 text files *)
     ic := 3;
     incstk := nil; inclst := nil; chcnt := 0;
+    gattr.nneg := false;
     mxint10 := maxint div 10;
     maxpow10 := 1; while maxpow10 < mxint10 do maxpow10 := maxpow10*10;
+    { Find the cardinal maximum of the target. Where its integer is smaller
+      than ours, that is twice its maxint and one. Where it is the same size
+      that would overflow, and it is all the bits of a cardinal set instead.
+      It is calculated as we run, and not a constant, because a constant
+      would take its value from the compiler that compiles this one, and that
+      from the one before, back to a compiler whose cardinal stopped at
+      maxint. }
+    if pmmaxint < maxint then
+      begin crdmax := pmmaxint; crdmax := crdmax*2+1 end
+    else begin cm := 0; cm := not cm; crdmax := c2i(cm) end;
     tmplst := nil; { clear temps list }
     tmpfre := nil; { clear temps free list }
     riplst := nil; { clear rip label list }
@@ -12003,6 +12456,7 @@ end;
       sna[104] :='rdxo'; sna[105] :='rdxb'; sna[106] :='rxfh'; sna[107] :='rxfo';
       sna[108] :='rxfb'; sna[109] :='rxbh'; sna[110] :='rxbo'; sna[111] :='rxbb';
       sna[112] :='rbxh'; sna[113] :='rbxo'; sna[114] :='rbxb'; sna[115] :='sete';
+      sna[116] :='wru '; sna[117] :='wuz '; sna[118] :='rdu '; sna[119] :='rduf';
 
     end (*procmnemonics*) ;
 
@@ -12041,6 +12495,8 @@ end;
       mn[120] :='wbe'; mn[121] :='sfr'; mn[122] :='cuf'; mn[123] :='cif';
       mn[124] :='mpc'; mn[125] :='cvf'; mn[126] :='lsp'; mn[127] :='cpl';
       mn[128] :='sfs'; mn[129] :='sev'; mn[130] :='mdc'; mn[131] :='s2c';
+      mn[132] :='adu'; mn[133] :='sbu'; mn[134] :='mpu'; mn[135] :='dvu';
+      mn[136] :='mdu';
 
     end (*instrmnemonics*) ;
 
@@ -12179,6 +12635,9 @@ end;
       cdx[126] := -adrsize;              cdx[127] := -intsize;
       cdx[128] := 0;                     cdx[129] := 0;
       cdx[130] := -adrsize;
+      cdx[132] := +intsize;              cdx[133] := +intsize;
+      cdx[134] := +intsize;              cdx[135] := +intsize;
+      cdx[136] := +intsize;
 
       { secondary table order is i, r, b, c, a, s, m }
       cdxs[1][1] := +(adrsize+intsize);  { stoi }
@@ -12294,6 +12753,8 @@ end;
       pdx[111] := +(adrsize*2+intsize*2); pdx[112] := +(adrsize*2+intsize*3);
       pdx[113] := +(adrsize*2+intsize*3); pdx[114] := +(adrsize*2+intsize*3);
       pdx[115] := +intsize;
+      pdx[116] := +adrsize*3+intsize;    pdx[117] := +adrsize*3+intsize;
+      pdx[118] := +adrsize*2+intsize;    pdx[119] := +adrsize*2+intsize*2;
     end;
 
   begin (*inittables*)

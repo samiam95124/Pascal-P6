@@ -2083,7 +2083,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+(PTRSIZE+INTSIZE)+(PTRSIZE+INTSIZE);
         } break;
     /* ---- network ---- */
-        case 727: { /* addrnet@p_vc_x(0,9223372036854775807)i */
+        case 727: { /* addrnet@p_vc_u */
             getstr((*params)+ADRSIZE, s);
             a1 = getadr((*params));
             a2 = 0;
@@ -2091,7 +2091,7 @@ void ExecuteExternal(int routine, address* params)
             putint(a1, a2);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE;
         } break;
-        case 728: { /* addrnetv6@p_vc_x(0,9223372036854775807)i_x(0,9 */
+        case 728: { /* addrnetv6@p_vc_u_u */
             getstr((*params)+ADRSIZE+ADRSIZE, s);
             a1 = getadr((*params)+ADRSIZE);
             a2 = 0;
@@ -2102,14 +2102,14 @@ void ExecuteExternal(int routine, address* params)
             putint(a3, a4);
             *params += (PTRSIZE+INTSIZE)+ADRSIZE+ADRSIZE;
         } break;
-        case 729: { /* maxmsg@f_x(0,9223372036854775807)i_i */
+        case 729: { /* maxmsg@f_u_i */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_maxmsg(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 730: { /* maxmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 730: { /* maxmsgv6@f_u_u_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
@@ -2117,20 +2117,20 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 731: { /* relymsg@f_x(0,9223372036854775807)i */
+        case 731: { /* relymsg@f_u */
             a1 = getint((*params));
             rv = ami_relymsg(a1);
             *params += INTSIZE;
             putint(*params, rv);
         } break;
-        case 732: { /* relymsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 732: { /* relymsgv6@f_u_u */
             a1 = getint((*params)+INTSIZE);
             a2 = getint((*params));
             rv = ami_relymsgv6(a1, a2);
             *params += INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 733: { /* openmsg@f_x(0,9223372036854775807)i_i_i */
+        case 733: { /* openmsg@f_u_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE);
             a3 = getint((*params));
@@ -2138,7 +2138,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+INTSIZE;
             putint(*params, rv);
         } break;
-        case 734: { /* openmsgv6@f_x(0,9223372036854775807)i_x(0,9223 */
+        case 734: { /* openmsgv6@f_u_u_i_i */
             a1 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);
             a2 = getint((*params)+INTSIZE+INTSIZE);
             a3 = getint((*params)+INTSIZE);
@@ -2209,7 +2209,7 @@ void ExecuteExternal(int routine, address* params)
             *params += INTSIZE+INTSIZE+(PTRSIZE+INTSIZE);
             putint(*params, rv);
         } break;
-        case 744: { /* opennet@p_fc_fc_x(0,9223372036854775807)i_i_ */
+        case 744: { /* opennet@p_fc_fc_u_i_i */
             a1 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE); /* file var address */
             a3 = getint((*params)+INTSIZE+INTSIZE);
@@ -2218,7 +2218,7 @@ void ExecuteExternal(int routine, address* params)
             wrapper_opennet((unsigned char*)(store+a1), (unsigned char*)(store+a2), a3, a4, a5);
             *params += ADRSIZE+ADRSIZE+INTSIZE+INTSIZE+INTSIZE;
         } break;
-        case 745: { /* opennetv6@p_fc_fc_x(0,9223372036854775807)i_x( */
+        case 745: { /* opennetv6@p_fc_fc_u_u_i_i */
             a1 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE+ADRSIZE); /* file var address */
             a2 = getadr((*params)+INTSIZE+INTSIZE+INTSIZE+INTSIZE); /* file var address */
             a3 = getint((*params)+INTSIZE+INTSIZE+INTSIZE);

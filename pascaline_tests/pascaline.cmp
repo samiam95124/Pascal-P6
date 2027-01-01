@@ -8,16 +8,16 @@
 
 The following are implementation defined characteristics
 
-Maxcrd: 9223372036854775807
+Maxcrd: 18446744073709551615
 Maxlint: 9223372036854775807
-Maxlcrd: 9223372036854775807
+Maxlcrd: 18446744073709551615
 Maxchr: 255
 Maxreal: 1.797693134862311e+308
 Maxsreal: 1.797693134862311e+308
 Maxlreal: 1.797693134862311e+308
-Bit length of cardinal appears to be: 63
+Bit length of cardinal appears to be: 64
 Bit length of long integer without sign appears to be: 63
-Bit length of long cardinal appears to be: 63
+Bit length of long cardinal appears to be: 64
 Cardinal default output field
          1111111111222222222233333333334
 1234567890123456789012345678901234567890
@@ -947,6 +947,39 @@ cardinal23:  false s/b false
 cardinal24:   true s/b true
 cardinal25:   true s/b true
 cardinal26:  false s/b false
+cardinal27:   true s/b true
+cardinal28:   true s/b true
+cardinal29:   true s/b true
+cardinal30:  1 s/b 1
+cardinal31:   true s/b true
+cardinal32:   true s/b true
+cardinal33:  false s/b false
+cardinal34:   true s/b true
+cardinal35:   true s/b true
+cardinal36:  false s/b false
+cardinal37:   true s/b true
+cardinal38:   true s/b true
+cardinal39:   true s/b true
+cardinal40:  0 s/b 0
+cardinal41:   true s/b true
+cardinal42:  false s/b false
+cardinal43:   true s/b true
+cardinal44:   true s/b true
+cardinal45:  2 s/b 2
+cardinal46:   true s/b true
+cardinal47:   true s/b true
+cardinal48:  15 s/b 15
+cardinal49:  5 s/b 5
+cardinal50:  -50 s/b -50
+cardinal51:   true s/b true
+cardinal52:  3 s/b 3
+cardinal53:  3 s/b 3
+cardinal54:  18446744073709551615 s/b 18446744073709551615
+cardinal55:  9223372036854775808 s/b 9223372036854775808
+cardinal56:  8000000000000000 s/b 8000000000000000
+cardinal57:  1777777777777777777777 s/b 1777777777777777777777
+cardinal58:  0009223372036854775808 s/b 0009223372036854775808
+cardinal59:  9223372036854775808   | s/b 9223372036854775808   |
 lcardinal1:   121 s/b 121
 lcardinal2:   35 s/b 35
 lcardinal3:   3354 s/b 3354

@@ -253,8 +253,12 @@ ExternalsNotEnabled                = 121;
 privexceptiontop                   = 121;
 
 strlen      = 1000;    { longest string length we can buffer }
-maxsp       = 111;     { number of predefined procedures/functions }
-maxins      = 255;     { maximum instruction code, 0-255 or byte }
+maxsp       = 115;     { number of predefined procedures/functions }
+maxins      = 271;     { maximum instruction code. Note that there is no
+                         limit of a byte here as there is in the
+                         interpreters, and the cardinal instructions are
+                         placed above that. The last entry is never
+                         matched. }
 maxfil      = 100;     { maximum number of general (temp) files }
 maxalfa     = 10;      { maximum number of characters in alfa type }
 fillen      = 20000;   { maximum length of filenames }
@@ -715,7 +719,24 @@ instab: inspar = array
   { sev is an alias for stra in pint. It has meaning to pgen. }
   record 'sev       ', 0, false end, { 253 }
   record 'mdc       ', 1, false end, { 254 }
-  record '---       ', 0, false end { 255 }
+  record '---       ', 0, false end, { 255 }
+  { cardinal instructions }
+  record 'adu       ', 1, false end, { 256 }
+  record 'sbu       ', 1, false end, { 257 }
+  record 'mpu       ', 1, false end, { 258 }
+  record 'dvu       ', 1, false end, { 259 }
+  record 'mdu       ', 1, false end, { 260 }
+  record 'chku      ', 1, false end, { 261 }
+  record 'fltu      ', 1, true  end, { 262 }
+  record 'flou      ', 2, true  end, { 263 }
+  record 'grtu      ', 1, false end, { 264 }
+  record 'gequ      ', 1, false end, { 265 }
+  record 'lesu      ', 1, false end, { 266 }
+  record 'lequ      ', 1, false end, { 267 }
+  record 'andu      ', 1, false end, { 268 }
+  record 'ioru      ', 1, false end, { 269 }
+  record 'xoru      ', 1, false end, { 270 }
+  record '---       ', 0, false end { 271 }
 end;
 
 { 
@@ -835,7 +856,12 @@ sfptab: spfpar = array
    record 'rbxh      ', false, 5  end, { 108 }
    record 'rbxo      ', false, 5  end, { 109 }
    record 'rbxb      ', false, 5  end, { 110 }
-   record 'sete      ', false, 1  end { 111 }
+   record 'sete      ', false, 1  end, { 111 }
+   { cardinal read and write, the radix is the last parameter }
+   record 'wru       ', false, 4  end, { 112 }
+   record 'wuz       ', false, 4  end, { 113 }
+   record 'rdu       ', false, 3  end, { 114 }
+   record 'rduf      ', false, 4  end { 115 }
 end;
 
 var   
@@ -918,6 +944,7 @@ dwlabnum    : integer; { DWARF label counter }
 fnendcnt    : integer; { function end label counter }
 { pre-assigned label numbers for base types }
 dwlint      : integer; { integer type label }
+dwlcrd      : integer; { cardinal type label }
 dwlbool     : integer; { boolean type label }
 dwlchar     : integer; { char type label }
 dwlreal     : integer; { real type label }
@@ -1208,11 +1235,14 @@ begin
   if ch = '-' then s := -1;
   if ch in ['-', '+'] then getnxt;
   if not (ch in ['0'..'9']) then error('Number expected');
+  { The number is gathered as a negative, and made positive if that is its
+    sign. This is because the most negative integer has no positive, and it
+    appears as the pattern of a cardinal. }
   while ch in ['0'..'9'] do begin
-    i := i*10+(ord(ch)-ord('0'));
+    i := i*10-(ord(ch)-ord('0'));
     getnxt
   end;
-  i := i*s
+  if s > 0 then i := -i
 end;
 
 { Get real, correctly rounded.
@@ -2986,6 +3016,7 @@ const
   dwate_boolean      = 2;   { DW_ATE_boolean }
   dwate_float        = 4;   { DW_ATE_float }
   dwate_signed       = 5;   { DW_ATE_signed }
+  dwate_unsigned     = 7;   { DW_ATE_unsigned }
   dwate_unsigned_char = 8;  { DW_ATE_unsigned_char }
 
   { DWARF children flag }
@@ -3295,8 +3326,10 @@ end;
 { emit subrange type DIE, choosing data8 for large bounds }
 procedure dwsubrange(btl: integer; s, e: integer);
 begin
+  { note a subrange of cardinal that reaches above maxint has an upper bound
+    that is below the lower as an integer }
   if (s < -(maxint div 2)) or (s > maxint div 2) or
-     (e < -(maxint div 2)) or (e > maxint div 2) then begin
+     (e < -(maxint div 2)) or (e > maxint div 2) or (e < s) then begin
     writeln(prr, '        .uleb128 ', dwab_subrntyp8:1,
                  ' /* DW_TAG_subrange_type */');
     dwlref(btl);
@@ -3321,6 +3354,7 @@ var sz, s, e: integer; enum: boolean; enumlab: integer;
 begin
   sz := 0;
   if dwchk(pc) = 'i' then begin dwnxt(pc); sz := intsize end
+  else if dwchk(pc) = 'u' then begin dwnxt(pc); sz := intsize end
   else if dwchk(pc) = 'b' then begin dwnxt(pc); sz := boolsize end
   else if dwchk(pc) = 'c' then begin dwnxt(pc); sz := charsize end
   else if dwchk(pc) = 'n' then begin dwnxt(pc); sz := realsize end
@@ -3331,7 +3365,10 @@ begin
     if enum then begin
       if (s >= 0) and (e <= 255) then sz := 1 else sz := intsize
     end else begin
-      if (s >= 0) and (e <= 255) then sz := 1 else sz := intsize;
+      { a subrange of cardinal is never a byte, and its bounds are not
+        integers }
+      if (s >= 0) and (e <= 255) and (dwchk(pc) <> 'u') then sz := 1
+      else sz := intsize;
       dwnxt(pc)
     end
   end
@@ -3383,6 +3420,7 @@ var tl, s, e, sl, vi, el, ixl, btl, enumlab: integer;
 begin
   c := dwchk(pc);
   if c = 'i' then begin dwnxt(pc); labnum := dwlint end
+  else if c = 'u' then begin dwnxt(pc); labnum := dwlcrd end
   else if c = 'b' then begin dwnxt(pc); labnum := dwlbool end
   else if c = 'c' then begin dwnxt(pc); labnum := dwlchar end
   else if c = 'n' then begin dwnxt(pc); labnum := dwlreal end
@@ -3686,6 +3724,7 @@ begin
 
   { initialize base type labels }
   dwlint := dwlnxt;
+  dwlcrd := dwlnxt;
   dwlbool := dwlnxt;
   dwlchar := dwlnxt;
   dwlreal := dwlnxt;
@@ -3744,6 +3783,13 @@ begin
   ns := copy('integer');
   dwstrref(ns);
   writeln(prr, '        .byte   ', dwate_signed:1, ' /* DW_ATE_signed */');
+  writeln(prr, '        .byte   ', intsize:1, ' /* byte_size */');
+
+  dwldef(dwlcrd); writeln(prr);
+  writeln(prr, '        .uleb128 ', dwab_bastyp:1, ' /* DW_TAG_base_type */');
+  ns := copy('cardinal');
+  dwstrref(ns);
+  writeln(prr, '        .byte   ', dwate_unsigned:1, ' /* DW_ATE_unsigned */');
   writeln(prr, '        .byte   ', intsize:1, ' /* byte_size */');
 
   dwldef(dwlbool); writeln(prr);

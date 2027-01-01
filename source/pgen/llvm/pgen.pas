@@ -1985,7 +1985,7 @@ begin
       f := false; cp := gbyttab[sp^.off mod maxgbh];
       while (cp <> nil) and not f do begin f := cp^.k = sp^.off; cp := cp^.next end;
       os('@'); oq(tmps^);
-      if (c in ['i', 'n', 'b', 'c', 'p', 'x']) and not f then begin
+      if (c in ['i', 'u', 'n', 'b', 'c', 'p', 'x']) and not f then begin
 
          { a subrange or enumeration gets a word, whatever pcom gave it:
            the accesses fix the width used }
@@ -2018,7 +2018,7 @@ begin
             if parclassof(sp) = pcpair then fp^.cls := scpair
             else fp^.cls := scscalar
          end
-      end else if c in ['i', 'n', 'b', 'c', 'p', 'x'] then fp^.cls := scscalar;
+      end else if c in ['i', 'u', 'n', 'b', 'c', 'p', 'x'] then fp^.cls := scscalar;
       bi := binfof(bp); fp^.next := bi^.syms; bi^.syms := fp
 
    end
@@ -2262,6 +2262,9 @@ begin
    writeln(prr, 'declare { ', iw, ', i1 } @llvm.sadd.with.overflow.', iw, '(', iw, ', ', iw, ')');
    writeln(prr, 'declare { ', iw, ', i1 } @llvm.ssub.with.overflow.', iw, '(', iw, ', ', iw, ')');
    writeln(prr, 'declare { ', iw, ', i1 } @llvm.smul.with.overflow.', iw, '(', iw, ', ', iw, ')');
+   writeln(prr, 'declare { ', iw, ', i1 } @llvm.uadd.with.overflow.', iw, '(', iw, ', ', iw, ')');
+   writeln(prr, 'declare { ', iw, ', i1 } @llvm.usub.with.overflow.', iw, '(', iw, ', ', iw, ')');
+   writeln(prr, 'declare { ', iw, ', i1 } @llvm.umul.with.overflow.', iw, '(', iw, ', ', iw, ')');
    writeln(prr, 'declare double @llvm.fabs.f64(double)');
    writeln(prr, 'declare ', iw, ' @llvm.lrint.', iw, '.f64(double)');
    writeln(prr, 'declare i32 @psystem_setjmp(ptr) returns_twice');
@@ -3010,6 +3013,51 @@ override procedure assemble;
             {adi}
             28: if dochkovf then ep^.r1a := chkarith('sadd', ep^.l^.r1a, ep^.r^.r1a)
                 else ep^.r1a := bini('add', ep^.l^.r1a, ep^.r^.r1a);
+            {adu}
+            256: if dochkovf then ep^.r1a := chkarith('uadd', ep^.l^.r1a, ep^.r^.r1a)
+                 else ep^.r1a := bini('add', ep^.l^.r1a, ep^.r^.r1a);
+            {sbu}
+            257: if dochkovf then ep^.r1a := chkarith('usub', ep^.l^.r1a, ep^.r^.r1a)
+                 else ep^.r1a := bini('sub', ep^.l^.r1a, ep^.r^.r1a);
+            {mpu}
+            258: if dochkovf then ep^.r1a := chkarith('umul', ep^.l^.r1a, ep^.r^.r1a)
+                 else ep^.r1a := bini('mul', ep^.l^.r1a, ep^.r^.r1a);
+            {dvu}
+            259: begin
+               errif(icmpi('eq', ep^.r^.r1a, 0), ecZeroDivide);
+               ep^.r1a := bini('udiv', ep^.l^.r1a, ep^.r^.r1a)
+            end;
+            {mdu}
+            260: begin
+               errif(icmpi('eq', ep^.r^.r1a, 0), ecInvalidDivisorToMod);
+               ep^.r1a := bini('urem', ep^.l^.r1a, ep^.r^.r1a)
+            end;
+            {chku}
+            261: begin
+               errif(icmpi('ult', ep^.l^.r1a, ep^.vi), ecValueOutOfRange);
+               errif(icmpi('ugt', ep^.l^.r1a, ep^.vi2), ecValueOutOfRange);
+               ep^.r1a := ep^.l^.r1a; ep^.r2a := ep^.l^.r2a
+            end;
+            {fltu,flou}
+            262,263: begin
+               ep^.r1a := newv;
+               oins; ov(ep^.r1a); os(' = uitofp i64 '); ov(ep^.l^.r1a); os(' to double'); ol
+            end;
+            {grtu}
+            264: ep^.r1a := zext1(icmp('ugt', ep^.l^.r1a, ep^.r^.r1a));
+            {gequ}
+            265: ep^.r1a := zext1(icmp('uge', ep^.l^.r1a, ep^.r^.r1a));
+            {lesu}
+            266: ep^.r1a := zext1(icmp('ult', ep^.l^.r1a, ep^.r^.r1a));
+            {lequ}
+            267: ep^.r1a := zext1(icmp('ule', ep^.l^.r1a, ep^.r^.r1a));
+            {andu}
+            268: ep^.r1a := bini('and', ep^.l^.r1a, ep^.r^.r1a);
+            {ioru}
+            269: ep^.r1a := bini('or', ep^.l^.r1a, ep^.r^.r1a);
+            {xoru}
+            270: ep^.r1a := bini('xor', ep^.l^.r1a, ep^.r^.r1a);
+
             {adr}
             29: ep^.r1a := binr('fadd', ep^.l^.r1a, ep^.r^.r1a);
             {sbi}
@@ -3700,8 +3748,8 @@ begin { assemble }
          q1 := -p*ptrsize; getexp(ep); attach(ep); pshstk(ep)
       end;
 
-      {adi,adr,sbi,sbr}
-      28, 29, 30, 31: begin
+      {adi,adr,sbi,sbr,adu,sbu}
+      28, 29, 30, 31, 256, 257: begin
          getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 
@@ -3824,8 +3872,8 @@ begin { assemble }
          end
       end;
 
-      {chki,chks,chkb,chkc,ckla,chkx}
-      26, 97, 98, 99, 190, 199: begin getint(lb); getint(ub);
+      {chki,chks,chkb,chkc,ckla,chkx,chku}
+      26, 97, 98, 99, 190, 199, 261: begin getint(lb); getint(ub);
          getexp(ep); popstk(ep^.l);
          pshstk(ep); ep^.vi := lb; ep^.vi2 := ub
       end;
@@ -3884,7 +3932,9 @@ begin { assemble }
       {leqi,leqr,leqb,leqs,leqc}
       161, 162, 163, 164, 165,
       {lesi,lesr,lesb,lesc}
-      167, 168, 169, 171: begin
+      167, 168, 169, 171,
+      {grtu,gequ,lesu,lequ}
+      264, 265, 266, 267: begin
          getexp(ep);
          if op = 164 then begin popstk(ep^.l); popstk(ep^.r) end
          else begin popstk(ep^.r); popstk(ep^.l) end;
@@ -3909,13 +3959,13 @@ begin { assemble }
          getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 
-      {flt}
-      33: begin
+      {flt,fltu}
+      33, 262: begin
          getexp(ep); popstk(ep^.l); pshstk(ep)
       end;
 
-      {flo}
-      34: begin
+      {flo,flou}
+      34, 263: begin
          getexp(ep); popstk(ep2); popstk(ep^.l);
          pshstk(ep); pshstk(ep2)
       end;
@@ -3945,8 +3995,8 @@ begin { assemble }
          getexp(ep); popstk(ep^.l); pshstk(ep)
       end;
 
-      {and,ior,xor,inn,mod,mpi,mpr,dvi,dvr}
-      43,44,48,49,51,52,53,54,206: begin
+      {and,ior,xor,inn,mod,mpi,mpr,dvi,dvr,mpu,dvu,mdu,andu,ioru,xoru}
+      43,44,48,49,51,52,53,54,206,258,259,260,268,269,270: begin
          getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 

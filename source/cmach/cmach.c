@@ -462,7 +462,7 @@ table is all you should need to adapt to any byte addressable machine.
 #define EXTERNALSNOTENABLED                 121
 #define PRIVEXCEPTIONTOP                    121
 
-#define MAXSP        111  /* number of predefined procedures/functions */
+#define MAXSP        115  /* number of predefined procedures/functions */
 #define MAXINS       255  /* maximum instruction code, 0-255 or byte */
 #define MAXFIL       100  /* maximum number of general (temp) files */
 #define FILLEN       2000 /* maximum length of filenames */
@@ -550,12 +550,12 @@ typedef enum {
     pi_leqr,    /* 162 */ pi_leqb,    /* 163 */ pi_leqs,    /* 164 */
     pi_leqc,    /* 165 */ pi_leqm,    /* 166 */ pi_lesi,    /* 167 */
     pi_lesr,    /* 168 */ pi_lesb,    /* 169 */ pi_less,    /* 170 */
-    pi_lesc,    /* 171 */ pi_lesm,    /* 172 */ pi_ph1,     /* 173 */
+    pi_lesc,    /* 171 */ pi_lesm,    /* 172 */ pi_chku,    /* 173 */
     pi_mrkl,    /* 174 */ pi_ckvi,    /* 175 */ pi_cps,     /* 176 */
     pi_cpc,     /* 177 */ pi_aps,     /* 178 */ pi_ckvb,    /* 179 */
-    pi_ckvc,    /* 180 */ pi_ph11,    /* 181 */ pi_ph12,    /* 182 */
-    pi_ph13,    /* 183 */ pi_ph14,    /* 184 */ pi_ph15,    /* 185 */
-    pi_ph16,    /* 186 */ pi_cks,     /* 187 */ pi_cke,     /* 188 */
+    pi_ckvc,    /* 180 */ pi_adu,     /* 181 */ pi_sbu,     /* 182 */
+    pi_mpu,     /* 183 */ pi_dvu,     /* 184 */ pi_mdu,     /* 185 */
+    pi_fltu,    /* 186 */ pi_cks,     /* 187 */ pi_cke,     /* 188 */
     pi_inv,     /* 189 */ pi_ckla,    /* 190 */ pi_cta,     /* 191 */
     pi_ivti,    /* 192 */ pi_lodx,    /* 193 */ pi_ldox,    /* 194 */
     pi_strx,    /* 195 */ pi_srox,    /* 196 */ pi_stox,    /* 197 */
@@ -569,14 +569,14 @@ typedef enum {
     pi_leqv,    /* 219 */ pi_geqv,    /* 220 */ pi_vdp,     /* 221 */
     pi_spc,     /* 222 */ pi_ccs,     /* 223 */ pi_scp,     /* 224 */
     pi_ldp,     /* 225 */ pi_vin,     /* 226 */ pi_vdd,     /* 227 */
-    pi_ph3,     /* 228 */ pi_ph4,     /* 229 */ pi_ph5,     /* 230 */
-    pi_ph6,     /* 231 */ pi_ph7,     /* 232 */ pi_ph8,     /* 233 */
-    pi_ph9,     /* 234 */ pi_stom,    /* 235 */ pi_rets,    /* 236 */
+    pi_flou,    /* 228 */ pi_grtu,    /* 229 */ pi_gequ,    /* 230 */
+    pi_lesu,    /* 231 */ pi_lequ,    /* 232 */ pi_andu,    /* 233 */
+    pi_ioru,    /* 234 */ pi_stom,    /* 235 */ pi_rets,    /* 236 */
     pi_retm,    /* 237 */ pi_ctb,     /* 238 */ pi_cpp,     /* 239 */
     pi_cpr,     /* 240 */ pi_lsa,     /* 241 */ pi_eext,    /* 242 */
     pi_wbs,     /* 243 */ pi_wbe,     /* 244 */ pi_sfr,     /* 245 */
     pi_cuf,     /* 246 */ pi_cif,     /* 247 */ pi_mpc,     /* 248 */
-    pi_cvf,     /* 249 */ pi_ph10,    /* 250 */ pi_cpl,     /* 251 */
+    pi_cvf,     /* 249 */ pi_xoru,    /* 250 */ pi_cpl,     /* 251 */
     pi_sfs,     /* 252 */ pi_sev,     /* 253 */ pi_mdc,     /* 254 */
     pi_ph2,     /* 255 */
     /* past the 255 instruction, these instructions don't fit
@@ -2037,6 +2037,8 @@ void readi(filnum fn, long *i, long* w, boolean fld, int r)
 {
     long s;
     long d;
+    unsigned long u;  /* magnitude */
+    unsigned long lm; /* limit of magnitude */
 
    s = +1; /* set sign */
    /* skip leading spaces */
@@ -2052,20 +2054,60 @@ void readi(filnum fn, long *i, long* w, boolean fld, int r)
    else if (chkbuf(fn, *w) == '-') { getbuf(fn, w); s = -1; }
    if (!(valchr(chkbuf(fn, *w),r)))
      errore(INVALIDINTEGERFORMAT);
-   *i = 0; /* clear initial value */
+   u = 0; /* clear initial value */
    while (valchr(chkbuf(fn, *w),r)) { /* parse digit */
      while (chkbuf(fn, *w) == '_' && !chkend(fn, *w)) getbuf(fn, w);
      if (valchr(chkbuf(fn, *w),r)) {
        if (isdigit(chkbuf(fn, *w))) d = chkbuf(fn, *w)-'0';
        else d = tolower(chkbuf(fn, *w))-'a'+10;
-       if (*i > LONG_MAX/r ||
-           *i == LONG_MAX/r && d > LONG_MAX%r)
+       /* the number is gathered as a cardinal, since the most negative
+          integer has no positive */
+       lm = LONG_MAX; if (s < 0) lm++;
+       if (u > lm/r || u == lm/r && d > lm%r)
          errore(INTEGERVALUEOVERFLOW);
-       *i = *i*r+d; /* add in new digit */
+       u = u*r+d; /* add in new digit */
        getbuf(fn, w);
      }
    }
-   *i = *i*s; /* place sign */
+   if (s < 0) *i = -u; else *i = u; /* place sign */
+   /* if fielded, validate the rest of the field is blank */
+   if (fld) while (!chkend(fn, *w)) {
+     if (chkbuf(fn, *w) != ' ') errore(FIELDNOTBLANK);
+     getbuf(fn, w);
+   }
+}
+
+/* read cardinal, as readi() reads an integer. A cardinal has no sign, but a
+   '+' is accepted. */
+void readu(filnum fn, unsigned long *u, long* w, boolean fld, int r)
+{
+    unsigned long d;
+    unsigned long mx = ~(unsigned long)0; /* maximum cardinal */
+
+   /* skip leading spaces */
+   while (chkbuf(fn, *w) == ' ' && !chkend(fn, *w)) getbuf(fn, w);
+   if (!(chkbuf(fn, *w) == '+' ||
+         chkbuf(fn, *w) == '$' || chkbuf(fn, *w) == '&' || 
+         chkbuf(fn, *w) == '%' ||
+         valchr(chkbuf(fn, *w),r))) errore(INVALIDINTEGERFORMAT);
+   if (chkbuf(fn, *w) == '$') { getbuf(fn, w); r = 16; }
+   else if (chkbuf(fn, *w) == '&') { getbuf(fn, w); r = 8; }
+   else if (chkbuf(fn, *w) == '%') { getbuf(fn, w); r = 2; }
+   else if (chkbuf(fn, *w) == '+') getbuf(fn, w);
+   if (!(valchr(chkbuf(fn, *w),r)))
+     errore(INVALIDINTEGERFORMAT);
+   *u = 0; /* clear initial value */
+   while (valchr(chkbuf(fn, *w),r)) { /* parse digit */
+     while (chkbuf(fn, *w) == '_' && !chkend(fn, *w)) getbuf(fn, w);
+     if (valchr(chkbuf(fn, *w),r)) {
+       if (isdigit(chkbuf(fn, *w))) d = chkbuf(fn, *w)-'0';
+       else d = tolower(chkbuf(fn, *w))-'a'+10;
+       if (*u > mx/r || *u == mx/r && d > mx%r)
+         errore(INTEGERVALUEOVERFLOW);
+       *u = *u*r+d; /* add in new digit */
+       getbuf(fn, w);
+     }
+   }
    /* if fielded, validate the rest of the field is blank */
    if (fld) while (!chkend(fn, *w)) {
      if (chkbuf(fn, *w) != ' ') errore(FIELDNOTBLANK);
@@ -2237,6 +2279,27 @@ void writei(FILE* f, long w, long fl, long r, long lz)
     if (fl < 1 && labs(fl) > ds) fprintf(f, "%*c", (int)(labs(fl)-ds), ' ');
 }
 
+/* Write cardinal */
+void writeu(FILE* f, unsigned long w, long fl, long r, long lz)
+{
+    long i, d;
+    char digit[sizeof(unsigned long)*8]; /* the most digits are of binary */
+    const long mx = sizeof(digit);
+
+    for (i = 0; i < mx; i++) digit[i] = ' ';
+    i = mx-1; d = 0;
+    do {
+        if (w % r < 10) digit[i] = w % r+'0';
+        else digit[i] = w % r -10 +'a';
+        w = w / r; i = i-1; d = d+1;
+    } while (w != 0);
+    if (d > labs(fl)) { if (fl < 0) fl = -d; else fl = d; }
+    if (fl > 0 && fl > d)
+      { if (lz) filllz(f, fl-d); else fprintf(f, "%*c", (int)(fl-d), ' '); }
+    for (i = mx-d; i < mx; i++) fputc(digit[i], f);
+    if (fl < 1 && labs(fl) > d) fprintf(f, "%*c", (int)(labs(fl)-d), ' ');
+}
+
 void writeb(FILE* f, boolean b, long w)
 {
     long l;
@@ -2357,6 +2420,7 @@ void callsp(void)
     boolean fld;
     FILE* fp;
     int rx;
+    unsigned long u;
 
     /* system routine call trace diagnostic */
     /*
@@ -2972,6 +3036,30 @@ void callsp(void)
                   break;
     case 111/*sete*/: popint(exitcode); /* set exit code */
                   break;
+    case 112/*wru*/:
+    case 113/*wuz*/: popint(rd); popint(w); popint(i); popadr(ad);
+                     lz = q == 113;
+                     valfil(ad); fn = store[ad];
+                     if (w < 1 && iso7185) errore(INVALIDFIELDSPECIFICATION);
+                     if (fn <= COMMANDFN) switch (fn) {
+                          case OUTPUTFN: writeu(stdout, i, w, rd, lz); break;
+                          case PRRFN: writeu(filtable[PRRFN], i, w, rd, lz); break;
+                          case ERRORFN: writeu( stdout, i, w, rd, lz); break;
+                          case LISTFN: writeu(stdout, i, w, rd, lz); break;
+                          case PRDFN: case INPUTFN:
+                          case COMMANDFN: errore(WRITEONREADONLYFILE); break;
+                     } else {
+                         if (filstate[fn] != fswrite) errore(FILEMODEINCORRECT);
+                         writeu(filtable[fn], i, w, rd, lz);
+                     }
+                     break;
+    case 114/*rdu*/:
+    case 115/*rduf*/: w = LONG_MAX; fld = q == 115;
+                     popint(i); rx = i; if (fld) popint(w);
+                     popadr(ad1); popadr(ad);
+                     valfil(ad); fn = store[ad]; readu(fn, &u, &w, fld, rx);
+                     putint(ad1, u);
+                     break;
 
     } /*case q*/
 } /*callsp*/
@@ -2981,6 +3069,7 @@ void sinins()
 {
     address ad,ad1,ad2,ad3,ad4; boolean b; long i,j,k,i1,i2; char c, c1; long i3,i4;
     double r1,r2; boolean b1,b2; settype s1,s2; address a1,a2,a3;
+    unsigned long u1,u2;
 
     /* instruction execution trace diagnostic */
     /*
@@ -3291,6 +3380,44 @@ void sinins()
                   if (i1 < getint(q) || i1 > getint(q+INTSIZE))
                     errore(VALUEOUTOFRANGE);
                   break;
+
+    /* cardinal operators, the cardinal is the integer of the same pattern */
+    case pi_chku: getq(); popint(i1); pshint(i1);
+                  if ((unsigned long)i1 < (unsigned long)getint(q) || 
+                      (unsigned long)i1 > (unsigned long)getint(q+INTSIZE))
+                    errore(VALUEOUTOFRANGE);
+                  break;
+    case pi_adu: popint(i2); popint(i1); u1 = i1; u2 = i2;
+                  if (dochkovf) if (u1+u2 < u1) errore(INTEGERVALUEOVERFLOW);
+                  pshint(u1+u2); break;
+    case pi_sbu: popint(i2); popint(i1); u1 = i1; u2 = i2;
+                  if (dochkovf) if (u2 > u1) errore(INTEGERVALUEOVERFLOW);
+                  pshint(u1-u2); break;
+    case pi_mpu: popint(i2); popint(i1); u1 = i1; u2 = i2;
+                  /* note the overflow is always checked, as pint does */
+                  if (u1 != 0) if (u2 > ~(unsigned long)0/u1)
+                    errore(INTEGERVALUEOVERFLOW);
+                  pshint(u1*u2); break;
+    case pi_dvu: popint(i2); popint(i1); u1 = i1; u2 = i2;
+                  if (u2 == 0) errore(ZERODIVIDE);
+                  pshint(u1/u2); break;
+    case pi_mdu: popint(i2); popint(i1); u1 = i1; u2 = i2;
+                  if (u2 == 0) errore(INVALIDDIVISORTOMOD);
+                  pshint(u1%u2); break;
+    case pi_fltu: popint(i1); u1 = i1; pshrel(u1); break;
+    case pi_flou: poprel(r1); popint(i1); u1 = i1; pshrel(u1); pshrel(r1); 
+                  break;
+    case pi_grtu: popint(i2); popint(i1); u1 = i1; u2 = i2; pshint(u1>u2); 
+                  break;
+    case pi_gequ: popint(i2); popint(i1); u1 = i1; u2 = i2; pshint(u1>=u2); 
+                  break;
+    case pi_lesu: popint(i2); popint(i1); u1 = i1; u2 = i2; pshint(u1<u2); 
+                  break;
+    case pi_lequ: popint(i2); popint(i1); u1 = i1; u2 = i2; pshint(u1<=u2); 
+                  break;
+    case pi_andu: popint(i2); popint(i1); pshint(i1 & i2); break;
+    case pi_ioru: popint(i2); popint(i1); pshint(i1 | i2); break;
+    case pi_xoru: popint(i2); popint(i1); pshint(i1 ^ i2); break;
 
     case pi_cks: pshint(0); break;
     case pi_ckvi:

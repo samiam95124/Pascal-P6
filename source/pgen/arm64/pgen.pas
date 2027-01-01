@@ -284,10 +284,11 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {adi,sbi,equ,neq,geq,grt,leq,les}
+      {adi,sbi,equ,neq,geq,grt,leq,les,adu,sbu,grtu,gequ,lesu,lequ}
       28, 30, 17, 137, 139, 141, 18, 143, 145,
       147, 19, 149, 151, 153, 20, 155, 157, 159, 21,
-      161, 163, 165, 167, 169, 171: begin ep^.r1 := r1;
+      161, 163, 165, 167, 169, 171,
+      256, 257, 264, 265, 266, 267: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, ep^.r1, r2); assreg(ep^.r, rf, rgnull, rgnull)
       end;
@@ -438,8 +439,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         gettmp(ep^.r1a, setsize)
       end;
 
-      {chki,chkb,chkc,chkx}
-      26, 98, 99, 199: begin
+      {chki,chkb,chkc,chkx,chku}
+      26, 98, 99, 199, 261: begin
         ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         getreg(ep^.t1, rf);
@@ -498,8 +499,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         ep^.r1 := r1; if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {flt,flo}
-      33,34: begin ep^.r1 := r1;
+      {flt,flo,fltu,flou}
+      33,34,262,263: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getfreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, rgnull, rgnull)
       end;
@@ -561,8 +562,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         assreg(ep^.l, rf, rgnull, rgnull)
       end;
 
-      {and,ior,xor}
-      43,44,206: begin ep^.r1 := r1;
+      {and,ior,xor,andu,ioru,xoru}
+      43,44,206,268,269,270: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, ep^.r1, rgnull);
         assreg(ep^.r, rf, rgnull, rgnull);
@@ -591,8 +592,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {mod}
-      49: begin
+      {mod,mdu}
+      49,260: begin
         { the result shares the dividend's register (as for mpi), so the
           genexp, which can only name two registers per instruction, forms
           the remainder in place }
@@ -602,8 +603,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         assreg(ep^.r, rf, rgnull, rgnull)
       end;
 
-      {dvi}
-      53: begin
+      {dvi,dvu}
+      53,259: begin
         { the result shares the dividend's register so the quotient is
           formed in place }
         ep^.r1 := r1;
@@ -612,8 +613,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         assreg(ep^.r, rf, rgnull, rgnull)
       end;
 
-      {mpi}
-      51: begin ep^.r1 := r1;
+      {mpi,mpu}
+      51,258: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, ep^.r1, rgnull);
         assreg(ep^.r, rf, rgnull, rgnull)
@@ -1116,6 +1117,122 @@ override procedure assemble; (*translate symbolic code into machine code and sto
             wrtins(' mov x2, #IntegerValueOverflow // set error code');
             wrtins(' bl psystem_errore // process error');
             wrtins('1:')
+          end
+        end;
+
+        {adu}
+        256: begin
+          wrtins(' adds %1, %1, %2 // add cardinals', ep^.l^.r1, ep^.r^.r1);
+          if dochkovf then begin
+            wrtins(' b.cc 1f // skip no carry');
+            wrtins(' adrp x0, modnam // index module name');
+            wrtins(' add x0, x0, :lo12:modnam');
+            wrtins(' mov x1, #^0 // set line number', sline);
+            wrtins(' mov x2, #IntegerValueOverflow // set error code');
+            wrtins(' bl psystem_errore // process error');
+            wrtins('1:')
+          end
+        end;
+
+        {sbu}
+        257: begin
+          wrtins(' subs %1, %1, %2 // subtract cardinals', ep^.l^.r1, ep^.r^.r1);
+          if dochkovf then begin
+            wrtins(' b.cs 1f // skip no borrow');
+            wrtins(' adrp x0, modnam // index module name');
+            wrtins(' add x0, x0, :lo12:modnam');
+            wrtins(' mov x1, #^0 // set line number', sline);
+            wrtins(' mov x2, #IntegerValueOverflow // set error code');
+            wrtins(' bl psystem_errore // process error');
+            wrtins('1:')
+          end
+        end;
+
+        {mpu}
+        258: begin
+          if dochkovf then
+            wrtins(' umulh x9, %1, %2 // find upper product', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' mul %1, %1, %2 // multiply cardinals', ep^.l^.r1, ep^.r^.r1);
+          if dochkovf then begin
+            wrtins(' cbz x9, 1f // skip no overflow');
+            wrtins(' adrp x0, modnam // index module name');
+            wrtins(' add x0, x0, :lo12:modnam');
+            wrtins(' mov x1, #^0 // set line number', sline);
+            wrtins(' mov x2, #IntegerValueOverflow // set error code');
+            wrtins(' bl psystem_errore // process error');
+            wrtins('1:')
+          end
+        end;
+
+        {dvu}
+        259: begin
+          wrtins(' cmp %1, #0 // check zero divide', ep^.r^.r1);
+          wrtins(' b.ne 1f // skip if not zero');
+          wrtins(' adrp x0, modnam // index module name');
+          wrtins(' add x0, x0, :lo12:modnam');
+          wrtins(' mov x1, #^0 // set line number', sline);
+          wrtins(' mov x2, #ZeroDivide // set error code');
+          wrtins(' bl psystem_errore // process error');
+          wrtins('1:');
+          wrtins(' udiv %1, %1, %2 // divide cardinal', ep^.l^.r1, ep^.r^.r1)
+        end;
+
+        {mdu}
+        260: begin
+          wrtins(' cmp %1, #0 // check zero divide', ep^.r^.r1);
+          wrtins(' b.ne 1f // skip if not zero');
+          wrtins(' adrp x0, modnam // index module name');
+          wrtins(' add x0, x0, :lo12:modnam');
+          wrtins(' mov x1, #^0 // set line number', sline);
+          wrtins(' mov x2, #InvalidDivisorToMod // set error code');
+          wrtins(' bl psystem_errore // process error');
+          wrtins('1:');
+          wrtins(' udiv x9, %1, %2 // divide', ep^.l^.r1, ep^.r^.r1);
+          wrtins(' msub %1, x9, %2, %1 // rem = dividend - quotient*divisor', ep^.r1, ep^.r^.r1)
+        end;
+
+        {chku}
+        261: begin
+          wrtins(' mov %1, #^0 // load low bound', ep^.vi, ep^.t1);
+          wrtins(' cmp %1, %2 // compare', ep^.r1, ep^.t1);
+          wrtins(' b.hs 1f // skip if higher or same');
+          wrtins(' adrp x0, modnam // load module name');
+          wrtins(' add x0, x0, :lo12:modnam');
+          wrtins(' mov x1, #^0 // load line number', sline);
+          wrtins(' mov x2, #ValueOutOfRange // load error code');
+          wrtins(' bl psystem_errore // process error');
+          wrtins('1:');
+          wrtins(' mov %1, #^0 // load high bound', ep^.vi2, ep^.t1);
+          wrtins(' cmp %1, %2 // compare', ep^.r1, ep^.t1);
+          wrtins(' b.ls 1f // skip if lower or same');
+          wrtins(' adrp x0, modnam // load module name');
+          wrtins(' add x0, x0, :lo12:modnam');
+          wrtins(' mov x1, #^0 // load line number', sline);
+          wrtins(' mov x2, #ValueOutOfRange // load error code');
+          wrtins(' bl psystem_errore // process error');
+          wrtins('1:')
+        end;
+
+        {fltu,flou}
+        262,263: wrtins(' ucvtf %1, %2 // convert cardinal to real', ep^.r1, ep^.l^.r1);
+
+        {grtu,gequ,lesu,lequ}
+        264, 265, 266, 267: begin
+          wrtins(' cmp %1, %2 // compare', ep^.l^.r1, ep^.r^.r1);
+          case ep^.op of
+            264: wrtins(' cset %1, hi // set higher', ep^.l^.r1);
+            265: wrtins(' cset %1, hs // set higher or same', ep^.l^.r1);
+            266: wrtins(' cset %1, lo // set lower', ep^.l^.r1);
+            267: wrtins(' cset %1, ls // set lower or same', ep^.l^.r1)
+          end
+        end;
+
+        {andu,ioru,xoru}
+        268,269,270: begin
+          case ep^.op of
+            268: wrtins(' and %1, %1, %2 // and cardinals', ep^.l^.r1, ep^.r^.r1);
+            269: wrtins(' orr %1, %1, %2 // or cardinals', ep^.l^.r1, ep^.r^.r1);
+            270: wrtins(' eor %1, %1, %2 // xor cardinals', ep^.l^.r1, ep^.r^.r1)
           end
         end;
 
@@ -2355,8 +2472,8 @@ begin { assemble }
       q1 := -p*ptrsize; getexp(ep); attach(ep); pshstk(ep)
     end;
 
-    {adi,adr,sbi,sbr}
-    28, 29, 30, 31: begin
+    {adi,adr,sbi,sbr,adu,sbu}
+    28, 29, 30, 31, 256, 257: begin
       getexp(ep); popstk(ep^.r);
       popstk(ep^.l); pshstk(ep)
     end;
@@ -2501,8 +2618,8 @@ begin { assemble }
       end (*case*)
     end;
 
-    {chki,chks,chkb,chkc,ckla,chkx}
-    26, 97, 98, 99, 190, 199: begin getint(lb); getint(ub);
+    {chki,chks,chkb,chkc,ckla,chkx,chku}
+    26, 97, 98, 99, 190, 199, 261: begin getint(lb); getint(ub);
       getexp(ep); popstk(ep^.l);
       pshstk(ep); ep^.vi := lb; ep^.vi2 := ub
     end;
@@ -2561,7 +2678,9 @@ begin { assemble }
     {leqi,leqr,leqb,leqs,leqc}
     161, 162, 163, 164, 165,
     {lesi,lesr,lesb,lesc}
-    167, 168, 169, 171: begin
+    167, 168, 169, 171,
+    {grtu,gequ,lesu,lequ}
+    264, 265, 266, 267: begin
       getexp(ep);
       { reverse order for leqs }
       if op = 164 then begin popstk(ep^.l); popstk(ep^.r) end
@@ -2587,13 +2706,13 @@ begin { assemble }
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 
-    {flt}
-    33: begin
+    {flt,fltu}
+    33, 262: begin
       getexp(ep); popstk(ep^.l); pshstk(ep)
     end;
 
-    {flo}
-    34: begin
+    {flo,flou}
+    34, 263: begin
       getexp(ep); popstk(ep2); popstk(ep^.l);
       pshstk(ep); pshstk(ep2)
     end;
@@ -2624,7 +2743,7 @@ begin { assemble }
     end;
 
     {and,ior,xor,dif,int,uni,inn,mod,mpi,mpr,dvi,dvr,rgs}
-    43,44,48,49,51,52,53,54,206: begin
+    43,44,48,49,51,52,53,54,206,258,259,260,268,269,270: begin
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 

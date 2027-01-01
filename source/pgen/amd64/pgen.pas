@@ -757,10 +757,11 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {adi,sbi,equ,neq,geq,grt,leq,les}
+      {adi,sbi,equ,neq,geq,grt,leq,les,adu,sbu,grtu,gequ,lesu,lequ}
       28, 30, 17, 137, 139, 141, 18, 143, 145, 
       147, 19, 149, 151, 153, 20, 155, 157, 159, 21, 
-      161, 163, 165, 167, 169, 171: begin ep^.r1 := r1;
+      161, 163, 165, 167, 169, 171,
+      256, 257, 264, 265, 266, 267: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, ep^.r1, r2); assreg(ep^.r, rf, rgnull, rgnull) 
       end;
@@ -937,8 +938,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {chki,chkb,chkc,chkx}
-      26, 98, 99, 199: begin 
+      {chki,chkb,chkc,chkx,chku}
+      26, 98, 99, 199, 261: begin 
         ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1); 
         getreg(ep^.t1, rf);
@@ -1002,6 +1003,13 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         assreg(ep^.l, rf, rgnull, rgnull)  
       end;
 
+      {fltu,flou}
+      262,263: begin ep^.r1 := r1;
+        if ep^.r1 = rgnull then getfreg(ep^.r1, rf) else resreg(ep^.r1);
+        getreg(ep^.t1, rf);
+        assreg(ep^.l, rf, rgnull, rgnull)  
+      end;
+
       {trc}
       35: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
@@ -1060,8 +1068,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         assreg(ep^.l, rf, rgnull, rgnull) 
       end;
 
-      {and,ior,xor}
-      43,44,206: begin ep^.r1 := r1;
+      {and,ior,xor,andu,ioru,xoru}
+      43,44,206,268,269,270: begin ep^.r1 := r1;
         if ep^.r1 = rgnull then getreg(ep^.r1, rf) else resreg(ep^.r1);
         assreg(ep^.l, rf, ep^.r1, rgnull); 
         assreg(ep^.r, rf, rgnull, rgnull);
@@ -1088,8 +1096,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {mod}
-      49: begin 
+      {mod,mdu}
+      49,260: begin 
         dstreg(rgrax); dstreg(rgrdx);
         if (r1 = rgnull) and (rgrdx in rf) then ep^.r1 := rgrdx
         else ep^.r1 := r1;
@@ -1098,8 +1106,8 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         if ep^.r1 = rgnull then getreg(ep^.r1, rf)
       end;
 
-      {dvi}
-      53: begin 
+      {dvi,dvu,mpu}
+      53,259,258: begin 
         dstreg(rgrax); dstreg(rgrdx);
         if (r1 = rgnull) and (rgrax in rf) then ep^.r1 := rgrax
         else ep^.r1 := r1;
@@ -1790,6 +1798,32 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           end
         end;
 
+        {adu}
+        256: begin
+          wrtins(' add %1,%2 # add cardinals', ep^.r^.r1, ep^.l^.r1);
+          if dochkovf then begin
+            wrtins(' jnc 1f # skip no overflow');
+            wrtins(' leaq modnam(%rip),%1 # index module name', argr(1));
+            wrtins(' movq $0,%1 # set line number', sline, argr(2));
+            wrtins(' movq $IntegerValueOverflow,%1 # set error code', argr(3));
+            wrtcps(' call psystem_errore # process error');
+            wrtins('1:')
+          end
+        end;
+
+        {sbu}
+        257: begin
+          wrtins(' sub %1,%2 # subtract cardinals', ep^.r^.r1, ep^.l^.r1);
+          if dochkovf then begin
+            wrtins(' jnc 1f # skip no overflow');
+            wrtins(' leaq modnam(%rip),%1 # index module name', argr(1));
+            wrtins(' movq $0,%1 # set line number', sline, argr(2));
+            wrtins(' movq $IntegerValueOverflow,%1 # set error code', argr(3));
+            wrtcps(' call psystem_errore # process error');
+            wrtins('1:')
+          end
+        end;
+
         {adr}
         29: 
           wrtins(' addsd %1,%2 # add reals', ep^.r^.r1, ep^.l^.r1);
@@ -2129,6 +2163,26 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           wrtins('1:')
         end;
 
+        {chku}
+        261: begin 
+          wrtins(' movq $0,%1 # load low bound', ep^.vi, ep^.t1);
+          wrtins(' cmpq %1,%2 # compare', ep^.t1, ep^.r1);
+          wrtins(' jae 1f # skip if above or equal');
+          wrtins(' leaq modnam(%rip),%1 # load module name', argr(1));
+          wrtins(' movq $0,%1 # load line number', sline, argr(2));
+          wrtins(' movq $ValueOutOfRange,%1 # load error code', argr(3));
+          wrtcps(' call psystem_errore # process error');
+          wrtins('1:        ');
+          wrtins(' movq $0,%1 # load high bound', ep^.vi2, ep^.t1);
+          wrtins(' cmpq %1,%2 # compare', ep^.t1, ep^.r1);
+          wrtins(' jbe 1f # skip if below or equal');
+          wrtins(' leaq modnam(%rip),%1 # load module name', argr(1));
+          wrtins(' movq $0,%1 # load line number', sline, argr(2));
+          wrtins(' movq $ValueOutOfRange,%1 # load error code', argr(3));
+          wrtcps(' call psystem_errore # process error');
+          wrtins('1:')
+        end;
+
         {chka}
         95: begin 
           wrtins(' orq %1,%1 # check nil', ep^.r1);
@@ -2216,6 +2270,18 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           wrtins(' movsx %1l,%1 # sign extend boolean', ep^.l^.r1)
         end;
 
+        {grtu,gequ,lesu,lequ}
+        264, 265, 266, 267: begin 
+          wrtins(' cmp %1,%2 # compare', ep^.r^.r1, ep^.l^.r1);
+          case ep^.op of
+            264: wrtins(' seta %1l # set above', ep^.l^.r1);
+            265: wrtins(' setae %1l # set above or equal', ep^.l^.r1);
+            266: wrtins(' setb %1l # set below', ep^.l^.r1);
+            267: wrtins(' setbe %1l # set below or equal', ep^.l^.r1)
+          end;
+          wrtins(' movsx %1l,%1 # sign extend boolean', ep^.l^.r1)
+        end;
+
         {ordi,ordb,ordc,ordx}
         59, 134, 136, 200: ; { ord is a no-op }
 
@@ -2236,6 +2302,26 @@ override procedure assemble; (*translate symbolic code into machine code and sto
 
         {flt,flo}
         33,34: wrtins(' cvtsi2sd %1,%2 # convert integer to real', ep^.l^.r1, ep^.r1);
+
+        {fltu,flou}
+        262,263: begin
+          { There is no cardinal to real conversion in the processor. A value
+            that is not negative as an integer converts as one. Otherwise it
+            is halved, keeping the bit lost for the rounding, converted, and
+            doubled. }
+          wrtins(' testq %1,%1 # check upper bit', ep^.l^.r1);
+          wrtins(' js 1f # skip if set');
+          wrtins(' cvtsi2sd %1,%2 # convert cardinal to real', ep^.l^.r1, ep^.r1);
+          wrtins(' jmp 2f # skip');
+          wrtins('1:');
+          wrtins(' movq %1,%2 # copy', ep^.l^.r1, ep^.t1);
+          wrtins(' shrq $0,%1 # halve', 1, ep^.t1);
+          wrtins(' andq $0,%1 # keep the bit lost', 1, ep^.l^.r1);
+          wrtins(' orq %1,%2 # and place for rounding', ep^.l^.r1, ep^.t1);
+          wrtins(' cvtsi2sd %1,%2 # convert to real', ep^.t1, ep^.r1);
+          wrtins(' addsd %1,%1 # double', ep^.r1);
+          wrtins('2:')
+        end;
 
         {trc}
         35: begin
@@ -2384,6 +2470,15 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           end
         end;
 
+        {andu,ioru,xoru}
+        268,269,270: begin 
+          case ep^.op of
+            268: wrtins(' andq %1,%2 # and cardinals', ep^.r^.r1, ep^.l^.r1);
+            269: wrtins(' orq %1,%2 # or cardinals', ep^.r^.r1, ep^.l^.r1);
+            270: wrtins(' xorq %1,%2 # xor cardinals', ep^.r^.r1, ep^.l^.r1)
+          end
+        end;
+
         {dif,int,uni}
         45,46,47: begin
           { copy src1 to dest }
@@ -2453,6 +2548,53 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           wrtins(' decq %rdx # set sign of upper dividend ');
           wrtins('1:');
           wrtins(' idivq %1 # divide integer', ep^.r^.r1);
+          if ep^.r1 <> rgrax then
+            wrtins(' movq %rax,%1 # move result into place', ep^.r1)
+        end;
+
+        {mdu}
+        260: begin 
+          wrtins(' cmpq $0,%1 # check zero divide', ep^.r^.r1);
+          wrtins(' jne 1f # skip not zero');
+          wrtins(' leaq modnam(%rip),%1 # index module name', argr(1));
+          wrtins(' movq $0,%1 # set line number', sline, argr(2));
+          wrtins(' movq $InvalidDivisorToMod,%1 # set error code', argr(3));
+          wrtcps(' call psystem_errore # process error');
+          wrtins('1:');
+          wrtins(' xorq %rdx,%rdx # clear upper dividend');
+          wrtins(' divq %1 # divide cardinal', ep^.r^.r1);
+          if ep^.r1 <> rgrdx then
+            wrtins(' movq %rdx,%1 # place result', ep^.r1)
+        end;
+
+        {dvu}
+        259: begin 
+          wrtins(' cmpq $0,%1 # check zero divide', ep^.r^.r1);
+          wrtins(' jne 1f # skip not zero');
+          wrtins(' leaq modnam(%rip),%1 # index module name', argr(1));
+          wrtins(' movq $0,%1 # set line number', sline, argr(2));
+          wrtins(' movq $ZeroDivide,%1 # set error code', argr(3));
+          wrtcps(' call psystem_errore # process error');
+          wrtins('1:');
+          wrtins(' xorq %rdx,%rdx # clear upper dividend');
+          wrtins(' divq %1 # divide cardinal', ep^.r^.r1);
+          if ep^.r1 <> rgrax then
+            wrtins(' movq %rax,%1 # move result into place', ep^.r1)
+        end;
+
+        {mpu}
+        258: begin
+          { the unsigned multiply has the left in rax and its result there
+            and in rdx, as the divide, and carries if rdx is not zero }
+          wrtins(' mulq %1 # multiply cardinals', ep^.r^.r1);
+          if dochkovf then begin
+            wrtins(' jnc 1f # skip no overflow');
+            wrtins(' leaq modnam(%rip),%1 # index module name', argr(1));
+            wrtins(' movq $0,%1 # set line number', sline, argr(2));
+            wrtins(' movq $IntegerValueOverflow,%1 # set error code', argr(3));
+            wrtcps(' call psystem_errore # process error');
+            wrtins('1:')
+          end;
           if ep^.r1 <> rgrax then
             wrtins(' movq %rax,%1 # move result into place', ep^.r1)
         end;
@@ -3114,8 +3256,8 @@ begin { assemble }
       q1 := -p*ptrsize; getexp(ep); attach(ep); pshstk(ep) 
     end;
 
-    {adi,adr,sbi,sbr}
-    28, 29, 30, 31: begin
+    {adi,adr,sbi,sbr,adu,sbu}
+    28, 29, 30, 31, 256, 257: begin
       getexp(ep); popstk(ep^.r);
       popstk(ep^.l); pshstk(ep)
     end;
@@ -3250,8 +3392,8 @@ begin { assemble }
       end (*case*)
     end;
 
-    {chki,chks,chkb,chkc,ckla,chkx}
-    26, 97, 98, 99, 190, 199: begin getint(lb); getint(ub);
+    {chki,chks,chkb,chkc,ckla,chkx,chku}
+    26, 97, 98, 99, 190, 199, 261: begin getint(lb); getint(ub);
       getexp(ep); popstk(ep^.l); 
       pshstk(ep); ep^.vi := lb; ep^.vi2 := ub
     end;
@@ -3310,7 +3452,9 @@ begin { assemble }
     {leqi,leqr,leqb,leqs,leqc}
     161, 162, 163, 164, 165,
     {lesi,lesr,lesb,lesc}
-    167, 168, 169, 171: begin
+    167, 168, 169, 171,
+    {grtu,gequ,lesu,lequ}
+    264, 265, 266, 267: begin
       getexp(ep); 
       { reverse order for leqs }
       if op = 164 then begin popstk(ep^.l); popstk(ep^.r) end
@@ -3336,13 +3480,13 @@ begin { assemble }
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 
-    {flt}
-    33: begin
+    {flt,fltu}
+    33, 262: begin
       getexp(ep); popstk(ep^.l); pshstk(ep) 
     end;
 
-    {flo}
-    34: begin
+    {flo,flou}
+    34, 263: begin
       getexp(ep); popstk(ep2); popstk(ep^.l);
       pshstk(ep); pshstk(ep2)
     end;
@@ -3372,8 +3516,8 @@ begin { assemble }
       getexp(ep); popstk(ep^.l); pshstk(ep)
     end;
 
-    {and,ior,xor,inn,mod,mpi,mpr,dvi,dvr}
-    43,44,48,49,51,52,53,54,206: begin
+    {and,ior,xor,inn,mod,mpi,mpr,dvi,dvr,mpu,dvu,mdu,andu,ioru,xoru}
+    43,44,48,49,51,52,53,54,206,258,259,260,268,269,270: begin
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 
