@@ -206,6 +206,7 @@ var
    stripn: integer;  { strip ordinal, prefixes its value names }
    curstrip: stripptr; { the strip being generated }
    striplst: stripptr; { the strips generated, by block }
+   striplabs: nameptr; { the entry labels of the strips }
    calcnt: integer;  { local call site counter }
    fncals: calptr;   { the local call sites of this function }
    fnstrips: linelst; { the strip code spliced into this function }
@@ -1880,6 +1881,8 @@ begin
       if instrip or (fnopen and not fndone) then begin
 
          defblk(labeltab[x].ref^);
+         { a label in a strip can be the entry of a following strip }
+         if instrip then addname(striplabs, labeltab[x].ref^);
          if not instrip then claimipj(labeltab[x].ref^);
          { a case table label: the entries follow }
          if xjptbl <> nil then
@@ -3815,6 +3818,7 @@ override procedure assemble;
       while np <> nil do begin lp := np; np := np^.next end;
       { emit from the last (first defined) back }
       while lp <> nil do begin
+         addname(striplabs, lp^.name^);
          defblk(lp^.name^);
          np := pendlab; if np = lp then np := nil
          else while np^.next <> lp do np := np^.next;
@@ -4704,9 +4708,10 @@ begin { assemble }
 
       {cal}
       21: begin labelsearch(def, val, sp, blk);
-         if fnstrip and not instrip then begin
-            { the module strip calling the module end label: the stub that
-              continues the module chain }
+         if not innames(striplabs, sp^) then begin
+            { not an initializer strip, so the module end label: the stub
+              that continues the module chain. It is called from the exit
+              block of the module. }
             oins; os('call void @'); oq(sp^); os('()'); ol
          end else begin
             { a local call to an initializer strip in this frame: push the
@@ -4842,6 +4847,7 @@ begin (* main *)
    ipjpend := nil;
    xjptbl := nil; intbl := false; tblcnt := 0; vn := 0; labn := 0; ll := 0;
    inpro := false; instrip := false; stripn := 0; curstrip := nil; striplst := nil;
+   striplabs := nil;
    calcnt := 0; fncals := nil; fnstrips.first := nil; fnstrips.last := nil;
    donelst := nil;
    binflst := nil; clrgbl; clrorg;

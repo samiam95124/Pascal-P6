@@ -1,0 +1,18 @@
+exception_test2: constructor
+exception_test1: constructor
+exception test
+exception_test2: hello
+ext1: taken in program
+s/b taken in program
+ext2: taken in program
+s/b taken in program
+ext3: taken in program
+s/b taken in program
+ext4: exception taken in procedure
+s/b exception taken in procedure
+ext5: passed on
+s/b passed on
+ext6:
+exception_test1: fault exception taken
+exception_test1: destructor
+exception_test2: destructor

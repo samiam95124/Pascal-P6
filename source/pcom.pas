@@ -638,7 +638,13 @@ var
       procedure with the value written as its parameter. }
     prpasg: boolean; { call is the write of a property, by assignment }
     prpres: ctp; { variable to return as the result of a property read }
-    prpfin: boolean; { statement is the return of that result }                { vector or matrix operands seen }
+    prpfin: boolean; { statement is the return of that result }
+    { The exception frame of a module, Pascaline 6.29. The destructor of a
+      module holds an exception frame over the rest of the module chain,
+      which it calls. }
+    moddes: boolean; { block is the destructor of a module }
+    modtry: boolean; { statement is the exception frame of a module }
+    modnxt: integer; { label of the rest of the module chain }                { vector or matrix operands seen }
 
                                     (*structured constants:*)
                                     (***********************)
@@ -11820,7 +11826,10 @@ end;
         end
       end (*withstatement*) ;
 
-      procedure trystatement;
+      { modt is the exception frame of a module: what is guarded is the rest
+        of the module chain, and the handlers are at the start of the
+        destructor. }
+      procedure trystatement(modt: boolean);
       var test: boolean; lcp: ctp; lattr: attr;
           endlbl, noexplbl, bgnexplbl, onendlbl,onstalbl: integer;
           vecadr: stkoff;
@@ -11828,17 +11837,20 @@ end;
         gettmp(vecadr, intsize, false);
         genujpxjpcal(84(*bge*),bgnexplbl);
         addlvl;
-        repeat
-          statement(fsys + [semicolon,onsy,exceptsy,elsesy]);
-          if sy in statbegsys then error(14)
-        until not(sy in statbegsys);
-        while sy = semicolon do
-          begin insymbol;
-            repeat
-              statement(fsys + [semicolon,onsy,exceptsy,elsesy]);
-              if sy in statbegsys then error(14);
-            until not (sy in statbegsys);
-          end;
+        if modt then genujpxjpcal(89(*cal*),modnxt)
+        else begin
+          repeat
+            statement(fsys + [semicolon,onsy,exceptsy,elsesy]);
+            if sy in statbegsys then error(14)
+          until not(sy in statbegsys);
+          while sy = semicolon do
+            begin insymbol;
+              repeat
+                statement(fsys + [semicolon,onsy,exceptsy,elsesy]);
+                if sy in statbegsys then error(14);
+              until not (sy in statbegsys);
+            end
+        end;
         sublvl;
         genujpxjpcal(57(*ujp*),noexplbl);
         prtlabel(bgnexplbl); 
@@ -11854,11 +11866,11 @@ end;
               with lcp^, lattr do
                 begin symptr := lcp; typtr := idtype; kind := varbl;
                   packing := false;
-                  if threat or (forcnt > 0) then error(195); forcnt := forcnt+1;
-                  if part = ptview then error(290);
+                  { An exception is only compared here. It can be named by
+                    any number of handlers, and at any level: the rules of
+                    a for index do not apply to it. }
                   if vkind = actual then
                     begin access := drct; vlevel := vlev;
-                      if vlev <> level then error(183);
                       { don't offset far }
                       if chkext(lcp) then dplmt := 0 else dplmt := vaddr
                     end
@@ -11911,6 +11923,7 @@ end;
     begin (*statement*)
       prpret := prpfin; prpfin := false;
       if prpret then assignment(fprocp, true)
+      else if modtry then begin modtry := false; trystatement(true) end
       else begin
       if (sy = intconst) or (sy = ident) then begin (*label*)
           { and here is why Wirth didn't include symbolic labels in Pascal.
@@ -11982,7 +11995,7 @@ end;
             repeatsy: begin insymbol; repeatstatement end;
             forsy:    begin insymbol; forstatement end;
             withsy:   begin insymbol; withstatement end;
-            trysy:    begin insymbol; trystatement end;
+            trysy:    begin insymbol; trystatement(false) end;
             { process result as a pseudostatement }
             resultsy: begin
               if fprocp <> nil then
@@ -12285,6 +12298,15 @@ end;
     while ilp <> nil do
       begin genujpxjpcal(89(*cal*),ilp^.inilab); ilp := ilp^.ininxt end;
     if sy = beginsy then insymbol else error(17);
+    if moddes then begin
+      { The destructor of a module. The rest of the module chain is called
+        from here. If handlers are first in the block, then it is called in
+        an exception frame that they complete. }
+      moddes := false;
+      if sy in [onsy,exceptsy] then begin
+        modtry := true; statement(fsys + [semicolon,endsy])
+      end else genujpxjpcal(89(*cal*),modnxt)
+    end;
     repeat
       repeat statement(fsys + [semicolon,endsy])
       until not (sy in statbegsys);
@@ -12643,9 +12665,9 @@ end;
           if prcode then begin prtlabel(nulllab); writeln(prr,'=0') end;
           gencupcuf(46(*cup*),0,entname,nil);
           if curmod = mtmodule then begin
-            { for module we need call next in module stack, then call exit
-              module }
-            genujpxjpcal(89(*cal*),nxtname);
+            { for module we call the exit module, which calls the next in
+              the module stack, so that it can hold an exception frame over
+              it }
             gensfr(nulllab); gencupcuf(46(*cup*),0,extname,nil)
           end;
           gen0(90(*ret*)) { return last module stack }
@@ -12695,6 +12717,10 @@ end;
     if sy = usessy then usesjoins; { process uses }
     declare(fsys);
     if not inpriv then body(fsys,nil);
+    { The temps of the block are of its frame. Free them, or the next block,
+      which for a used module is of the module that uses it, would take
+      them as allocated in its own frame. }
+    puttmps;
     if curmod = mtmodule then begin
       if sy = semicolon then begin
         insymbol;
@@ -12702,11 +12728,14 @@ end;
       end;
       if sy = beginsy then begin
         { gen exit block }
-        entname := extname; body(fsys, nil);
+        entname := extname; moddes := true; modnxt := nxtname;
+        body(fsys, nil); moddes := false;
+        puttmps { free the temps of the block }
       end else begin { generate dummy terminator block }
         genlabel(segsize); genlabel(stackbot); prtlabel(extname); 
         if prcode then writeln(prr);
         genmst(level-1,segsize,stackbot);
+        genujpxjpcal(89(*cal*),nxtname); { call next in module stack }
         gen2(42(*ret*),ord('p'),0);
         if prcode then begin
           prtlabel(segsize); writeln(prr,'=',0:1);
@@ -13488,6 +13517,7 @@ end;
     toterr := 0; { clear error count }
     vecmode := false; vectyp := nil; veccnt := 0; vecdms := 1;
     prpasg := false; prpres := nil; prpfin := false;
+    moddes := false; modtry := false; modnxt := 0;
     vecfix := true;
     vecidx[1] := 0; vecidx[2] := 0; veclen[1] := 0; veclen[2] := 0;
     veclnt[1] := 0; veclnt[2] := 0;
