@@ -2710,13 +2710,9 @@ begin { assemble }
         getexp(ep); attach(ep); ep^.vi := ord(c); pshstk(ep)
       end;
 
-      7: begin skpspc;
-        if ch <> '(' then error('ldcs() expected');
-        s := [ ];  getnxt;
-        while ch<>')' do
-          begin getint(s1); skpspc; s := s + [s1] end;
+      7: begin
+        getcset(cstp);
         getexp(ep); attach(ep); pshstk(ep);
-        new(cstp); cstp^.ct := cset; cstp^.s := s;
         setnum := setnum+1; cstp^.setn := setnum;
         cstp^.next := csttbl; csttbl := cstp; ep^.setn := setnum
       end

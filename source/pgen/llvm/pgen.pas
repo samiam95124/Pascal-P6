@@ -2081,7 +2081,7 @@ end;
 
 override procedure emitcst;
 
-var cp: cstptr; i: integer;
+var cp, sp: cstptr; i: integer;
     r: record case boolean of
          true:  (s: settype);
          false: (b: packed array [1..setsize] of byte)
@@ -2111,7 +2111,7 @@ begin
          cstr: count(cp^.strl);
          creal: begin align(realal); count(realsize) end;
          csrl: begin align(srealal); count(srealsize) end;
-         cset: begin align(setal); count(setsize) end;
+         cset: begin align(setal); count(cp^.sl) end;
          ctmp: count((cp^.tsize+1)*intsize);
          ctab: begin count(tabsize(cp^.tb)); end;
          cint: begin align(intal); count(intsize) end;
@@ -2169,9 +2169,13 @@ begin
             ad := ad+srealsize
          end;
          cset: begin
-            align(setal); r.s := cp^.s;
-            for i := 1 to setsize do obyte(r.b[i]);
-            ad := ad+setsize
+            align(setal); sp := cp;
+            while sp <> nil do begin
+               r.s := sp^.s;
+               for i := 1 to setsize do obyte(r.b[i]);
+               sp := sp^.sx
+            end;
+            ad := ad+cp^.sl
          end;
          ctmp: begin
             for k := 1 to cp^.tsize do quad(cp^.ta[k]);
@@ -2225,9 +2229,13 @@ begin
          csrl: ;
 
          cset: begin
-            write(prr, '@"set', cp^.setn:1, '" = private constant [ ', setsize:1, ' x i8 ] c"');
-            r.s := cp^.s;
-            for i := 1 to setsize do obyte(r.b[i]);
+            write(prr, '@"set', cp^.setn:1, '" = private constant [ ', cp^.sl:1, ' x i8 ] c"');
+            sp := cp;
+            while sp <> nil do begin
+               r.s := sp^.s;
+               for i := 1 to setsize do obyte(r.b[i]);
+               sp := sp^.sx
+            end;
             writeln(prr, '"')
          end;
 
@@ -3993,13 +4001,9 @@ begin { assemble }
             end;
             getexp(ep); attach(ep); ep^.vi := ord(c); pshstk(ep)
          end;
-         7: begin skpspc;
-            if ch <> '(' then error('ldcs() expected');
-            s := [ ];  getnxt;
-            while ch<>')' do
-               begin getint(s1); skpspc; s := s + [s1] end;
+         7: begin
+            getcset(cstp);
             getexp(ep); attach(ep); pshstk(ep);
-            new(cstp); cstp^.ct := cset; cstp^.s := s;
             setnum := setnum+1; cstp^.setn := setnum;
             cstp^.next := csttbl; csttbl := cstp; ep^.setn := setnum
          end
