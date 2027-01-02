@@ -7,14 +7,14 @@ and the following annexes: A,B,C,E.
      3       -8 procedure writehi;
      4      -16 
      5      -16 begin
-     6        7 
-     7        7     writeln('this is debug test1')
-     8       17 
-     9       17 end;
-    10       20 
-    11       20 begin
-    12       20 
-    13       20 end.
+     6        6 
+     7        6     writeln('this is debug test1')
+     8       16 
+     9       16 end;
+    10       19 
+    11       19 begin
+    12       19 
+    13       19 end.
 
 Errors in program: 0
 P6 Pascal compiler vs. 0.5
@@ -24,8 +24,8 @@ and the following annexes: A,B,C,E.
      1       -8 program debug_test(output);
      2       -8 
      3       -8 joins debug_test1;
-     4        1 
-     5        1 type
+     4        2 
+     5        2 type
      6       -8     enum = (one, two, three);
      7       -8     sub = 1..10;
      8       -8     a10 = array 10 of integer;
@@ -47,83 +47,83 @@ and the following annexes: A,B,C,E.
     24       -8     pi: ^integer;
     25       -8 
     26       -8 procedure stop1; begin end;
-    27        2 
-    28        2 procedure stop2; begin end;
-    29        3 
-    30        3 procedure stop3; begin end;
-    31        4 
-    32        4 procedure traceme; begin end;
-    33        5 
-    34        5 procedure stop4; begin end;
-    35        6 
-    36        6 procedure stop5; begin end;
-    37        7 
-    38        7 procedure stop6; begin end;
-    39        8 
-    40        8 procedure stop7; begin end;
-    41        9 
-    42        9 procedure stop8; begin end;
-    43       10 
-    44       10 procedure stop9; begin end;
-    45       11 
-    46       11 procedure dostuff;
-    47       11 
-    48       11 var i: integer;
+    27        3 
+    28        3 procedure stop2; begin end;
+    29        4 
+    30        4 procedure stop3; begin end;
+    31        5 
+    32        5 procedure traceme; begin end;
+    33        6 
+    34        6 procedure stop4; begin end;
+    35        7 
+    36        7 procedure stop5; begin end;
+    37        8 
+    38        8 procedure stop6; begin end;
+    39        9 
+    40        9 procedure stop7; begin end;
+    41       10 
+    42       10 procedure stop8; begin end;
+    43       11 
+    44       11 procedure stop9; begin end;
+    45       12 
+    46       12 procedure dostuff;
+    47       12 
+    48       12 var i: integer;
     49      -24 
     50      -24 begin
-    51       11 
-    52       11     for i := 1 to 4 do writeln('iteration: ', i);
-    53       47 
-    54       47 end;
-    55       48 
-    56       48 procedure proc2(i: integer; c: char);
-    57       48 
-    58       48 var a: integer;
+    51       12 
+    52       12     for i := 1 to 4 do writeln('iteration: ', i);
+    53       48 
+    54       48 end;
+    55       49 
+    56       49 procedure proc2(i: integer; c: char);
+    57       49 
+    58       49 var a: integer;
     59      -24     b: char;
     60      -25     d: ^integer;
     61      -36     e: ^integer;
     62      -44 
     63      -44 begin
-    64       48 
-    65       48     a := 75;
-    66       50     b := '6';
-    67       53 
-    68       53     stop3;
-    69       54 
-    70       54     writeln('Step past me!');
-    71       66     writeln('And me too!');
-    72       78     writeln('1');
-    73       87     writeln('2');
-    74       96     writeln('3');
-    75      105     traceme;
-    76      106     writeln('4');
-    77      115     stop4;
-    78      116     writeln('5');
-    79      125     a := 12;
-    80      127     writeln('6');
-    81      136     stop5;
-    82      137     writeln('7');
-    83      146     writeln('8');
-    84      155     dostuff;
-    85      156     writeln('9');
-    86      165     writeln('10');
-    87      177     stop6;
-    88      178     dostuff;
-    89      179     stop7;
-    90      180     new(d);
-    91      183     new(e);
-    92      186     dispose(d);
-    93      189     writeln('11');
-    94      201     stop8;
-    95      202 
-    96      202 end;
+    64       49 
+    65       49     a := 75;
+    66       51     b := '6';
+    67       54 
+    68       54     stop3;
+    69       55 
+    70       55     writeln('Step past me!');
+    71       67     writeln('And me too!');
+    72       79     writeln('1');
+    73       88     writeln('2');
+    74       97     writeln('3');
+    75      106     traceme;
+    76      107     writeln('4');
+    77      116     stop4;
+    78      117     writeln('5');
+    79      126     a := 12;
+    80      128     writeln('6');
+    81      137     stop5;
+    82      138     writeln('7');
+    83      147     writeln('8');
+    84      156     dostuff;
+    85      157     writeln('9');
+    86      166     writeln('10');
+    87      178     stop6;
+    88      179     dostuff;
+    89      180     stop7;
+    90      181     new(d);
+    91      184     new(e);
+    92      187     dispose(d);
+    93      190     writeln('11');
+    94      202     stop8;
+    95      203 
+    96      203 end;
 
 c unreferenced at block ending on line: 96 in function/procedure: proc2
 i unreferenced at block ending on line: 96 in function/procedure: proc2
-    97      203 
-    98      203 procedure proc1(pi: integer; pc: char; pb: boolean; pe: enum; psr: sub; pr: real; prec: r2; pa: a2);
-    99      203 
-   100      203 var i, x, i2: integer;
+    97      204 
+    98      204 procedure proc1(pi: integer; pc: char; pb: boolean; pe: enum; psr: sub; pr: real; prec: r2; pa: a2);
+    99      204 
+   100      204 var i, x, i2: integer;
    101    -2288     c: char;
    102    -2289     b: boolean;
    103    -2290     e: enum;
@@ -135,59 +135,59 @@ i unreferenced at block ending on line: 96 in function/procedure: proc2
    109    -4624     ip: ^integer;
    110    -4632 
    111    -4632 begin
-   112      209 
-   113      209     x := 43;
-   114      211     c := 'b';
-   115      214     b := false;
-   116      217     e := three;
-   117      220     sr := 8;
-   118      223     f := 56.78e10;
-   119      225 
-   120      225     rv.i := 13;
-   121      227     rv.c := 'd';
-   122      230     rv.b := false;
-   123      233     rv.e := one;
-   124      236     rv.sr := 4;
-   125      239     rv.r := 87.65e20;
-   126      241     rv.rec.i := 85;
-   127      243     rv.rec.c := 'x';
-   128      246     rv.rec.b := true;
-   129      249     rv.rec.e := two;
-   130      252     rv.rec.sr := 4;
-   131      255     rv.rec.r := 36.32e8;
-   132      257     for i := 1 to 10 do rv.rec.a[i] := i+40;
-   133      286     for i := 1 to 10 do rv.a[i] := i+50;
-   134      315 
-   135      315     for i := 1 to 10 do a[i] := i+20;
-   136      344 
-   137      344     for i := 1 to 10 do begin
-   138      354 
-   139      354         ar[i].i := 16;
-   140      361         ar[i].c := 'z';
-   141      370         ar[i].b := false;
-   142      379         ar[i].e := three;
-   143      388         ar[i].sr := 2;
-   144      397         ar[i].r := 43.32e20;
-   145      405 
-   146      405         ar[i].rec.i := 85;
-   147      413         ar[i].rec.c := 'k';
-   148      422         ar[i].rec.b := true;
-   149      431         ar[i].rec.e := two;
-   150      440         ar[i].rec.sr := 7;
-   151      449         ar[i].rec.r := 23.65e8;
-   152      457         for i2 := 1 to 10 do ar[i].rec.a[i2] := i2+60;
-   153      491         for i2 := 1 to 10 do ar[i].a[i2] := i2+70;
-   154      525 
-   155      525     end;
-   156      535 
-   157      535     new(ip);
-   158      538     ip^ := 76;
-   159      542 
-   160      542     stop2;
-   161      543 
-   162      543     proc2(74, 'j');
-   163      547 
-   164      547 end;
+   112      210 
+   113      210     x := 43;
+   114      212     c := 'b';
+   115      215     b := false;
+   116      218     e := three;
+   117      221     sr := 8;
+   118      224     f := 56.78e10;
+   119      226 
+   120      226     rv.i := 13;
+   121      228     rv.c := 'd';
+   122      231     rv.b := false;
+   123      234     rv.e := one;
+   124      237     rv.sr := 4;
+   125      240     rv.r := 87.65e20;
+   126      242     rv.rec.i := 85;
+   127      244     rv.rec.c := 'x';
+   128      247     rv.rec.b := true;
+   129      250     rv.rec.e := two;
+   130      253     rv.rec.sr := 4;
+   131      256     rv.rec.r := 36.32e8;
+   132      258     for i := 1 to 10 do rv.rec.a[i] := i+40;
+   133      287     for i := 1 to 10 do rv.a[i] := i+50;
+   134      316 
+   135      316     for i := 1 to 10 do a[i] := i+20;
+   136      345 
+   137      345     for i := 1 to 10 do begin
+   138      355 
+   139      355         ar[i].i := 16;
+   140      362         ar[i].c := 'z';
+   141      371         ar[i].b := false;
+   142      380         ar[i].e := three;
+   143      389         ar[i].sr := 2;
+   144      398         ar[i].r := 43.32e20;
+   145      406 
+   146      406         ar[i].rec.i := 85;
+   147      414         ar[i].rec.c := 'k';
+   148      423         ar[i].rec.b := true;
+   149      432         ar[i].rec.e := two;
+   150      441         ar[i].rec.sr := 7;
+   151      450         ar[i].rec.r := 23.65e8;
+   152      458         for i2 := 1 to 10 do ar[i].rec.a[i2] := i2+60;
+   153      492         for i2 := 1 to 10 do ar[i].a[i2] := i2+70;
+   154      526 
+   155      526     end;
+   156      536 
+   157      536     new(ip);
+   158      539     ip^ := 76;
+   159      543 
+   160      543     stop2;
+   161      544 
+   162      544     proc2(74, 'j');
+   163      548 
+   164      548 end;
 
 pa unreferenced at block ending on line: 164 in function/procedure: proc1
 pb unreferenced at block ending on line: 164 in function/procedure: proc1
@@ -197,92 +197,92 @@ prec unreferenced at block ending on line: 164 in function/procedure: proc1
 pr unreferenced at block ending on line: 164 in function/procedure: proc1
 psr unreferenced at block ending on line: 164 in function/procedure: proc1
 pi unreferenced at block ending on line: 164 in function/procedure: proc1
-   165      548 
-   166      548 procedure stepover1;
-   167      548 
-   168      548 begin
-   169      548 
-   170      548     writeln('I am stepover proc 1')
-   171      558 
-   172      558 end;
-   173      561 
-   174      561 procedure stepover2;
-   175      561 
-   176      561 begin
-   177      561 
-   178      561     writeln('I am stepover proc 2')
-   179      571 
-   180      571 end;
-   181      574 
-   182      574 begin
-   183      574 
-   184      574     writeln('This is debug test');
-   185      586     debug_test1.writehi;
-   186      587     x := 42;
-   187      589     c := 'a';
-   188      592     b := true;
-   189      595     e := two;
-   190      598     sr := 5;
-   191      601     f := 12.34e10;
-   192      603 
-   193      603     rv.i := 12;
-   194      605     rv.c := 'c';
-   195      608     rv.b := false;
-   196      611     rv.e := three;
-   197      614     rv.sr := 6;
-   198      617     rv.r := 56.78e20;
-   199      619     rv.rec.i := 84;
-   200      621     rv.rec.c := 'u';
-   201      624     rv.rec.b := true;
-   202      627     rv.rec.e := one;
-   203      630     rv.rec.sr := 3;
-   204      633     rv.rec.r := 54.32e8;
-   205      635     for i := 1 to 10 do rv.rec.a[i] := i+20;
-   206      664     for i := 1 to 10 do rv.a[i] := i+30;
-   207      693 
-   208      693     for i := 1 to 10 do a[i] := i+10;
-   209      722 
-   210      722     for i := 1 to 10 do begin
-   211      732 
-   212      732         ar[i].i := 12;
-   213      739         ar[i].c := 'c';
-   214      748         ar[i].b := false;
-   215      757         ar[i].e := three;
-   216      766         ar[i].sr := 1;
-   217      775         ar[i].r := 56.78e20;
-   218      783 
-   219      783         ar[i].rec.i := 84;
-   220      791         ar[i].rec.c := 'u';
-   221      800         ar[i].rec.b := true;
-   222      809         ar[i].rec.e := one;
-   223      818         ar[i].rec.sr := 3;
-   224      827         ar[i].rec.r := 54.32e8;
-   225      835         for i2 := 1 to 10 do ar[i].rec.a[i2] := i2+20;
-   226      869         for i2 := 1 to 10 do ar[i].a[i2] := i2+30;
-   227      903 
-   228      903     end;
-   229      913 
-   230      913     new(pi);
-   231      916     pi^ := 42;
-   232      920 
-   233      920     stop1;
-   234      921 
-   235      921     proc1(83, 'g', true, two, 7, 98.76, rv, ar);
-   236      934 
-   237      934     stepover1;
-   238      935 
-   239      935     stepover2;
-   240      936 
-   241      936     writeln('Step me!');
-   242      948 
-   243      948     x := 1;
-   244      950     x := x+1;
-   245      954 
-   246      954     for i := 1 to 3 do writeln('Hi there!');    
-   247      986 
-   248      986     stop9;
-   249      987 
-   250      987 end.
+   165      549 
+   166      549 procedure stepover1;
+   167      549 
+   168      549 begin
+   169      549 
+   170      549     writeln('I am stepover proc 1')
+   171      559 
+   172      559 end;
+   173      562 
+   174      562 procedure stepover2;
+   175      562 
+   176      562 begin
+   177      562 
+   178      562     writeln('I am stepover proc 2')
+   179      572 
+   180      572 end;
+   181      575 
+   182      575 begin
+   183      575 
+   184      575     writeln('This is debug test');
+   185      587     debug_test1.writehi;
+   186      588     x := 42;
+   187      590     c := 'a';
+   188      593     b := true;
+   189      596     e := two;
+   190      599     sr := 5;
+   191      602     f := 12.34e10;
+   192      604 
+   193      604     rv.i := 12;
+   194      606     rv.c := 'c';
+   195      609     rv.b := false;
+   196      612     rv.e := three;
+   197      615     rv.sr := 6;
+   198      618     rv.r := 56.78e20;
+   199      620     rv.rec.i := 84;
+   200      622     rv.rec.c := 'u';
+   201      625     rv.rec.b := true;
+   202      628     rv.rec.e := one;
+   203      631     rv.rec.sr := 3;
+   204      634     rv.rec.r := 54.32e8;
+   205      636     for i := 1 to 10 do rv.rec.a[i] := i+20;
+   206      665     for i := 1 to 10 do rv.a[i] := i+30;
+   207      694 
+   208      694     for i := 1 to 10 do a[i] := i+10;
+   209      723 
+   210      723     for i := 1 to 10 do begin
+   211      733 
+   212      733         ar[i].i := 12;
+   213      740         ar[i].c := 'c';
+   214      749         ar[i].b := false;
+   215      758         ar[i].e := three;
+   216      767         ar[i].sr := 1;
+   217      776         ar[i].r := 56.78e20;
+   218      784 
+   219      784         ar[i].rec.i := 84;
+   220      792         ar[i].rec.c := 'u';
+   221      801         ar[i].rec.b := true;
+   222      810         ar[i].rec.e := one;
+   223      819         ar[i].rec.sr := 3;
+   224      828         ar[i].rec.r := 54.32e8;
+   225      836         for i2 := 1 to 10 do ar[i].rec.a[i2] := i2+20;
+   226      870         for i2 := 1 to 10 do ar[i].a[i2] := i2+30;
+   227      904 
+   228      904     end;
+   229      914 
+   230      914     new(pi);
+   231      917     pi^ := 42;
+   232      921 
+   233      921     stop1;
+   234      922 
+   235      922     proc1(83, 'g', true, two, 7, 98.76, rv, ar);
+   236      935 
+   237      935     stepover1;
+   238      936 
+   239      936     stepover2;
+   240      937 
+   241      937     writeln('Step me!');
+   242      949 
+   243      949     x := 1;
+   244      951     x := x+1;
+   245      955 
+   246      955     for i := 1 to 3 do writeln('Hi there!');    
+   247      987 
+   248      987     stop9;
+   249      988 
+   250      988 end.
 
 Errors in program: 0
 P6 Pascal interpreter vs. 0.5
@@ -809,161 +809,163 @@ debug> lc debug_test1 1
 
    1:      1:    module debug_test1(output);
    2:      0:    
-    00044A: AE mrkl*          0000000000000002
-    000453: AE mrkl*          0000000000000003
+    000441: AE mrkl*          0000000000000002
+    00044A: AE mrkl*          0000000000000003
    3:      0:    procedure writehi;
-    000453: AE mrkl*          0000000000000003
-    00045C: AE mrkl*          0000000000000004
+    00044A: AE mrkl*          0000000000000003
+    000453: AE mrkl*          0000000000000004
    4:      0:    
-    00045C: AE mrkl*          0000000000000004
-    000465: AE mrkl*          0000000000000005
+    000453: AE mrkl*          0000000000000004
+    00045C: AE mrkl*          0000000000000005
    5:      0:    begin
+    00045C: AE mrkl*          0000000000000005
     000465: AE mrkl*          0000000000000005
-    00046E: AE mrkl*          0000000000000005
-    000477: 0B mst         01,0000000000000008,0000000000000020
-    000489: AE mrkl*          0000000000000006
+    00046E: 0B mst         01,0000000000000008,0000000000000020
+    000480: AE mrkl*          0000000000000006
    6:      0:    
-    000489: AE mrkl*          0000000000000006
-    000492: AE mrkl*          0000000000000007
+    000480: AE mrkl*          0000000000000006
+    000489: AE mrkl*          0000000000000007
    7:      0:        writeln('this is debug test1')
-    000492: AE mrkl*          0000000000000007
-    00049B: 05 lao            00000000000036D2
-    0004A4: 46 stra        02,FFFFFFFFFFFFFFE8
-    0004AE: 38 lca            00000000000036B2
-    0004B7: 7B ldci           0000000000000013
-    0004C0: 76 swp            0000000000000008
-    0004C9: 69 loda        02,FFFFFFFFFFFFFFE8
-    0004D3: 76 swp            0000000000000010
-    0004DC: FB cpl         
-    0004DD: 0F csp            0000000000000006
-    0004DF: 69 loda        02,FFFFFFFFFFFFFFE8
-    0004E9: 0F csp            0000000000000005
-    0004EB: AE mrkl*          0000000000000008
+    000489: AE mrkl*          0000000000000007
+    000492: 05 lao            00000000000036D2
+    00049B: 46 stra        02,FFFFFFFFFFFFFFE8
+    0004A5: 38 lca            00000000000036B2
+    0004AE: 7B ldci           0000000000000013
+    0004B7: 76 swp            0000000000000008
+    0004C0: 69 loda        02,FFFFFFFFFFFFFFE8
+    0004CA: 76 swp            0000000000000010
+    0004D3: FB cpl         
+    0004D4: 0F csp            0000000000000006
+    0004D6: 69 loda        02,FFFFFFFFFFFFFFE8
+    0004E0: 0F csp            0000000000000005
+    0004E2: AE mrkl*          0000000000000008
    8:      0:    
-    0004EB: AE mrkl*          0000000000000008
-    0004F4: AE mrkl*          0000000000000009
+    0004E2: AE mrkl*          0000000000000008
+    0004EB: AE mrkl*          0000000000000009
    9:      0:    end;
-    0004F4: AE mrkl*          0000000000000009
-    0004FD: 84 reta           0000000000000000
-    000506: AE mrkl*          000000000000000A
+    0004EB: AE mrkl*          0000000000000009
+    0004F4: 84 reta           0000000000000000
+    0004FD: AE mrkl*          000000000000000A
   10:      1:    
-    000506: AE mrkl*          000000000000000A
-    00050F: AE mrkl*          000000000000000B
+    0004FD: AE mrkl*          000000000000000A
+    000506: AE mrkl*          000000000000000B
 
 debug> lc debug_test1 1 100
 
    1:      1:    module debug_test1(output);
    2:      0:    
-    00044A: AE mrkl*          0000000000000002
-    000453: AE mrkl*          0000000000000003
+    000441: AE mrkl*          0000000000000002
+    00044A: AE mrkl*          0000000000000003
    3:      0:    procedure writehi;
-    000453: AE mrkl*          0000000000000003
-    00045C: AE mrkl*          0000000000000004
+    00044A: AE mrkl*          0000000000000003
+    000453: AE mrkl*          0000000000000004
    4:      0:    
-    00045C: AE mrkl*          0000000000000004
-    000465: AE mrkl*          0000000000000005
+    000453: AE mrkl*          0000000000000004
+    00045C: AE mrkl*          0000000000000005
    5:      0:    begin
+    00045C: AE mrkl*          0000000000000005
     000465: AE mrkl*          0000000000000005
-    00046E: AE mrkl*          0000000000000005
-    000477: 0B mst         01,0000000000000008,0000000000000020
-    000489: AE mrkl*          0000000000000006
+    00046E: 0B mst         01,0000000000000008,0000000000000020
+    000480: AE mrkl*          0000000000000006
    6:      0:    
-    000489: AE mrkl*          0000000000000006
-    000492: AE mrkl*          0000000000000007
+    000480: AE mrkl*          0000000000000006
+    000489: AE mrkl*          0000000000000007
    7:      0:        writeln('this is debug test1')
-    000492: AE mrkl*          0000000000000007
-    00049B: 05 lao            00000000000036D2
-    0004A4: 46 stra        02,FFFFFFFFFFFFFFE8
-    0004AE: 38 lca            00000000000036B2
-    0004B7: 7B ldci           0000000000000013
-    0004C0: 76 swp            0000000000000008
-    0004C9: 69 loda        02,FFFFFFFFFFFFFFE8
-    0004D3: 76 swp            0000000000000010
-    0004DC: FB cpl         
-    0004DD: 0F csp            0000000000000006
-    0004DF: 69 loda        02,FFFFFFFFFFFFFFE8
-    0004E9: 0F csp            0000000000000005
-    0004EB: AE mrkl*          0000000000000008
+    000489: AE mrkl*          0000000000000007
+    000492: 05 lao            00000000000036D2
+    00049B: 46 stra        02,FFFFFFFFFFFFFFE8
+    0004A5: 38 lca            00000000000036B2
+    0004AE: 7B ldci           0000000000000013
+    0004B7: 76 swp            0000000000000008
+    0004C0: 69 loda        02,FFFFFFFFFFFFFFE8
+    0004CA: 76 swp            0000000000000010
+    0004D3: FB cpl         
+    0004D4: 0F csp            0000000000000006
+    0004D6: 69 loda        02,FFFFFFFFFFFFFFE8
+    0004E0: 0F csp            0000000000000005
+    0004E2: AE mrkl*          0000000000000008
    8:      0:    
-    0004EB: AE mrkl*          0000000000000008
-    0004F4: AE mrkl*          0000000000000009
+    0004E2: AE mrkl*          0000000000000008
+    0004EB: AE mrkl*          0000000000000009
    9:      0:    end;
-    0004F4: AE mrkl*          0000000000000009
-    0004FD: 84 reta           0000000000000000
-    000506: AE mrkl*          000000000000000A
+    0004EB: AE mrkl*          0000000000000009
+    0004F4: 84 reta           0000000000000000
+    0004FD: AE mrkl*          000000000000000A
   10:      1:    
-    000506: AE mrkl*          000000000000000A
-    00050F: AE mrkl*          000000000000000B
+    0004FD: AE mrkl*          000000000000000A
+    000506: AE mrkl*          000000000000000B
   11:      2:    begin
+    000506: AE mrkl*          000000000000000B
     00050F: AE mrkl*          000000000000000B
-    000518: AE mrkl*          000000000000000B
-    000521: 0B mst         00,0000000000000000,0000000000000000
-    000533: AE mrkl*          000000000000000C
+    000518: 0B mst         00,0000000000000000,0000000000000000
+    00052A: AE mrkl*          000000000000000C
   12:      1:    
-    000533: AE mrkl*          000000000000000C
-    00053C: AE mrkl*          000000000000000D
+    00052A: AE mrkl*          000000000000000C
+    000533: AE mrkl*          000000000000000D
   13:      1:    end.
-    00053C: AE mrkl*          000000000000000D
-    000545: 84 reta           0000000000000000
-    00054E: 0B mst         00,0000000000000000,0000000000000000
+    000533: AE mrkl*          000000000000000D
+    00053C: 84 reta           0000000000000000
+    000545: 0B mst         00,0000000000000000,0000000000000000
+    000557: 15 cal            0000000000000569
     000560: 84 reta           0000000000000000
 
 debug> lc debug_test1 1:100
 
    1:      1:    module debug_test1(output);
    2:      0:    
-    00044A: AE mrkl*          0000000000000002
-    000453: AE mrkl*          0000000000000003
+    000441: AE mrkl*          0000000000000002
+    00044A: AE mrkl*          0000000000000003
    3:      0:    procedure writehi;
-    000453: AE mrkl*          0000000000000003
-    00045C: AE mrkl*          0000000000000004
+    00044A: AE mrkl*          0000000000000003
+    000453: AE mrkl*          0000000000000004
    4:      0:    
-    00045C: AE mrkl*          0000000000000004
-    000465: AE mrkl*          0000000000000005
+    000453: AE mrkl*          0000000000000004
+    00045C: AE mrkl*          0000000000000005
    5:      0:    begin
+    00045C: AE mrkl*          0000000000000005
     000465: AE mrkl*          0000000000000005
-    00046E: AE mrkl*          0000000000000005
-    000477: 0B mst         01,0000000000000008,0000000000000020
-    000489: AE mrkl*          0000000000000006
+    00046E: 0B mst         01,0000000000000008,0000000000000020
+    000480: AE mrkl*          0000000000000006
    6:      0:    
-    000489: AE mrkl*          0000000000000006
-    000492: AE mrkl*          0000000000000007
+    000480: AE mrkl*          0000000000000006
+    000489: AE mrkl*          0000000000000007
    7:      0:        writeln('this is debug test1')
-    000492: AE mrkl*          0000000000000007
-    00049B: 05 lao            00000000000036D2
-    0004A4: 46 stra        02,FFFFFFFFFFFFFFE8
-    0004AE: 38 lca            00000000000036B2
-    0004B7: 7B ldci           0000000000000013
-    0004C0: 76 swp            0000000000000008
-    0004C9: 69 loda        02,FFFFFFFFFFFFFFE8
-    0004D3: 76 swp            0000000000000010
-    0004DC: FB cpl         
-    0004DD: 0F csp            0000000000000006
-    0004DF: 69 loda        02,FFFFFFFFFFFFFFE8
-    0004E9: 0F csp            0000000000000005
-    0004EB: AE mrkl*          0000000000000008
+    000489: AE mrkl*          0000000000000007
+    000492: 05 lao            00000000000036D2
+    00049B: 46 stra        02,FFFFFFFFFFFFFFE8
+    0004A5: 38 lca            00000000000036B2
+    0004AE: 7B ldci           0000000000000013
+    0004B7: 76 swp            0000000000000008
+    0004C0: 69 loda        02,FFFFFFFFFFFFFFE8
+    0004CA: 76 swp            0000000000000010
+    0004D3: FB cpl         
+    0004D4: 0F csp            0000000000000006
+    0004D6: 69 loda        02,FFFFFFFFFFFFFFE8
+    0004E0: 0F csp            0000000000000005
+    0004E2: AE mrkl*          0000000000000008
    8:      0:    
-    0004EB: AE mrkl*          0000000000000008
-    0004F4: AE mrkl*          0000000000000009
+    0004E2: AE mrkl*          0000000000000008
+    0004EB: AE mrkl*          0000000000000009
    9:      0:    end;
-    0004F4: AE mrkl*          0000000000000009
-    0004FD: 84 reta           0000000000000000
-    000506: AE mrkl*          000000000000000A
+    0004EB: AE mrkl*          0000000000000009
+    0004F4: 84 reta           0000000000000000
+    0004FD: AE mrkl*          000000000000000A
   10:      1:    
-    000506: AE mrkl*          000000000000000A
-    00050F: AE mrkl*          000000000000000B
+    0004FD: AE mrkl*          000000000000000A
+    000506: AE mrkl*          000000000000000B
   11:      2:    begin
+    000506: AE mrkl*          000000000000000B
     00050F: AE mrkl*          000000000000000B
-    000518: AE mrkl*          000000000000000B
-    000521: 0B mst         00,0000000000000000,0000000000000000
-    000533: AE mrkl*          000000000000000C
+    000518: 0B mst         00,0000000000000000,0000000000000000
+    00052A: AE mrkl*          000000000000000C
   12:      1:    
-    000533: AE mrkl*          000000000000000C
-    00053C: AE mrkl*          000000000000000D
+    00052A: AE mrkl*          000000000000000C
+    000533: AE mrkl*          000000000000000D
   13:      1:    end.
-    00053C: AE mrkl*          000000000000000D
-    000545: 84 reta           0000000000000000
-    00054E: 0B mst         00,0000000000000000,0000000000000000
+    000533: AE mrkl*          000000000000000D
+    00053C: 84 reta           0000000000000000
+    000545: 0B mst         00,0000000000000000,0000000000000000
+    000557: 15 cal            0000000000000569
     000560: 84 reta           0000000000000000
 
 debug> lc debug_test 5
@@ -4849,23 +4851,29 @@ Stack/Heap  004074-FFFFFF (16760716)
 
 debug> dd
 
-Mark @FFFF38
-ep: 00FFFF40: 00FFFF60
-sb: 00FFFF48: 00FFED00
-et: 00FFFF50: 00FFECE8
+Mark @FFFF08
+ep: 00FFFF10: 00FFFF30
+sb: 00FFFF18: 00FFECD0
+et: 00FFFF20: 00FFECB8
 
 
-Mark @FFFFC8
-ep: 00FFFFD0: 00000005
-sb: 00FFFFD8: 00FFFFA0
-et: 00FFFFE0: 00FFFF60
+Mark @FFFF98
+ep: 00FFFFA0: 00FFFFC8
+sb: 00FFFFA8: 00FFFF70
+et: 00FFFFB0: 00FFFF30
+
+
+Mark @FFFFD0
+ep: 00FFFFD8: 00000005
+sb: 00FFFFE0: 00FFFFC8
+et: 00FFFFE8: 00FFFFC8
 
 debug> dd 1
 
-Mark @FFFF38
-ep: 00FFFF40: 00FFFF60
-sb: 00FFFF48: 00FFED00
-et: 00FFFF50: 00FFECE8
+Mark @FFFF08
+ep: 00FFFF10: 00FFFF30
+sb: 00FFFF18: 00FFECD0
+et: 00FFFF20: 00FFECB8
 
 debug> 
 debug> ! go down a level to proc2
@@ -5327,35 +5335,41 @@ pi                   83
 
 debug> dd
 
-Mark @FFECC8
-ep: 00FFECD0: 00FFECE8
-sb: 00FFECD8: 00FFEC90
-et: 00FFECE0: 00FFEC70
+Mark @FFEC98
+ep: 00FFECA0: 00FFECB8
+sb: 00FFECA8: 00FFEC60
+et: 00FFECB0: 00FFEC40
 
 
-Mark @FFFF38
-ep: 00FFFF40: 00FFFF60
-sb: 00FFFF48: 00FFED00
-et: 00FFFF50: 00FFECE8
+Mark @FFFF08
+ep: 00FFFF10: 00FFFF30
+sb: 00FFFF18: 00FFECD0
+et: 00FFFF20: 00FFECB8
 
 
-Mark @FFFFC8
-ep: 00FFFFD0: 00000005
-sb: 00FFFFD8: 00FFFFA0
-et: 00FFFFE0: 00FFFF60
+Mark @FFFF98
+ep: 00FFFFA0: 00FFFFC8
+sb: 00FFFFA8: 00FFFF70
+et: 00FFFFB0: 00FFFF30
+
+
+Mark @FFFFD0
+ep: 00FFFFD8: 00000005
+sb: 00FFFFE0: 00FFFFC8
+et: 00FFFFE8: 00FFFFC8
 
 debug> dd 2
 
-Mark @FFECC8
-ep: 00FFECD0: 00FFECE8
-sb: 00FFECD8: 00FFEC90
-et: 00FFECE0: 00FFEC70
+Mark @FFEC98
+ep: 00FFECA0: 00FFECB8
+sb: 00FFECA8: 00FFEC60
+et: 00FFECB0: 00FFEC40
 
 
-Mark @FFFF38
-ep: 00FFFF40: 00FFFF60
-sb: 00FFFF48: 00FFED00
-et: 00FFFF50: 00FFECE8
+Mark @FFFF08
+ep: 00FFFF10: 00FFFF30
+sb: 00FFFF18: 00FFECD0
+et: 00FFFF20: 00FFECB8
 
 debug> ! step over some writes
 debug> s 2
@@ -5422,7 +5436,7 @@ debug> w b
 debug> b stop5
 debug> r
 5
-Watch variable: @00000D6F: a@00FFECB0: 75 -> 12
+Watch variable: @00000D6F: a@00FFEC80: 75 -> 12
 6
 
 === break ===
@@ -5441,15 +5455,15 @@ debug> lw
 
 Watch table:
 
-1: 00FFECB0
-2: 00FFECAF
+1: 00FFEC80
+2: 00FFEC7F
 
 debug> cw 1
 debug> lw
 
 Watch table:
 
-1: 00FFECAF
+1: 00FFEC7F
 
 debug> cw
 debug> lw
@@ -5659,9 +5673,9 @@ addr: 0040A4:     16: alloc
 debug> tr
 debug> b stop8
 debug> r
-  4173/16772208->  6
+  4173/16772160->  6
 11
-  4185/16772232->  5
+  4185/16772184->  5
 
 
 === break ===
@@ -5933,16 +5947,16 @@ b*  002E88: 0F csp            0000000000000006
     002ECC: 7B ldci           0000000000000001
 debug> ! dump stack should have parameters on it.
 debug> dst
-00FFFF80: 0000000000000008 (8)
-00FFFF88: 000000000000304D (12365)
-00FFFF90: 0000000000000008 (8)
-00FFFF98: 00000000000036D2 (14034)
-00FFFFA0: 000000000000000A (10)
-00FFFFA8: 0000000000000001 (1)
-00FFFFB0: 000000000000000A (10)
-00FFFFB8: 00000000000036D2 (14034)
-00FFFFC0: 0000000000FFFFC8 (16777160)
-00FFFFC8: 0000000001000000 (16777216)
+00FFFF50: 0000000000000008 (8)
+00FFFF58: 000000000000304D (12365)
+00FFFF60: 0000000000000008 (8)
+00FFFF68: 00000000000036D2 (14034)
+00FFFF70: 000000000000000A (10)
+00FFFF78: 0000000000000001 (1)
+00FFFF80: 000000000000000A (10)
+00FFFF88: 00000000000036D2 (14034)
+00FFFF90: 0000000000FFFF98 (16777112)
+00FFFF98: 0000000000FFFFD0 (16777168)
 debug> ! step over wrs call
 debug> sio
 Step me!
@@ -6109,7 +6123,7 @@ debug> p @pc$
 debug> 
 debug> p @sp$
 
-FFFFA0
+FFFF70
 
 debug> st @sp $1234
 debug> p @sp$
@@ -6119,7 +6133,7 @@ debug> p @sp$
 debug> 
 debug> p @mp$
 
-FFFFC8
+FFFF98
 
 debug> st @mp $1234
 debug> p @mp$

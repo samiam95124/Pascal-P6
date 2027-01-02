@@ -2539,9 +2539,9 @@ begin
    writeln('In try block');
    writeln('exception not taken');
 
-   { nested in procedure }
-
-   { in module destructor }
+   { Handlers in a procedure, and the exception frame of a module in its
+     destructor, are tested in exception_test. The frame of a module ends
+     the program. }
 
 {*******************************************************************************
 

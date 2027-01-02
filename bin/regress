@@ -178,6 +178,10 @@ function do_regress {
     testpascaline $option
     dotestresult pascaline_tests pascaline_tests pascaline
 
+    # the exception frame of a module ends the program, so it has a test of
+    # its own
+    dotestprog pascaline_tests pascaline_tests exception_test
+
     #
     # Run the library/Ami text tests against their gold standards. These use
     # library modules hosted by the interpreter externals. pint, pmach and cmach
