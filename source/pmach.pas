@@ -3125,6 +3125,85 @@ begin (*callsp*)
       end;(*case q*)
 end;(*callsp*)
 
+{ Set operations. A set is of any size in whole base sets of setsize bytes,
+  each holding sethigh+1 members from member 0 up, and each instruction gives
+  the sizes of its sets. The part of a set past its size reads as empty. }
+
+{ get base set number n of the set at a, of size l }
+procedure setget(a: address; l, n: integer; var s: settype);
+begin
+  if n*setsize < l then getset(a+n*setsize, s) else s := []
+end;
+
+{ make the set at a, of size l, of the members lo to hi }
+procedure setrng(a: address; l: integer; lo, hi: integer);
+var n, b, x, y, t: integer; s: settype;
+begin
+  if lo > hi then begin t := lo; lo := hi; hi := t end;
+  if (lo < 0) or (hi >= l div setsize*(sethigh+1)) then
+    errorv(SetElementOutOfRange);
+  for n := 0 to l div setsize-1 do begin
+    b := n*(sethigh+1); s := [];
+    x := lo; if x < b then x := b;
+    y := hi; if y > b+sethigh then y := b+sethigh;
+    if x <= y then s := [x-b..y-b];
+    putset(a+n*setsize, s)
+  end
+end;
+
+{ find if i is a member of the set at a, of size l }
+function setinn(a: address; l: integer; i: integer): boolean;
+var s: settype;
+begin
+  setinn := false;
+  if (i >= 0) and (i < l div setsize*(sethigh+1)) then begin
+    getset(a+i div (sethigh+1)*setsize, s);
+    setinn := i mod (sethigh+1) in s
+  end
+end;
+
+{ place the union (1), intersection (2) or difference (3) of the sets at a
+  and b in the set at d }
+procedure setopr(op: integer; d: address; dl: integer; a: address;
+                 al: integer; b: address; bl: integer);
+var n: integer; s1, s2: settype;
+begin
+  for n := 0 to dl div setsize-1 do begin
+    setget(a, al, n, s1); setget(b, bl, n, s2);
+    if op = 1 then s1 := s1+s2
+    else if op = 2 then s1 := s1*s2
+    else s1 := s1-s2;
+    putset(d+n*setsize, s1)
+  end
+end;
+
+{ find if the sets at a and b are equal (1), or a includes b (2) }
+function setcmp(op: integer; a: address; al: integer; b: address;
+                bl: integer): boolean;
+var n, m: integer; s1, s2: settype; r: boolean;
+begin
+  r := true; m := al; if bl > m then m := bl;
+  for n := 0 to m div setsize-1 do begin
+    setget(a, al, n, s1); setget(b, bl, n, s2);
+    if op = 1 then begin if s1 <> s2 then r := false end
+    else if not (s1 >= s2) then r := false
+  end;
+  setcmp := r
+end;
+
+{ check the set at a, of size l, has no member outside lo to hi }
+procedure setchk(a: address; l: integer; lo, hi: integer);
+var n, j, b: integer; s: settype;
+begin
+  for n := 0 to l div setsize-1 do begin
+    getset(a+n*setsize, s); b := n*(sethigh+1);
+    if s <> [] then
+      for j := setlow to sethigh do
+        if j in s then
+          if (j+b < lo) or (j+b > hi) then errorv(SetElementOutOfRange)
+  end
+end;
+
 procedure sinins;
 var ad,ad1,ad2,ad3,ad4: address; b: boolean; i,j,i1,i2 : integer; c1: char;
     i3,i4: integer; r1,r2: real; b1: boolean; s1,s2: settype;
@@ -3305,8 +3384,8 @@ begin
 
     pi_equi: begin popint(i2); popint(i1); pshint(ord(i1=i2)) end;
     pi_equr: begin poprel(r2); poprel(r1); pshint(ord(r1=r2)) end;
-    pi_equs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
-                        pshint(ord(s1=s2)) end;
+    pi_equs: begin getq; getq1; popadr(ad1); popadr(ad);
+                   pshint(ord(setcmp(1, ad, q, ad1, q1))) end;
     pi_equm: begin getq; popadr(a2); popadr(a1); compare(b, a1, a2);
                         pshint(ord(b)) end;
     pi_equv: begin popadr(a2); popint(i); q := i; popadr(a1); popint(i1);
@@ -3314,8 +3393,8 @@ begin
 
     pi_neqi: begin popint(i2); popint(i1); pshint(ord(i1<>i2)) end;
     pi_neqr: begin poprel(r2); poprel(r1); pshint(ord(r1<>r2)) end;
-    pi_neqs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
-                        pshint(ord(s1<>s2)) end;
+    pi_neqs: begin getq; getq1; popadr(ad1); popadr(ad);
+                   pshint(ord(not setcmp(1, ad, q, ad1, q1))) end;
     pi_neqm: begin getq; popadr(a2); popadr(a1); compare(b, a1, a2);
                         pshint(ord(not b)) end;
     pi_neqv: begin popadr(a2); popint(i); q := i; popadr(a1); popint(i1);
@@ -3323,8 +3402,8 @@ begin
 
     pi_geqi: begin popint(i2); popint(i1); pshint(ord(i1>=i2)) end;
     pi_geqr: begin poprel(r2); poprel(r1); pshint(ord(r1>=r2)) end;
-    pi_geqs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
-                        pshint(ord(s1>=s2)) end;
+    pi_geqs: begin getq; getq1; popadr(ad1); popadr(ad);
+                   pshint(ord(setcmp(2, ad, q, ad1, q1))) end;
     pi_geqm: begin getq; popadr(a2); popadr(a1); compare(b, a1, a2);
                         pshint(ord(b or (store[a1] >= store[a2])))
                   end;
@@ -3344,8 +3423,8 @@ begin
 
     pi_leqi: begin popint(i2); popint(i1); pshint(ord(i1<=i2)) end;
     pi_leqr: begin poprel(r2); poprel(r1); pshint(ord(r1<=r2)) end;
-    pi_leqs: begin popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
-                        pshint(ord(s1<=s2)) end;
+    pi_leqs: begin getq; getq1; popadr(ad1); popadr(ad);
+                   pshint(ord(setcmp(2, ad1, q1, ad, q))) end;
     pi_leqm: begin getq; popadr(a2); popadr(a1); compare(b, a1, a2);
                         pshint(ord(b or (store[a1] <= store[a2])))
                   end;
@@ -3392,12 +3471,8 @@ begin
                            errorv(PointerUsedAfterDispose)
                        end
                  end;
-    pi_chks: begin getq; popadr(ad); getset(ad, s1); pshadr(ad);
-                   for j := setlow to getint(q)-1 do
-                     if j in s1 then errorv(SetElementOutOfRange);
-                   for j := getint(q+intsize)+1 to sethigh do
-                     if j in s1 then errorv(SetElementOutOfRange);
-                 end;
+    pi_chks: begin getq; getq1; popadr(ad); pshadr(ad);
+                   setchk(ad, q1, getint(q), getint(q+intsize)) end;
     pi_chki: begin getq; popint(i1); pshint(i1);
                   if (i1 < getint(q)) or (i1 > getint(q+intsize)) then
                   errore(ValueOutOfRange)
@@ -3468,9 +3543,8 @@ begin
                       errore(IntegerValueOverflow);
                 pshint(i1-i2) end;
     pi_sbr: begin poprel(r2); poprel(r1); pshrel(r1-r2) end;
-    pi_sgs: begin popadr(ad); popint(i1);
-                        putset(ad, [i1]);
-                        pshadr(ad) end;
+    pi_sgs: begin getq; popadr(ad); popint(i1);
+                  setrng(ad, q, i1, i1); pshadr(ad) end;
     pi_flt: begin popint(i1); pshrel(i1) end;
 
     { note that flo implies the tos is float as well }
@@ -3509,17 +3583,14 @@ begin
                       popint(i1); b1 := i1 <> 0;
                       if i1 < 0 then errore(BooleanOperatorOfNegative);
                       pshint(bxor(i1, i2)) end;
-    pi_dif: begin popadr(ad); popadr(ad1); getset(ad1, s2);
-                        popadr(ad1); getset(ad1, s1);
-                        putset(ad, s1-s2); pshadr(ad) end;
-    pi_int: begin popadr(ad); popadr(ad1); getset(ad1, s2);
-                        popadr(ad1); getset(ad1, s1);
-                        putset(ad, s1*s2); pshadr(ad) end;
-    pi_uni: begin popadr(ad); popadr(ad1); getset(ad1, s2);
-                        popadr(ad1); getset(ad1, s1);
-                        putset(ad, s1+s2); pshadr(ad) end;
-    pi_inn: begin popadr(ad); getset(ad, s1); popint(i1);
-                        pshint(ord(i1 in s1)) end;
+    pi_dif: begin getq; getq1; getq2; popadr(ad); popadr(ad2); popadr(ad1);
+                  setopr(3, ad, q2, ad1, q, ad2, q1); pshadr(ad) end;
+    pi_int: begin getq; getq1; getq2; popadr(ad); popadr(ad2); popadr(ad1);
+                  setopr(2, ad, q2, ad1, q, ad2, q1); pshadr(ad) end;
+    pi_uni: begin getq; getq1; getq2; popadr(ad); popadr(ad2); popadr(ad1);
+                  setopr(1, ad, q2, ad1, q, ad2, q1); pshadr(ad) end;
+    pi_inn: begin getq; popadr(ad); popint(i1);
+                  pshint(ord(setinn(ad, q, i1))) end;
     pi_mod: begin popint(i2); popint(i1);
                   if dochkovf then if i2 <= 0 then 
                     errore(InvalidDivisorToMod);
@@ -3740,9 +3811,8 @@ begin
                  end
                end;
 
-    pi_rgs: begin popadr(ad); popint(i2); popint(i1);
-                        putset(ad, [i1..i2]);
-                        pshadr(ad) end;
+    pi_rgs: begin getq; popadr(ad); popint(i2); popint(i1);
+                  setrng(ad, q, i1, i2); pshadr(ad) end;
     pi_ipj: begin getp; getq; pc := q;
                  mp := getadr(mp-p*ptrsize); { index the mark to restore }
                  sp := getadr(mp+marksb); { get the stack bottom }

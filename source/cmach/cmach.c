@@ -3214,6 +3214,88 @@ void callsp(void)
     } /*case q*/
 } /*callsp*/
 
+/*******************************************************************************
+
+Set operations on sets of any size
+
+A set is a string of bits in store from member 0 up, member n being bit n%8 of
+byte n/8. Each instruction gives the sizes in bytes of its sets, and the part of
+a set past its size reads as empty.
+
+*******************************************************************************/
+
+/* get byte i of the set at a, of size l */
+#define SETBYT(a, l, i) ((i) < (l)? store[(a)+(i)]: 0)
+
+/* make the set at a, of size l, of the members b1 to b2 */
+void setrng(address a, long l, long b1, long b2)
+{
+    long i;
+
+    if (b1 > b2) { i = b1; b1 = b2; b2 = i; }
+    if (b1 < 0 || b2 >= l*8) errorv(SETELEMENTOUTOFRANGE);
+    for (i = 0; i < l; i++) store[a+i] = 0;
+    for (i = b1; i <= b2; i++) store[a+i/8] |= 1<<i%8;
+    putswt(a, a+l-1, TRUE);
+}
+
+/* find if i is a member of the set at a, of size l */
+boolean setinn(address a, long l, long i)
+{
+    if (i < 0 || i >= l*8) return (FALSE);
+    chkdef(a);
+    return (!!(store[a+i/8] & 1<<i%8));
+}
+
+/* place the union (1), intersection (2) or difference (3) of the sets at a and
+   b in the set at d */
+void setopr(int op, address d, long dl, address a, long al, address b, long bl)
+{
+    long i;
+    byte x, y;
+
+    chkdef(a); chkdef(b);
+    for (i = 0; i < dl; i++) {
+
+        x = SETBYT(a, al, i); y = SETBYT(b, bl, i);
+        if (op == 1) x = x | y;
+        else if (op == 2) x = x & y;
+        else x = x & ~y;
+        store[d+i] = x;
+
+    }
+    putswt(d, d+dl-1, TRUE);
+}
+
+/* find if the sets at a and b are equal (1), or a includes b (2) */
+boolean setcmp(int op, address a, long al, address b, long bl)
+{
+    long i, m;
+    byte x, y;
+
+    chkdef(a); chkdef(b);
+    m = al; if (bl > m) m = bl;
+    for (i = 0; i < m; i++) {
+
+        x = SETBYT(a, al, i); y = SETBYT(b, bl, i);
+        if (op == 1) { if (x != y) return (FALSE); }
+        else if ((x & y) != y) return (FALSE);
+
+    }
+    return (TRUE);
+}
+
+/* check the set at a, of size l, has no member outside lo to hi */
+void setchk(address a, long l, long lo, long hi)
+{
+    long i, j;
+
+    chkdef(a);
+    for (i = 0; i < l; i++) if (store[a+i])
+        for (j = 0; j < 8; j++) if (store[a+i] & 1<<j)
+            if (i*8+j < lo || i*8+j > hi) errorv(SETELEMENTOUTOFRANGE);
+}
+
 void sinins()
 
 {
@@ -3390,8 +3472,8 @@ void sinins()
 
     case pi_equi: popint(i2); popint(i1); pshint(i1==i2); break;
     case pi_equr: poprel(r2); poprel(r1); pshint(r1==r2); break;
-    case pi_equs: popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
-                        pshint(sequ(s1,s2)); break;
+    case pi_equs: getq(); getq1(); popadr(ad1); popadr(ad);
+                  pshint(setcmp(1, ad, q, ad1, q1)); break;
     case pi_equm: getq(); popadr(a2); popadr(a1);
                          compare(&b, &a1, &a2); pshint(b); break;
     case pi_equv: popadr(a2); popint(i); q = i; popadr(a1); popint(i1);
@@ -3399,8 +3481,8 @@ void sinins()
 
     case pi_neqi: popint(i2); popint(i1); pshint(i1!=i2); break;
     case pi_neqr: poprel(r2); poprel(r1); pshint(r1!=r2); break;
-    case pi_neqs: popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
-                        pshint(!sequ(s1,s2)); break;
+    case pi_neqs: getq(); getq1(); popadr(ad1); popadr(ad);
+                  pshint(!setcmp(1, ad, q, ad1, q1)); break;
     case pi_neqm: getq(); popadr(a2); popadr(a1);
                          compare(&b, &a1, &a2); pshint(!b); break;
     case pi_neqv: popadr(a2); popint(i); q = i; popadr(a1); popint(i1);
@@ -3408,8 +3490,8 @@ void sinins()
 
     case pi_geqi: popint(i2); popint(i1); pshint(i1>=i2); break;
     case pi_geqr: poprel(r2); poprel(r1); pshint(r1>=r2); break;
-    case pi_geqs: popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
-                        pshint(sinc(s1,s2)); break;
+    case pi_geqs: getq(); getq1(); popadr(ad1); popadr(ad);
+                  pshint(setcmp(2, ad, q, ad1, q1)); break;
     case pi_geqm: getq(); popadr(a2); popadr(a1);
                          compare(&b, &a1, &a2);
                          pshint(b || (store[a1] >= store[a2])); break;
@@ -3429,8 +3511,8 @@ void sinins()
 
     case pi_leqi: popint(i2); popint(i1); pshint(i1<=i2); break;
     case pi_leqr: poprel(r2); poprel(r1); pshint(r1<=r2); break;
-    case pi_leqs: popadr(ad1); getset(ad1, s2); popadr(ad); getset(ad, s1);
-                        pshint(sinc(s2,s1)); break;
+    case pi_leqs: getq(); getq1(); popadr(ad1); popadr(ad);
+                  pshint(setcmp(2, ad1, q1, ad, q)); break;
     case pi_leqm: getq(); popadr(a2); popadr(a1);
                          compare(&b, &a1, &a2);
                          pshint(b || (store[a1] <= store[a2])); break;
@@ -3476,12 +3558,9 @@ void sinins()
                            errorv(POINTERUSEDAFTERDISPOSE);
                        }
                        break;
-    case pi_chks: getq(); popadr(ad); getset(ad, s1); pshadr(ad);
-                      for (j = SETLOW; j <= getint(q)-1; j++)
-                        if (sisin(j, s1)) errorv(SETELEMENTOUTOFRANGE);
-                      for (j = getint(q+INTSIZE)+1; j <= SETHIGH; j++)
-                        if (sisin(j, s1)) errorv(SETELEMENTOUTOFRANGE);
-                      break;
+    case pi_chks: getq(); getq1(); popadr(ad); pshadr(ad);
+                  setchk(ad, q1, getint(q), getint(q+INTSIZE));
+                  break;
     case pi_chki: getq(); popint(i1); pshint(i1);
                   if (i1 < getint(q) || i1 > getint(q+INTSIZE))
                     errore(VALUEOUTOFRANGE);
@@ -3545,8 +3624,8 @@ void sinins()
                     if (LONG_MAX-labs(i1) < labs(i2)) errore(INTEGERVALUEOVERFLOW);
                   pshint(i1-i2); break;
     case pi_sbr: poprel(r2); poprel(r1); pshrel(r1-r2); break;
-    case pi_sgs: popadr(ad); popint(i1); sset(s1, i1); putset(ad, s1);
-                     pshadr(ad); break;
+    case pi_sgs: getq(); popadr(ad); popint(i1); setrng(ad, q, i1, i1);
+                 pshadr(ad); break;
     case pi_flt: popint(i1); pshrel(i1); break;
 
     /* note that flo implies the tos is float as well */
@@ -3585,17 +3664,14 @@ void sinins()
                       popint(i1); b1 = i1 != 0;
                       if (i1 < 0) errore(BOOLEANOPERATOROFNEGATIVE);
                       pshint(i1 ^ i2); break;
-    case pi_dif: popadr(ad); popadr(ad1); getset(ad1, s2);
-                     popadr(ad1); getset(ad1, s1); sdif(s1, s2);
-                     putset(ad, s1); pshadr(ad); break;
-    case pi_int: popadr(ad); popadr(ad1); getset(ad1, s2);
-                     popadr(ad1); getset(ad1, s1); sint(s1, s2);
-                     putset(ad, s1); pshadr(ad); break;
-    case pi_uni: popadr(ad); popadr(ad1); getset(ad1, s2);
-                     popadr(ad1); getset(ad1, s1); suni(s1, s2);
-                     putset(ad, s1); pshadr(ad);
-                     break;
-    case pi_inn: popadr(ad); getset(ad, s1); popint(i1); pshint(sisin(i1, s1)); break;
+    case pi_dif: getq(); getq1(); getq2(); popadr(ad); popadr(ad2); popadr(ad1);
+                 setopr(3, ad, q2, ad1, q, ad2, q1); pshadr(ad); break;
+    case pi_int: getq(); getq1(); getq2(); popadr(ad); popadr(ad2); popadr(ad1);
+                 setopr(2, ad, q2, ad1, q, ad2, q1); pshadr(ad); break;
+    case pi_uni: getq(); getq1(); getq2(); popadr(ad); popadr(ad2); popadr(ad1);
+                 setopr(1, ad, q2, ad1, q, ad2, q1); pshadr(ad);
+                 break;
+    case pi_inn: getq(); popadr(ad); popint(i1); pshint(setinn(ad, q, i1)); break;
     case pi_mod: popint(i2); popint(i1);
                   if (dochkovf) if (i2 <= 0) errore(INVALIDDIVISORTOMOD);
                   /* ISO 7185 6.7.2.2: i mod j yields 0 <= result < j (j > 0).
@@ -3790,9 +3866,9 @@ void sinins()
                     a3 = a3+1;
                  } break;
 
-    case pi_rgs: popadr(ad); popint(i2); popint(i1); rset(s1, i1, i2);
-                      putset(ad, s1); pshadr(ad);
-                      break;
+    case pi_rgs: getq(); popadr(ad); popint(i2); popint(i1);
+                 setrng(ad, q, i1, i2); pshadr(ad);
+                 break;
     case pi_ipj: getp(); getq(); pc = q;
                  mp = getadr(mp-p*PTRSIZE); /* index the mark to restore */
                  sp = getadr(mp+MARKSB); /* get the stack bottom */

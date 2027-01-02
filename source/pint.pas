@@ -604,7 +604,7 @@ fixed
         record 'adr       ', false, 0, pi_adr end,
         record 'sbi       ', false, 0, pi_sbi end,
         record 'sbr       ', false, 0, pi_sbr end,
-        record 'sgs       ', false, 0, pi_sgs end,
+        record 'sgs       ', false, intsize, pi_sgs end,
         record 'flt       ', false, 0, pi_flt end,
         record 'flo       ', false, 0, pi_flo end,
         record 'trc       ', false, 0, pi_trc end,
@@ -617,10 +617,10 @@ fixed
         record 'notb      ', false, 0, pi_notb end,
         record 'and       ', false, 0, pi_and end,
         record 'ior       ', false, 0, pi_ior end,
-        record 'dif       ', false, 0, pi_dif end,
-        record 'int       ', false, 0, pi_int end,
-        record 'uni       ', false, 0, pi_uni end,
-        record 'inn       ', false, 0, pi_inn end,
+        record 'dif       ', false, intsize*3, pi_dif end,
+        record 'int       ', false, intsize*3, pi_int end,
+        record 'uni       ', false, intsize*3, pi_uni end,
+        record 'inn       ', false, intsize, pi_inn end,
         record 'mod       ', false, 0, pi_mod end,
         record 'odd       ', false, 0, pi_odd end,
         record 'mpi       ', false, 0, pi_mpi end,
@@ -669,7 +669,7 @@ fixed
         record 'mpl       ', false, 0, pi_mpl end,
         record 'chka      ', false, intsize, pi_chka end,
         record 'vbe       ', false, 0, pi_vbe end,
-        record 'chks      ', false, intsize, pi_chks end,
+        record 'chks      ', false, intsize*2, pi_chks end,
         record 'dvl       ', false, 0, pi_dvl end,
         record 'mdl       ', false, 0, pi_mdl end,
         record 'cvbi      ', false, intsize*3, pi_cvbi end,
@@ -682,7 +682,7 @@ fixed
         record 'lods      ', true , intsize, pi_lods end,
         record 'adsu      ', false, 0, pi_adsu end,
         record 'flts      ', false, 0, pi_flts end,
-        record 'rgs       ', false, 0, pi_rgs end,
+        record 'rgs       ', false, intsize, pi_rgs end,
         record 'stors     ', false, 0, pi_stors end,
         record 'ipj       ', true , intsize, pi_ipj end,
         record 'cip       ', false, 0, pi_cip end,
@@ -712,19 +712,19 @@ fixed
         record 'equi      ', false, 0, pi_equi end,
         record 'equr      ', false, 0, pi_equr end,
         record 'orl       ', false, 0, pi_orl end,
-        record 'equs      ', false, 0, pi_equs end,
+        record 'equs      ', false, intsize*2, pi_equs end,
         record 'xrl       ', false, 0, pi_xrl end,
         record 'equm      ', false, intsize, pi_equm end,
         record 'neqi      ', false, 0, pi_neqi end,
         record 'neqr      ', false, 0, pi_neqr end,
         record 'ngl       ', false, 0, pi_ngl end,
-        record 'neqs      ', false, 0, pi_neqs end,
+        record 'neqs      ', false, intsize*2, pi_neqs end,
         record 'abl       ', false, 0, pi_abl end,
         record 'neqm      ', false, intsize, pi_neqm end,
         record 'geqi      ', false, 0, pi_geqi end,
         record 'geqr      ', false, 0, pi_geqr end,
         record 'eql       ', false, 0, pi_eql end,
-        record 'geqs      ', false, 0, pi_geqs end,
+        record 'geqs      ', false, intsize*2, pi_geqs end,
         record 'gtl       ', false, 0, pi_gtl end,
         record 'geqm      ', false, intsize, pi_geqm end,
         record 'grti      ', false, 0, pi_grti end,
@@ -736,7 +736,7 @@ fixed
         record 'leqi      ', false, 0, pi_leqi end,
         record 'leqr      ', false, 0, pi_leqr end,
         record 'zxl       ', false, 0, pi_zxl end,
-        record 'leqs      ', false, 0, pi_leqs end,
+        record 'leqs      ', false, intsize*2, pi_leqs end,
         record 'lti       ', false, 0, pi_lti end,
         record 'leqm      ', false, intsize, pi_leqm end,
         record 'lesi      ', false, 0, pi_lesi end,
@@ -3250,9 +3250,21 @@ procedure load;
           pi_aps, 
           pi_cxs, pi_max,
           pi_retm, pi_lsa, pi_vbs,
-          pi_mdc:
+          pi_mdc,
+          { the set instructions with the size of the set }
+          pi_sgs, pi_rgs, pi_inn:
             begin read(prd,q); storeop;
               storeq
+            end;
+
+          { the set comparisons, with the sizes of the left and right }
+          pi_equs, pi_neqs, pi_geqs, pi_leqs:
+            begin read(prd,q); read(prd,q1); storeop; storeq; storeq1 end;
+
+          { the set operators, with the sizes of the left, right and result }
+          pi_dif, pi_int, pi_uni:
+            begin read(prd,q); read(prd,q1); read(prd,x); storeop;
+              storeq; storeq1; q1 := x; storeq1
             end;
 
           pi_ldoi, pi_ldox, pi_ldoa, pi_ldor, pi_ldors, pi_ldos, 
@@ -3404,7 +3416,10 @@ procedure load;
            pi_chki, pi_chka, pi_chks, 
            pi_ckla, pi_chku,
            pi_cjp: begin
-                         rdint(lb); rdint(ub); storeop;
+                         rdint(lb); rdint(ub);
+                         { the set check is followed by the size of the set }
+                         if ins[op].mi = pi_chks then read(prd,x);
+                         storeop;
                          if ins[op].mi = pi_cjp then
                            begin labelsearch; q1 := q end;
                          if (ins[op].mi = pi_chka) or
@@ -3418,7 +3433,9 @@ procedure load;
                            cp := cp-intsize;
                            if cp <= 0 then errorl('constant table overflow  ');
                            putint(cp, lb); q := cp;
-                           putcstfix; storeq
+                           putcstfix; storeq;
+                           if ins[op].mi = pi_chks then
+                             begin q1 := x; storeq1 end
                          end;
                          if ins[op].mi = pi_cjp then storeq1
                        end;
@@ -3468,11 +3485,11 @@ procedure load;
 
           pi_rip: begin storeop; labelsearch; storeq end;
 
-          pi_equi, pi_equr, pi_equs, 
-          pi_neqi, pi_neqr, pi_neqs, 
-          pi_brk, pi_geqi, pi_geqr, pi_geqs, 
+          pi_equi, pi_equr, 
+          pi_neqi, pi_neqr, 
+          pi_brk, pi_geqi, pi_geqr, 
           pi_grti, pi_grtr, pi_grts, 
-          pi_leqi, pi_leqr, pi_leqs, 
+          pi_leqi, pi_leqr, 
           pi_lesi, pi_lesr, pi_less, 
           pi_grtu, pi_gequ, pi_lesu, pi_lequ,
 
@@ -3493,13 +3510,13 @@ procedure load;
           pi_stob, pi_stox,
 
           pi_adi, pi_adr, pi_adrs, pi_sbi, pi_sbr, pi_sbrs,
-          pi_sgs, pi_flt, pi_flts, pi_flo, pi_flos, pi_trc,
+          pi_flt, pi_flts, pi_flo, pi_flos, pi_trc,
           pi_ngi, pi_ngr, pi_sqi, pi_sqr, pi_sqrs,
           pi_abi, pi_abr, pi_notb, pi_and,
-          pi_ior, pi_dif, pi_int, pi_uni,
-          pi_inn, pi_mod, pi_odd, pi_mpi,
+          pi_ior,
+          pi_mod, pi_odd, pi_mpi,
           pi_mpr, pi_mprs, pi_dvi, pi_dvr, pi_dvrs, pi_chr,
-          pi_rnd, pi_rgs, pi_noti, pi_xor,
+          pi_rnd, pi_noti, pi_xor,
           pi_ede, pi_mse, pi_lcp, pi_cps,
           pi_equv, pi_neqv, pi_lesv, pi_grtv,
           pi_leqv, pi_geqv, pi_vdp, pi_spc,
@@ -5376,6 +5393,85 @@ begin
    writeln('exception address of mp: @', a+24$:#16, ':', getint(a+24)$:#16)
 end;
 
+{ Set operations. A set is of any size in whole base sets of setsize bytes,
+  each holding sethigh+1 members from member 0 up, and each instruction gives
+  the sizes of its sets. The part of a set past its size reads as empty. }
+
+{ get base set number n of the set at a, of size l }
+procedure setget(a: address; l, n: integer; var s: settype);
+begin
+  if n*setsize < l then getset(a+n*setsize, s) else s := []
+end;
+
+{ make the set at a, of size l, of the members lo to hi }
+procedure setrng(a: address; l: integer; lo, hi: integer);
+var n, b, x, y, t: integer; s: settype;
+begin
+  if lo > hi then begin t := lo; lo := hi; hi := t end;
+  if (lo < 0) or (hi >= l div setsize*(sethigh+1)) then
+    errorv(SetElementOutOfRange);
+  for n := 0 to l div setsize-1 do begin
+    b := n*(sethigh+1); s := [];
+    x := lo; if x < b then x := b;
+    y := hi; if y > b+sethigh then y := b+sethigh;
+    if x <= y then s := [x-b..y-b];
+    putset(a+n*setsize, s)
+  end
+end;
+
+{ find if i is a member of the set at a, of size l }
+function setinn(a: address; l: integer; i: integer): boolean;
+var s: settype;
+begin
+  setinn := false;
+  if (i >= 0) and (i < l div setsize*(sethigh+1)) then begin
+    getset(a+i div (sethigh+1)*setsize, s);
+    setinn := i mod (sethigh+1) in s
+  end
+end;
+
+{ place the union (1), intersection (2) or difference (3) of the sets at a
+  and b in the set at d }
+procedure setopr(op: integer; d: address; dl: integer; a: address;
+                 al: integer; b: address; bl: integer);
+var n: integer; s1, s2: settype;
+begin
+  for n := 0 to dl div setsize-1 do begin
+    setget(a, al, n, s1); setget(b, bl, n, s2);
+    if op = 1 then s1 := s1+s2
+    else if op = 2 then s1 := s1*s2
+    else s1 := s1-s2;
+    putset(d+n*setsize, s1)
+  end
+end;
+
+{ find if the sets at a and b are equal (1), or a includes b (2) }
+function setcmp(op: integer; a: address; al: integer; b: address;
+                bl: integer): boolean;
+var n, m: integer; s1, s2: settype; r: boolean;
+begin
+  r := true; m := al; if bl > m then m := bl;
+  for n := 0 to m div setsize-1 do begin
+    setget(a, al, n, s1); setget(b, bl, n, s2);
+    if op = 1 then begin if s1 <> s2 then r := false end
+    else if not (s1 >= s2) then r := false
+  end;
+  setcmp := r
+end;
+
+{ check the set at a, of size l, has no member outside lo to hi }
+procedure setchk(a: address; l: integer; lo, hi: integer);
+var n, j, b: integer; s: settype;
+begin
+  for n := 0 to l div setsize-1 do begin
+    getset(a+n*setsize, s); b := n*(sethigh+1);
+    if s <> [] then
+      for j := setlow to sethigh do
+        if j in s then
+          if (j+b < lo) or (j+b > hi) then errorv(SetElementOutOfRange)
+  end
+end;
+
 procedure sinins;
 var ad,ad1,ad2,ad3,ad4: address; b: boolean; i,j,i1,i2 : integer; c1: char;
     i3,i4: integer; r1,r2: real; b1: boolean; s1,s2: settype;
@@ -5653,10 +5749,8 @@ begin
 
     pi_equi: begin popint(i2); popint(i1); pshint(ord(i1=i2)) end;
     pi_equr: begin poprel(r2); poprel(r1); pshint(ord(r1=r2)) end;
-    pi_equs: begin popadr(ad1);
-                    getset(ad1, s2); popadr(ad);
-                    getset(ad, s1);
-                    pshint(ord(s1=s2)) end;
+    pi_equs: begin getq; getq1; popadr(ad1); popadr(ad);
+                   pshint(ord(setcmp(1, ad, q, ad1, q1))) end;
     pi_equm: begin getq; popadr(a2); popadr(a1); compare(b, a1, a2);
                         pshint(ord(b)) end;
     pi_equv: begin popadr(a2);
@@ -5667,10 +5761,8 @@ begin
 
     pi_neqi: begin popint(i2); popint(i1); pshint(ord(i1<>i2)) end;
     pi_neqr: begin poprel(r2); poprel(r1); pshint(ord(r1<>r2)) end;
-    pi_neqs: begin popadr(ad1);
-                    getset(ad1, s2); popadr(ad);
-                    getset(ad, s1);
-                    pshint(ord(s1<>s2)) end;
+    pi_neqs: begin getq; getq1; popadr(ad1); popadr(ad);
+                   pshint(ord(not setcmp(1, ad, q, ad1, q1))) end;
     pi_neqm: begin getq; popadr(a2); popadr(a1); compare(b, a1, a2);
                         pshint(ord(not b)) end;
     pi_neqv: begin popadr(a2);
@@ -5681,10 +5773,8 @@ begin
 
     pi_geqi: begin popint(i2); popint(i1); pshint(ord(i1>=i2)) end;
     pi_geqr: begin poprel(r2); poprel(r1); pshint(ord(r1>=r2)) end;
-    pi_geqs: begin popadr(ad1);
-                    getset(ad1, s2); popadr(ad);
-                    getset(ad, s1);
-                    pshint(ord(s1>=s2)) end;
+    pi_geqs: begin getq; getq1; popadr(ad1); popadr(ad);
+                   pshint(ord(setcmp(2, ad, q, ad1, q1))) end;
     pi_geqm: begin getq; popadr(a2); popadr(a1); compare(b, a1, a2);
                         pshint(ord(b or (store[a1] >= store[a2])))
                   end;
@@ -5713,10 +5803,8 @@ begin
 
     pi_leqi: begin popint(i2); popint(i1); pshint(ord(i1<=i2)) end;
     pi_leqr: begin poprel(r2); poprel(r1); pshint(ord(r1<=r2)) end;
-    pi_leqs: begin popadr(ad1);
-                    getset(ad1, s2); popadr(ad);
-                    getset(ad, s1);
-                    pshint(ord(s1<=s2)) end;
+    pi_leqs: begin getq; getq1; popadr(ad1); popadr(ad);
+                   pshint(ord(setcmp(2, ad1, q1, ad, q))) end;
     pi_leqm: begin getq; popadr(a2); popadr(a1); compare(b, a1, a2);
                         pshint(ord(b or (store[a1] <= store[a2])))
                   end;
@@ -5770,12 +5858,8 @@ begin
                            errorv(PointerUsedAfterDispose)
                        end
                  end;
-    pi_chks: begin getq; popadr(ad); getset(ad, s1); pshadr(ad);
-                   for j := setlow to getint(q)-1 do
-                     if j in s1 then errorv(SetElementOutOfRange);
-                   for j := getint(q+intsize)+1 to sethigh do
-                     if j in s1 then errorv(SetElementOutOfRange);
-                 end;
+    pi_chks: begin getq; getq1; popadr(ad); pshadr(ad);
+                   setchk(ad, q1, getint(q), getint(q+intsize)) end;
     pi_chki: begin getq; popint(i1); pshint(i1);
                   if (i1 < getint(q)) or (i1 > getint(q+intsize)) then
                   errore(ValueOutOfRange)
@@ -5850,9 +5934,8 @@ begin
                       errore(IntegerValueOverflow);
                 pshint(i1-i2) end;
     pi_sbr: begin poprel(r2); poprel(r1); pshrel(r1-r2) end;
-    pi_sgs: begin popadr(ad); popint(i1);
-                        putset(ad, [i1]);
-                        pshadr(ad) end;
+    pi_sgs: begin getq; popadr(ad); popint(i1);
+                  setrng(ad, q, i1, i1); pshadr(ad) end;
     pi_flt: begin popint(i1); pshrel(i1) end;
 
     pi_flo: begin poprel(r1); popint(i1); pshrel(i1); pshrel(r1) end;
@@ -5890,17 +5973,14 @@ begin
                       popint(i1); b1 := i1 <> 0;
                       if i1 < 0 then errore(BooleanOperatorOfNegative);
                       pshint(bxor(i1, i2)) end;
-    pi_dif: begin popadr(ad); popadr(ad1); getset(ad1, s2);
-                        popadr(ad1); getset(ad1, s1);
-                        putset(ad, s1-s2); pshadr(ad) end;
-    pi_int: begin popadr(ad); popadr(ad1); getset(ad1, s2);
-                        popadr(ad1); getset(ad1, s1);
-                        putset(ad, s1*s2); pshadr(ad) end;
-    pi_uni: begin popadr(ad); popadr(ad1); getset(ad1, s2);
-                        popadr(ad1); getset(ad1, s1);
-                        putset(ad, s1+s2); pshadr(ad) end;
-    pi_inn: begin popadr(ad); getset(ad, s1); popint(i1);
-                        pshint(ord(i1 in s1)) end;
+    pi_dif: begin getq; getq1; getq2; popadr(ad); popadr(ad2); popadr(ad1);
+                  setopr(3, ad, q2, ad1, q, ad2, q1); pshadr(ad) end;
+    pi_int: begin getq; getq1; getq2; popadr(ad); popadr(ad2); popadr(ad1);
+                  setopr(2, ad, q2, ad1, q, ad2, q1); pshadr(ad) end;
+    pi_uni: begin getq; getq1; getq2; popadr(ad); popadr(ad2); popadr(ad1);
+                  setopr(1, ad, q2, ad1, q, ad2, q1); pshadr(ad) end;
+    pi_inn: begin getq; popadr(ad); popint(i1);
+                  pshint(ord(setinn(ad, q, i1))) end;
     pi_mod: begin popint(i2); popint(i1);
                   if dochkovf then if i2 <= 0 then
                     errore(InvalidDivisorToMod);
@@ -6135,9 +6215,8 @@ begin
                  end
                end;
 
-    pi_rgs: begin popadr(ad); popint(i2); popint(i1);
-                        putset(ad, [i1..i2]);
-                        pshadr(ad) end;
+    pi_rgs: begin getq; popadr(ad); popint(i2); popint(i1);
+                  setrng(ad, q, i1, i2); pshadr(ad) end;
     pi_ipj: begin getp; getq; pc := q;
                  mp := getadr(mp-p*ptrsize); { index the mark to restore }
                  sp := getadr(mp+marksb); { get the stack bottom }

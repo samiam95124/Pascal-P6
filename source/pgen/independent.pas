@@ -1350,6 +1350,16 @@ begin
   if s > 0 then i := -i
 end;
 
+{ Get the size of a set from a set instruction. Intermediate written before
+  sets of any size does not carry it, and the size is then that of the base
+  set. }
+procedure getsiz(var a: address);
+var i: integer;
+begin
+  skpspc;
+  if ch in ['0'..'9'] then begin getint(i); a := i end else a := setsize
+end;
+
 { Get real, correctly rounded.
 
   Reads a decimal real and converts it to the nearest double using exact big
