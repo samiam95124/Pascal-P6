@@ -237,7 +237,9 @@ type
                        next: csp; { next entry link }
                        case cclass: cstclass of
                          reel: (rval: real);
-                         pset: (pval: setty);
+                         { a set constant is a list of base sets, this the
+                           members 0..sethigh, the next those that follow }
+                         pset: (pval: setty; pnxt: csp);
                          strg: (slgth: 0..strglgth; sval: strvsp);
                          { long integer or cardinal, as the two words of its
                            pattern, each the pattern of a cardinal }
@@ -780,6 +782,92 @@ var
      p^.next := display[top].fconst;
      display[top].fconst := p;
      cspcnt := cspcnt+1 { count entries }
+  end;
+
+  { make a new, empty set constant }
+  procedure newset(var lvp: csp);
+  begin
+    new(lvp,pset); pshcst(lvp); lvp^.cclass := pset; lvp^.pval := [];
+    lvp^.pnxt := nil
+  end;
+
+  { add the members l..h to a set constant }
+  procedure setadd(lvp: csp; l, h: integer);
+  var c, lo, hi: integer; p, q: csp;
+  begin
+    if (l >= setlow) and (l <= h) then begin
+      p := lvp;
+      for c := 0 to h div (sethigh+1) do begin
+        if c > 0 then begin
+          if p^.pnxt = nil then begin newset(q); p^.pnxt := q end;
+          p := p^.pnxt
+        end;
+        if c >= l div (sethigh+1) then begin
+          lo := setlow; if c = l div (sethigh+1) then lo := l mod (sethigh+1);
+          hi := sethigh; if c = h div (sethigh+1) then hi := h mod (sethigh+1);
+          p^.pval := p^.pval+[lo..hi]
+        end
+      end
+    end
+  end;
+
+  { find the size of a set constant in bytes, that of the base sets up to the
+    last that has a member }
+  function cstlen(lvp: csp): integer;
+  var n, l: integer;
+  begin n := 0; l := 1;
+    while lvp <> nil do begin
+      n := n+1; if lvp^.pval <> [] then l := n; lvp := lvp^.pnxt
+    end;
+    cstlen := l*setsize
+  end;
+
+  { Write a set constant to the intermediate, as the members between "(" and
+    ")", for a set of the size given. Members past that size are left out. A
+    base set is a list of members. A longer set has its size first, a run of
+    members is written as "l..h", and the list is continued over lines. dc
+    returns the number of characters written on the last line. }
+  procedure wrtcset(lvp: csp; sz: integer; var dc: integer);
+  var j, k, m, lo, hi, n: integer;
+
+    { write the run of members found }
+    procedure wrtrun;
+    begin
+      if hi >= 0 then begin
+        if n = 8 then begin writeln(prr); write(prr,' ':8); n := 0; dc := 8 end;
+        write(prr,' ',lo:1); dc := dc+parfld;
+        if hi > lo then write(prr,'..',hi:1);
+        n := n+1
+      end
+    end;
+
+  begin dc := 1; n := 0; lo := 0; hi := -1;
+    if sz <> setsize then begin write(prr,sz:1,' '); dc := dc+parfld end;
+    write(prr,'('); j := 0;
+    while lvp <> nil do begin
+      for k := setlow to sethigh do
+        if k in lvp^.pval then begin
+          m := j+k;
+          if m div (sethigh+1) < sz div setsize then begin
+            if sz = setsize then begin write(prr,' ',m:3); dc := dc+4 end
+            else if m = hi+1 then hi := m
+            else begin wrtrun; lo := m; hi := m end
+          end
+        end;
+      lvp := lvp^.pnxt; j := j+sethigh+1
+    end;
+    if sz <> setsize then wrtrun;
+    write(prr,')'); dc := dc+1
+  end;
+
+  { find if a set constant is empty }
+  function cstnul(lvp: csp): boolean;
+  var r: boolean;
+  begin r := true;
+    while lvp <> nil do begin
+      if lvp^.pval <> [] then r := false; lvp := lvp^.pnxt
+    end;
+    cstnul := r
   end;
 
   { recycle constant entry }
@@ -4248,14 +4336,10 @@ end;
                      lftjst(parfld-1-3);
                      mesl(cdxs[cdx[fop]][4])
                    end;
-                5: begin write(prr,'s',' ':4, '('); dc := 1;
+                5: begin write(prr,'s',' ':4);
                      if cstptr[fp2]^.cclass = pset then
-                       with cstptr[fp2]^ do
-                         for k := setlow to sethigh do
-                           if k in pval then begin
-                             write(prr,k:4); dc := dc+4
-                           end;
-                     write(prr,')'); dc := dc+1;
+                       wrtcset(cstptr[fp2],cstlen(cstptr[fp2]),dc)
+                     else begin write(prr,'()'); dc := 2 end;
                      if dc < parfld-1 then lftjst(parfld-dc-1);
                      mesl(cdxs[cdx[fop]][6])
                    end
@@ -4846,7 +4930,7 @@ end;
         else if sy = lbrack then begin
           { set }
           insymbol;
-          new(lvp,pset); pshcst(lvp); lvp^.cclass := pset; lvp^.pval := [];
+          newset(lvp);
           if sy <> rbrack then repeat
             constexpr(fsys+[rbrack,comma,range], fsp, fvalu);
             if not fvalu.intval then
@@ -4856,12 +4940,11 @@ end;
               constexpr(fsys+[rbrack,comma], fsp, fvalu);
               if not fvalu.intval then
                 begin error(134); fvalu.intval := true; fvalu.ival := setlow end;
-              if (lv.ival < setlow) or (lv.ival > sethigh) or
-                 (fvalu.ival < setlow) or (fvalu.ival > sethigh) then error(291)
-              else for i := lv.ival to fvalu.ival do lvp^.pval := lvp^.pval+[i]
+              if (lv.ival < setlow) or (fvalu.ival < setlow) then error(291)
+              else setadd(lvp, lv.ival, fvalu.ival)
             end else begin
-              if (fvalu.ival < setlow) or (fvalu.ival > sethigh) then error(291)
-              else lvp^.pval := lvp^.pval+[fvalu.ival]
+              if fvalu.ival < setlow then error(291)
+              else setadd(lvp, fvalu.ival, fvalu.ival)
             end;
             test := sy <> comma;
             if not test then insymbol
@@ -4870,8 +4953,8 @@ end;
           fvalu.intval := false; fvalu.valp := lvp;
           new(lsp,power); pshstc(lsp);
             with lsp^ do 
-              begin form:=power; elset:=nil; size:=setsize; packing := false; 
-                    matchpack := false end;
+              begin form:=power; elset:=nil; size:=cstlen(lvp);
+                    packing := false; matchpack := false end;
         end else
           begin
             if sy = ident then
@@ -5945,7 +6028,7 @@ end;
     if (fsp <> nil) and (gattr.typtr <> nil) then
       if (fsp^.form = power) and (gattr.typtr^.form = power) then
         if gattr.typtr^.size < fsp^.size then begin
-          new(lvp,pset); pshcst(lvp); lvp^.cclass := pset; lvp^.pval := [];
+          newset(lvp);
           if cstptrix = cstoccmax then error(254)
           else begin
             cstptrix := cstptrix+1; cstptr[cstptrix] := lvp;
@@ -8275,7 +8358,7 @@ end;
 
         procedure factor(fsys: setofsys; threaten: boolean);
           var lcp,fcp: ctp; lvp: csp; varpart: boolean; inherit: boolean;
-              cstpart: setty; lsp: stp; tattr, rattr: attr; test: boolean;
+              cstpart: csp; lsp: stp; tattr, rattr: attr; test: boolean;
               tmpoff: stkoff; vc: integer;
               ssz: integer; { size of the variable part of a set constructor }
               msz: integer; { size of a member of it }
@@ -8477,7 +8560,7 @@ end;
                     end
                   end;
         (*[*)     lbrack:
-                  begin insymbol; cstpart := [ ]; varpart := false;
+                  begin insymbol; newset(cstpart); varpart := false;
                     ssz := setsize;
                     new(lsp,power); pshstc(lsp);
                     with lsp^ do
@@ -8527,22 +8610,20 @@ end;
                                     else
                                       if comptypes(lsp^.elset,rattr.typtr) then
                                         begin
-                                          { constants that fit the base set
-                                            go to the constant part, others
-                                            are placed at run time }
+                                          { constants go to the constant
+                                            part, others are placed at run
+                                            time }
                                           test := false;
                                           if (gattr.kind = cst) and
                                              (rattr.kind = cst) then begin
                                             if (rattr.cval.ival < setlow) or
                                                (gattr.cval.ival < setlow) then
                                               error(304)
-                                            else test :=
-                                              (rattr.cval.ival <= sethigh) and
-                                              (gattr.cval.ival <= sethigh)
+                                            else test := true
                                           end;
                                           if test then
-                                            cstpart := cstpart+
-                                              [gattr.cval.ival..rattr.cval.ival]
+                                            setadd(cstpart, gattr.cval.ival,
+                                                   rattr.cval.ival)
                                           else
                                             begin
                                               if gattr.kind = cst then begin
@@ -8564,10 +8645,11 @@ end;
                                     if gattr.kind = cst then begin
                                       if gattr.cval.ival < setlow then
                                         error(304)
-                                      else test := gattr.cval.ival <= sethigh
+                                      else test := true
                                     end;
                                     if test then
-                                      cstpart := cstpart+[gattr.cval.ival]
+                                      setadd(cstpart, gattr.cval.ival,
+                                             gattr.cval.ival)
                                     else
                                       begin load;
                                         if not comptypes(gattr.typtr,intptr)
@@ -8586,18 +8668,19 @@ end;
                       end;
                     if varpart then
                       begin
-                        if cstpart <> [ ] then
-                          begin new(lvp,pset); pshcst(lvp);
-                            lvp^.cclass := pset;
-                            lvp^.pval := cstpart;
+                        if not cstnul(cstpart) then
+                          begin
                             if cstptrix = cstoccmax then error(254)
                             else
                               begin cstptrix := cstptrix + 1;
-                                cstptr[cstptrix] := lvp;
+                                cstptr[cstptrix] := cstpart;
                                 gen2(51(*ldc*),5,cstptrix);
-                                gettmp(tmpoff,ssz,true);
+                                msz := cstlen(cstpart);
+                                if ssz > msz then msz := ssz;
+                                gettmp(tmpoff,msz,true);
                                 gen2(50(*lda*),level,tmpoff);
-                                gen3(28(*uni*),ssz,setsize,ssz);
+                                gen3(28(*uni*),ssz,cstlen(cstpart),msz);
+                                ssz := msz;
                                 gattr.kind := varbl; gattr.access := indrct;
                                 gattr.idplmt := 0
                               end
@@ -8606,12 +8689,12 @@ end;
                         lsp^.size := ssz
                       end
                     else
-                      begin new(lvp,pset); pshcst(lvp);
-                        lvp^.cclass := pset;
-                        lvp^.pval := cstpart;
+                      begin
+                        { a constant is of the size its members need }
+                        lsp^.size := cstlen(cstpart);
                         gattr.kind := cst;
                         gattr.cval.intval := false;
-                        gattr.cval.valp := lvp
+                        gattr.cval.valp := cstpart
                       end
                   end;
         (*nil*)   nilsy: with gattr do
@@ -9809,7 +9892,7 @@ end;
       var lcp: ctp; lsp: stp; lsize: addrrange;
           v: integer; d: boolean; dummy: stp; contf: boolean;
     procedure fixeditem(fsys: setofsys; lsp: stp; size: integer; var v: integer; var d: boolean);
-      var fvalu: valu; lsp1: stp; lcp: ctp; i, min, max: integer;
+      var fvalu: valu; lsp1: stp; lcp: ctp; i, j, min, max: integer;
           test: boolean;
     begin v := 0; d := false;
       if lsp <> nil then begin
@@ -9886,14 +9969,13 @@ end;
                     end;
           power: begin { get value to satisfy entry }
                    constexpr(fsys,lsp1,fvalu);
-                   { a fixed set is a base set }
-                   if lsp^.size <> setsize then error(291);
                    if comptypes(lsp, lsp1) then begin
+                     { the members must fit the set }
+                     if cstlen(fvalu.valp) > lsp^.size then error(303);
                      if prcode then begin
-                       write(prr, 'c p (');
-                       for i := setlow to sethigh do
-                         if i in fvalu.valp^.pval then write(prr,' ',i:1);
-                       writeln(prr, ')')
+                       write(prr, 'c p ');
+                       wrtcset(fvalu.valp, lsp^.size, j);
+                       writeln(prr)
                      end
                    end else error(245)
                  end;

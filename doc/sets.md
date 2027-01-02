@@ -104,8 +104,34 @@ with the empty set, into a temporary of that size: `uni n 32 d`.
 The loads, stores and moves of a set (`lao`, `lda`, `mov` and so on) take
 their sizes from the type, and did not change.
 
-A set constant (`ldcs`) is a base set. A constant member above 255 is placed
-at run time with `sgs` or `rgs`.
+### Set constants
+
+A set constant is of the size its members need, in the `ldcs` instruction and
+in the value of a `fixed` set (`c p`). The compiler holds it as a list of base
+sets. In the intermediate:
+
+- A base set is the list of its members, as before: `ldcs (   3   7)`.
+- A longer set has its size in bytes before the list. A run of members is
+  written as `l..h`, and the list is continued on the following lines after
+  eight items, to the closing `)`:
+
+```
+ldcs    640 ( 250..260 5000)
+ldcs    8192 ( 1 300 302 304 306..309 311 313 315
+         317 319 321 400..402 1000 2000 3000 4000
+         65535)
+c p 128 ( 2 500 999)
+```
+
+The constant members of a constructor all go to the constant, and the other
+members are placed at run time with `sgs` or `rgs` and joined to it.
+
+The value of a `fixed` set is written at the size of its type. A member past
+that size is error 303.
+
+pint stores the constant in its constant area at that size, and pmach and
+cmach load what pint assembled. The generators hold the constant as a list of
+base sets and write it out as bytes.
 
 ### Back ends
 
@@ -135,8 +161,6 @@ See issue #717.
 - **A constructor with an integer member and no destination**, as in
   `[k] <= b`, is a base set. To hold any value it needs a temporary whose size
   is found at run time.
-- **Set constants** are base sets: a constant declared with `const`, and the
-  value of a `fixed` set, cannot have a member above 255 (error 291).
 - **Negative members.** The lowest member of a set is 0.
 - **The debugger** of pint shows the first 256 members of a set.
 - **arm64** is generated but was not run.

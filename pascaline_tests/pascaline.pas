@@ -530,11 +530,21 @@ end;
 { sets of any size }
 
 const nst_cs = [1, 2, 200];
+      nst_cm = [1, 1000];
+      nst_cr = [250..260, 5000];
+      nst_cw = [0..65535];
+      nst_cl = [1, 300, 302, 304, 306..309, 311, 313, 315, 317, 319, 321,
+                400..402, 1000, 2000, 3000, 65535];
 
 type nst_big = set of 0..65535;
      nst_mid = set of 0..1000;
      nst_sml = set of 0..100;
      nst_rec = record a: integer; s: nst_mid; b: integer end;
+
+fixed nst_fm: nst_mid = [2, 500, 999];
+      nst_fa: array [1..2] of nst_mid = array [0, 300], [1000] end;
+      nst_fb: nst_big = [0, 256, 512, 768, 1024, 1280, 1536, 1792, 2048,
+                         60000..60002];
 
 var nst_b1, nst_b2: nst_big;
     nst_m1, nst_m2: nst_mid;
@@ -3536,6 +3546,35 @@ sizes are used together.
    for nst_k := 0 to 65535 do
       if nst_k mod 10000 = 0 then nst_b1 := nst_b1+[nst_k];
    nst_wrt(nst_b1); writeln('s/b 0 10000 20000 30000 40000 50000 60000');
+   { set constants of any size }
+   write('nset27: '); nst_m1 := nst_cm; nst_wrt(nst_m1); writeln('s/b 1 1000');
+   write('nset28: '); nst_b1 := nst_cr; nst_wrt(nst_b1);
+   writeln('s/b 250 251 252 253 254 255 256 257 258 259 260 5000');
+   write('nset29: '); nst_b1 := nst_cw; nst_k := 0;
+   for nst_i := 0 to 65535 do if nst_i in nst_b1 then nst_k := nst_k+1;
+   writeln(nst_k:1, ' s/b 65536');
+   write('nset30: '); nst_b1 := nst_cl; nst_k := 0;
+   for nst_i := 0 to 65535 do if nst_i in nst_b1 then nst_k := nst_k+nst_i;
+   writeln(nst_k:1, ' s/b 76771');
+   write('nset31: '); nst_b1 := [1, 2, 35000, 65535]; nst_wrt(nst_b1);
+   writeln('s/b 1 2 35000 65535');
+   write('nset32: '); nst_k := 12; nst_b1 := [nst_k, 400, 2, 40000..40002];
+   nst_wrt(nst_b1); writeln('s/b 2 12 400 40000 40001 40002');
+   write('nset33: '); nst_m1 := nst_cm+[5, 600]; nst_wrt(nst_m1);
+   writeln('s/b 1 5 600 1000');
+   write('nset34: ');
+   writeln(nst_cm = [1, 1000], ' ', nst_cm <= nst_cr, ' ', [5000] <= nst_cr,
+           ' ', 1000 in nst_cm, ' ', 999 in nst_cm, ' ', 256 in nst_cr,
+           ' s/b true false true true false true');
+   write('nset35: '); nst_wrt(nst_cr-[255..5000]);
+   writeln('s/b 250 251 252 253 254');
+   write('nset36: '); nst_wrt(nst_fm); writeln('s/b 2 500 999');
+   write('nset37: '); nst_wrt(nst_fa[1]); nst_wrt(nst_fa[2]);
+   writeln('s/b 0 300 1000');
+   write('nset38: '); nst_wrt(nst_fb);
+   writeln('s/b 0 256 512 768 1024 1280 1536 1792 2048 60000 60001 60002');
+   write('nset39: '); nst_m1 := nst_fm+nst_fa[2]; nst_wrt(nst_m1);
+   writeln('s/b 2 500 999 1000');
 
 {*******************************************************************************
 

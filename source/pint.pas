@@ -2731,6 +2731,38 @@ procedure load;
      else isprog := false
    end;
 
+   { Get the size of a set constant. It comes before the list of members
+     if the set is longer than the base set. }
+   procedure getcsz(var sz: integer);
+   begin skpspc;
+     if ch in ['0'..'9'] then begin sz := 0;
+       while ch in ['0'..'9'] do
+         begin sz := sz*10+ord(ch)-ord('0'); getnxt end;
+       skpspc
+     end else sz := setsize
+   end;
+
+   { Get the members of a set constant, and place the set at the address
+     given, for the size given. The "(" that starts the members has been
+     read. }
+   procedure getcset(a: address; sz: integer);
+   var i, j, n: integer; s: settype; ca: address;
+   begin
+     for n := 0 to sz div setsize-1 do putset(a+n*setsize, [ ]);
+     { the list can continue over lines, which the read of a number passes }
+     while ch <> ')' do begin
+       read(prd,i); getnxt; j := i;
+       { a run of members, as l..h }
+       if ch = '.' then begin getnxt; read(prd,j); getnxt end;
+       if (i < 0) or (j < i) or (j >= sz*8) then
+         errorl('Set constant out of range')
+       else for n := i to j do begin
+         ca := a+(n div (sethigh+1))*setsize; getset(ca, s);
+         s := s+[n mod (sethigh+1)]; putset(ca, s)
+       end
+     end
+   end;
+
    procedure assemble; forward;
 
    procedure generate;(*generate segment of code*)
@@ -3082,13 +3114,11 @@ procedure load;
                          putsrl(cstadr+cstoff,r); cstoff := cstoff+srealsize
                        end;
                   'p': begin
-                         getnxt; skpspc;
+                         getnxt; getcsz(l);
                          if ch <> '(' then errorl('''('' expected for set     ');
-                         s := [ ]; getnxt;
-                         while ch<>')' do
-                           begin read(prd,i); getnxt; s := s + [i] end;
+                         getnxt;
                          alignu(setal, cstoff);
-                         putset(cstadr+cstoff,s); cstoff := cstoff+setsize
+                         getcset(cstadr+cstoff,l); cstoff := cstoff+l
                        end;
                   's': begin
                          getnxt; skpspc;
@@ -3395,18 +3425,15 @@ procedure load;
                                     errorl('Program code overflow    ');
                                   putchr(pc, c); pc := pc+1
                                 end;
-                           pi_ldcs: begin skpspc;
+                           pi_ldcs: begin getcsz(l);
                                    if ch <> '(' then
                                      errorl('ldcs() expected          ');
-                                   s := [ ];  getnxt;
-                                   while ch<>')' do
-                                   begin read(prd,s1); getnxt; s := s + [s1]
-                                   end;
+                                   getnxt;
                                    aligndc(setal, cp);
-                                   cp := cp-setsize;
+                                   cp := cp-l;
                                    if cp <= 0 then
                                       errorl('constant table overflow  ');
-                                   putset(cp, s);
+                                   getcset(cp, l);
                                    q := cp;
                                    storeop; putcstfix; storeq
                                 end

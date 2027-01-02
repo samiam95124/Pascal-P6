@@ -318,7 +318,9 @@ cstrec = record
   case ct: ctype of
       cstr:  (str: pstring; strl: integer; strn: integer);
       creal: (r:   real; realn: integer);
-      cset:  (s:   settype; setn: integer);
+      { a set constant is a list of base sets: sl is its size in bytes, and
+        sx the entry for the members that follow those of this one }
+      cset:  (s:   settype; setn: integer; sl: integer; sx: cstptr);
       ctmp:  (ta:  array [1..maxtmp] of integer; tsize: integer; tn: integer);
       ctab:  (tb:  cstptr; csize: integer; cs: pstring; cn: integer);
       cint:  (i:   integer; intn: integer);
@@ -1358,6 +1360,50 @@ var i: integer;
 begin
   skpspc;
   if ch in ['0'..'9'] then begin getint(i); a := i end else a := setsize
+end;
+
+{ Get a set constant, as its size and its members between "(" and ")". The
+  size is left out for a base set. A run of members is given as "l..h", and
+  the list can continue over lines. The constant is a list of entries, one
+  for each base set in it. }
+procedure getcset(var cp: cstptr);
+var sz: address; i, j, m, n: integer; p, l: cstptr;
+
+{ skip to the next member, on this line or a following one }
+procedure nxtmbr;
+begin
+  skpspc;
+  while eolinp and not eofinp do begin getlin; skpspc end;
+  if eofinp then error('Set constant not complete')
+end;
+
+begin
+  getsiz(sz); skpspc;
+  if ch <> '(' then error('''('' expected for set');
+  getnxt;
+  cp := nil; l := nil;
+  for n := 1 to sz div setsize do begin
+    new(p); p^.ct := cset; p^.next := nil; p^.s := [ ]; p^.setn := 0;
+    p^.sl := sz; p^.sx := nil;
+    if l = nil then cp := p else l^.sx := p;
+    l := p
+  end;
+  nxtmbr;
+  while ch <> ')' do begin
+    getint(i); j := i;
+    if (ch = '.') and (chla = '.') then begin getnxt; getnxt; getint(j) end;
+    if (i < 0) or (j < i) or (j >= sz*8) then
+      error('Set constant out of range')
+    else begin
+      { p is the entry for base set n of the constant }
+      p := cp; n := 0;
+      for m := i to j do begin
+        while n < m div (sethigh+1) do begin p := p^.sx; n := n+1 end;
+        p^.s := p^.s+[m mod (sethigh+1)]
+      end
+    end;
+    nxtmbr
+  end
 end;
 
 { Get real, correctly rounded.
@@ -2427,15 +2473,8 @@ begin
                       cstp^.tb := cstp2; cstp2^.sr := r; cstp2^.srn := 0
                     end;
                'p': begin
-                      skpspc;
-                      if ch <> '(' then error('''('' expected for set');
-                      s := [ ]; getnxt;
-                      while ch<>')' do
-                        begin getint(i);
-                          s := s + [i]; skpspc end;
-                      new(cstp2); cstp2^.ct := cset;
-                      cstp2^.next := cstp^.tb; cstp^.tb := cstp2;
-                      cstp2^.s := s; cstp2^.setn := 0
+                      getcset(cstp2);
+                      cstp2^.next := cstp^.tb; cstp^.tb := cstp2
                     end;
                's': begin
                       skpspc;
@@ -2920,6 +2959,7 @@ var r: record case boolean of
 procedure gencstlst(cp: cstptr); forward;
 procedure gencstety(cp: cstptr);
 var i: integer;
+    sp: cstptr;
     ti: 1..maxtmp;
     { overlay a real onto an integer to emit its exact IEEE bit pattern }
     ro: record case boolean of
@@ -2944,12 +2984,16 @@ begin
     end;
     csrl: writeln(prr, '        .float  ', cp^.sr);
     cset: begin
-      write(prr, '        .byte   ');
-      r.s := cp^.s;
-      for i := 1 to setsize do begin
-        write(prr, r.b[i]:1); if i < setsize then write(prr, ',') 
-      end;
-      writeln(prr)
+      sp := cp;
+      while sp <> nil do begin
+        write(prr, '        .byte   ');
+        r.s := sp^.s;
+        for i := 1 to setsize do begin
+          write(prr, r.b[i]:1); if i < setsize then write(prr, ',') 
+        end;
+        writeln(prr);
+        sp := sp^.sx
+      end
     end;
     ctmp: begin
       for ti := 1 to cp^.tsize do
@@ -2979,7 +3023,7 @@ begin { gencstlst }
       cstr: ad := ad+cp^.strl;
       creal: begin align(realal); ad := ad+realsize end;
       csrl: begin align(srealal); ad := ad+srealsize end;
-      cset: begin align(setal); ad := ad+setsize end;
+      cset: begin align(setal); ad := ad+cp^.sl end;
       ctmp: ad := ad+(cp^.tsize+1)*intsize;
       ctab: ad := ad+cp^.csize;
       cint: begin align(intal); ad := ad+intsize end;
