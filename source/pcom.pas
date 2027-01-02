@@ -639,6 +639,12 @@ var
     prpasg: boolean; { call is the write of a property, by assignment }
     prpres: ctp; { variable to return as the result of a property read }
     prpfin: boolean; { statement is the return of that result }
+    { N-range sets. The size of a set is that of its base type. The member of
+      a set constructor that is an integer has no bound that can be used, and
+      takes the size of the set the expression is destined for, which is
+      this, or nil for none. }
+    settgt: stp;
+    setcl, setcr: integer; { sizes of the operands of a set comparison }
     { The exception frame of a module, Pascaline 6.29. The destructor of a
       module holds an exception frame over the rest of the module chain,
       which it calls. }
@@ -4038,6 +4044,17 @@ end;
     lftjst(parfld-1-(digits(a)+digits(b)+1))
   end;
 
+  { Find the size in bytes of a set whose highest member is the value given.
+    A set is a string of bits from member 0 up, and is made of whole base
+    sets of setsize bytes, each holding sethigh+1 members. }
+  function setlen(max: integer): integer;
+  var l: integer;
+  begin
+    l := setsize;
+    if max > sethigh then l := (max div (sethigh+1)+1)*setsize;
+    setlen := l
+  end;
+
   procedure mesl(i: integer);
   begin topnew := topnew + i;
     if topnew < topmin then topmin := topnew;
@@ -4184,6 +4201,9 @@ end;
               else if chr(fp1) = 'L' then write(prr,'rl')
               else write(prr,chr(fp1));
               if chr(fp1) = 'm' then begin write(prr,' ':4); par1(fp2) end
+              { a set comparison carries the sizes of its operands }
+              else if chr(fp1) = 's' then
+                begin write(prr,' ':4); par2(setcl, setcr) end
               else if chr(fp1) in ['S','L'] then lftjst(3+parfld-1)
               else lftjst(4+parfld-1);
               case chr(fp1) of
@@ -4336,6 +4356,32 @@ end;
     end;
     ic := ic + 1; mest(fop, intptr)
   end (*gen2u*);
+
+  { generate an instruction with three parameters, which is a set operator
+    with the sizes of its left and right operands and its result }
+  procedure gen3(fop: oprange; fp1,fp2,fp3: integer);
+  begin
+    if prcode then begin
+      write(prr,mn[fop]:11,' ':5);
+      wrtpar(fp1); write(prr,' '); wrtpar(fp2); write(prr,' '); wrtpar(fp3);
+      lftjst(parfld-1-(digits(fp1)+digits(fp2)+digits(fp3)+2));
+      intmsg(fop)
+    end;
+    ic := ic + 1; mes(fop)
+  end (*gen3*);
+
+  { generate the bounds check of a set, with the bounds of the members
+    allowed and the size of the set checked }
+  procedure genchks(fp1,fp2,fp3: integer; fsp: stp);
+  begin
+    if prcode then begin
+      write(prr,mn[45(*chk*)]:11,'s',' ':4);
+      wrtpar(fp1); write(prr,' '); wrtpar(fp2); write(prr,' '); wrtpar(fp3);
+      lftjst(parfld-1-(digits(fp1)+digits(fp2)+digits(fp3)+2));
+      intmsg(45(*chk*))
+    end;
+    ic := ic + 1; mest(45(*chk*), fsp)
+  end (*genchks*);
 
   procedure gen1ts(fop: oprange; fp2: integer; fsp: stp; symptr: ctp);
   var fl: integer;
@@ -5077,7 +5123,7 @@ end;
   end (*constexpr*) ;
 
   procedure checkbnds(fsp: stp);
-    var lmin,lmax: integer;
+    var lmin,lmax,ssz: integer;
         fsp2: stp;
   begin
     if fsp <> nil then begin
@@ -5093,7 +5139,14 @@ end;
                 { the bounds of a subrange of cardinal are cardinals, and
                   are checked as such }
                 if crdt(fsp) then gen2u(45(*chk*),lmin,lmax)
-                else gen2t(45(*chk*),lmin,lmax,fsp2)
+                else if fsp2^.form = power then begin
+                  { the set checked is the one in gattr, which can be longer
+                    or shorter than the set it goes to }
+                  ssz := fsp2^.size;
+                  if gattr.typtr <> nil then
+                    if gattr.typtr^.form = power then ssz := gattr.typtr^.size;
+                  genchks(lmin,lmax,ssz,fsp2)
+                end else gen2t(45(*chk*),lmin,lmax,fsp2)
               end
     end
   end (*checkbnds*);
@@ -5836,6 +5889,74 @@ end;
         if dt > 0 then dt := dt-1
       until (fcp <> nil) or (dt = 0)
     end
+  end;
+
+  { Find the size of set needed to hold the member of a set constructor in
+    the attribute given, before it is loaded. A constant needs a set up to
+    its value. A member of a bounded type needs a set up to the top of the
+    type. An integer or cardinal has no bound of use, and takes the size of
+    the set the expression is destined for, or the base size for none. }
+  function mbrlen(var a: attr): integer;
+  var lmin, lmax, l: integer;
+  begin l := setsize;
+    if a.typtr <> nil then begin
+      if a.kind = cst then begin
+        if a.cval.intval then l := setlen(a.cval.ival)
+      end else if (a.typtr^.form = subrange) or
+                  ((a.typtr^.form = scalar) and (a.typtr <> intptr) and
+                   (a.typtr <> crdptr) and not realt(a.typtr)) then begin
+        getbounds(a.typtr, lmin, lmax); l := setlen(lmax)
+      end else if settgt <> nil then l := settgt^.size
+    end;
+    mbrlen := l
+  end;
+
+  { Generate a set operator on the sets in lattr and gattr, whose addresses
+    are loaded. The result is a temporary of the size of the larger of them,
+    and gattr is left as that. }
+  procedure setopr(fop: oprange; var lattr: attr);
+  var ls, rs, ds: integer; tmpoff: stkoff; lsp: stp;
+  begin
+    ls := lattr.typtr^.size; rs := gattr.typtr^.size;
+    ds := ls; if rs > ds then ds := rs;
+    gettmp(tmpoff,ds,true);
+    gen2(50(*lda*),level,tmpoff);
+    gen3(fop,ls,rs,ds);
+    if rs <> ds then begin
+      { the result is not of the size of the right, give it its own type }
+      new(lsp,power); pshstc(lsp);
+      with lsp^ do begin
+        form := power; elset := gattr.typtr^.elset; size := ds;
+        packing := false; matchpack := false
+      end;
+      if lsp^.elset = nil then lsp^.elset := lattr.typtr^.elset;
+      gattr.typtr := lsp
+    end;
+    gattr.kind := varbl; gattr.access := indrct; gattr.idplmt := 0
+  end;
+
+  { Extend the set in gattr, whose address is loaded, to the size of the set
+    type given, if it is shorter. It is joined with the empty set in a
+    temporary of that size. A set that is longer is left, and is cut to the
+    size on the move. }
+  procedure setext(fsp: stp);
+  var tmpoff: stkoff; lvp: csp;
+  begin
+    if (fsp <> nil) and (gattr.typtr <> nil) then
+      if (fsp^.form = power) and (gattr.typtr^.form = power) then
+        if gattr.typtr^.size < fsp^.size then begin
+          new(lvp,pset); pshcst(lvp); lvp^.cclass := pset; lvp^.pval := [];
+          if cstptrix = cstoccmax then error(254)
+          else begin
+            cstptrix := cstptrix+1; cstptr[cstptrix] := lvp;
+            gen2(51(*ldc*),5,cstptrix);
+            gettmp(tmpoff,fsp^.size,true);
+            gen2(50(*lda*),level,tmpoff);
+            gen3(28(*uni*),gattr.typtr^.size,setsize,fsp^.size);
+            gattr.typtr := fsp;
+            gattr.kind := varbl; gattr.access := indrct; gattr.idplmt := 0
+          end
+        end
   end;
 
   procedure expression(fsys: setofsys; threaten: boolean); forward;
@@ -7529,6 +7650,7 @@ end;
           test: boolean; match: boolean; e: boolean; mm: boolean;
           pasg: boolean; { is the write of a property }
           riplbl: integer; rp: ripptr; tmpoff: stkoff; lsize2: addrrange;
+          stg: stp; { saves the set destined for }
     { This overload does not match, sequence to the next, same parameter.
       Set sets fcp -> new proc/func, nxt -> next parameter in new list. 
       fcp = nil, nxt = nil for no next found. }
@@ -7652,7 +7774,12 @@ end;
             else
               begin varp := false;
                 if nxt <> nil then varp := (nxt^.vkind = formal) and (nxt^.part <> ptview);
+                { a set expression is destined for the parameter }
+                stg := settgt; settgt := nil;
+                if nxt <> nil then if nxt^.idtype <> nil then
+                  if nxt^.idtype^.form = power then settgt := nxt^.idtype;
                 expression(fsys + [comma,rparent], varp);
+                settgt := stg;
                 { find the appropriate overload }
                 match := false;
                 repeat
@@ -7734,6 +7861,12 @@ end;
                                   alignu(parmptr,locpar)
                                 end else begin
                                   loadaddress;
+                                  { a set is passed as one of the size of the
+                                    parameter }
+                                  if lsp^.form = power then begin
+                                    if debug then checkbnds(lsp);
+                                    setext(lsp)
+                                  end;
                                   fixpar(lsp,gattr.typtr);
                                   if iscconv(fcp) then
                                     if stringt(lsp) then
@@ -8134,16 +8267,37 @@ end;
 
     procedure simpleexpression(fsys: setofsys; threaten: boolean);
       var lattr: attr; lop: operatort; fsy: symbol; fop: operatort; fcp: ctp;
-          tmpoff: stkoff; vc: integer;
+          vc: integer;
 
       procedure term(fsys: setofsys; threaten: boolean);
-        var lattr: attr; lop: operatort; fcp: ctp; tmpoff: stkoff;
+        var lattr: attr; lop: operatort; fcp: ctp;
             vc: integer;
 
         procedure factor(fsys: setofsys; threaten: boolean);
           var lcp,fcp: ctp; lvp: csp; varpart: boolean; inherit: boolean;
               cstpart: setty; lsp: stp; tattr, rattr: attr; test: boolean;
               tmpoff: stkoff; vc: integer;
+              ssz: integer; { size of the variable part of a set constructor }
+              msz: integer; { size of a member of it }
+
+          { place a member of a set constructor, a single value or a range
+            that is loaded, in a set of the size found for it, and join that
+            to the variable part of the constructor }
+          procedure setmbr(fop: oprange);
+          var nsz: integer;
+          begin
+            gettmp(tmpoff,msz,true);
+            gen2(50(*lda*),level,tmpoff);
+            gen1(fop,msz);
+            if varpart then begin
+              nsz := ssz; if msz > nsz then nsz := msz;
+              gettmp(tmpoff,nsz,true);
+              gen2(50(*lda*),level,tmpoff);
+              gen3(28(*uni*),ssz,msz,nsz); ssz := nsz
+            end else begin varpart := true; ssz := msz end;
+            gattr.kind := varbl; gattr.access := indrct; gattr.idplmt := 0
+          end;
+
         begin
           if not (sy in facbegsys) then
             begin error(58); skip(fsys + facbegsys);
@@ -8324,6 +8478,7 @@ end;
                   end;
         (*[*)     lbrack:
                   begin insymbol; cstpart := [ ]; varpart := false;
+                    ssz := setsize;
                     new(lsp,power); pshstc(lsp);
                     with lsp^ do
                       begin form:=power; elset:=nil;size:=setsize;
@@ -8339,6 +8494,7 @@ end;
                         repeat
                           expression(fsys + [comma,range,rbrack], false);
                           rattr.typtr := nil;
+                          msz := mbrlen(gattr);
                           if sy = range then begin insymbol;
                             { if the left side is not constant, load it
                               and coerce it to integer now }
@@ -8350,6 +8506,8 @@ end;
                             tattr := gattr;
                             expression(fsys + [comma,rbrack], false);
                             rattr := gattr; gattr := tattr;
+                            { the set holds either end of the range }
+                            if mbrlen(rattr) > msz then msz := mbrlen(rattr)
                           end;
                           if gattr.typtr <> nil then
                             if (gattr.typtr^.form <> scalar) and
@@ -8369,16 +8527,22 @@ end;
                                     else
                                       if comptypes(lsp^.elset,rattr.typtr) then
                                         begin
+                                          { constants that fit the base set
+                                            go to the constant part, others
+                                            are placed at run time }
+                                          test := false;
                                           if (gattr.kind = cst) and
-                                             (rattr.kind = cst) then
+                                             (rattr.kind = cst) then begin
                                             if (rattr.cval.ival < setlow) or
-                                               (rattr.cval.ival > sethigh) or
-                                               (gattr.cval.ival < setlow) or
-                                               (gattr.cval.ival > sethigh) then
+                                               (gattr.cval.ival < setlow) then
                                               error(304)
-                                            else
-                                              cstpart := cstpart+
-                                                [gattr.cval.ival..rattr.cval.ival]
+                                            else test :=
+                                              (rattr.cval.ival <= sethigh) and
+                                              (gattr.cval.ival <= sethigh)
+                                          end;
+                                          if test then
+                                            cstpart := cstpart+
+                                              [gattr.cval.ival..rattr.cval.ival]
                                           else
                                             begin
                                               if gattr.kind = cst then begin
@@ -8391,44 +8555,24 @@ end;
                                               gattr := tattr;
                                               if not comptypes(rattr.typtr,intptr)
                                               then gen0t(58(*ord*),rattr.typtr);
-                                              gettmp(tmpoff,setsize,true);
-                                              gen2(50(*lda*),level,tmpoff);
-                                              gen0(64(*rgs*));
-                                              if varpart then begin
-                                                gettmp(tmpoff,setsize,true);
-                                                gen2(50(*lda*),level,tmpoff);
-                                                gen0(28(*uni*))
-                                              end
-                                              else varpart := true;
-                                              gattr.kind := varbl;
-                                              gattr.access := indrct;
-                                              gattr.idplmt := 0
+                                              setmbr(64(*rgs*))
                                             end
                                         end
                                       else error(137)
                                   end else begin
-                                    if gattr.kind = cst then
-                                      if (gattr.cval.ival < setlow) or
-                                        (gattr.cval.ival > sethigh) then
+                                    test := false;
+                                    if gattr.kind = cst then begin
+                                      if gattr.cval.ival < setlow then
                                         error(304)
-                                      else
-                                        cstpart := cstpart+[gattr.cval.ival]
+                                      else test := gattr.cval.ival <= sethigh
+                                    end;
+                                    if test then
+                                      cstpart := cstpart+[gattr.cval.ival]
                                     else
                                       begin load;
                                         if not comptypes(gattr.typtr,intptr)
                                         then gen0t(58(*ord*),gattr.typtr);
-                                        gettmp(tmpoff,setsize,true);
-                                        gen2(50(*lda*),level,tmpoff);
-                                        gen0(23(*sgs*));
-                                        if varpart then begin
-                                          gettmp(tmpoff,setsize,true);
-                                          gen2(50(*lda*),level,tmpoff);
-                                          gen0(28(*uni*))
-                                        end
-                                        else varpart := true;
-                                        gattr.kind := varbl;
-                                        gattr.access := indrct;
-                                        gattr.idplmt := 0
+                                        setmbr(23(*sgs*))
                                       end
                                   end;
                                   lsp^.elset := gattr.typtr;
@@ -8451,13 +8595,15 @@ end;
                               begin cstptrix := cstptrix + 1;
                                 cstptr[cstptrix] := lvp;
                                 gen2(51(*ldc*),5,cstptrix);
-                                gettmp(tmpoff,setsize,true);
+                                gettmp(tmpoff,ssz,true);
                                 gen2(50(*lda*),level,tmpoff);
-                                gen0(28(*uni*));
+                                gen3(28(*uni*),ssz,setsize,ssz);
                                 gattr.kind := varbl; gattr.access := indrct;
                                 gattr.idplmt := 0
                               end
-                          end
+                          end;
+                        { the set is of the size of its largest member }
+                        lsp^.size := ssz
                       end
                     else
                       begin new(lvp,pset); pshcst(lvp);
@@ -8523,11 +8669,7 @@ end;
                                (lattr.typtr = gattr.typtr) then genrl(16(*mpr*),gattr.typtr)
                             else if (lattr.typtr^.form=power) and
                                     comptypes(lattr.typtr,gattr.typtr) then begin
-                              gettmp(tmpoff,setsize,true);
-                              gen2(50(*lda*),level,tmpoff);
-                              gen0(12(*int*));
-                              gattr.kind := varbl; gattr.access := indrct;
-                              gattr.idplmt := 0
+                              setopr(12(*int*), lattr)
                             end
                             else begin error(134); gattr.typtr:=nil end
                           end
@@ -8681,11 +8823,8 @@ end;
                        if lop = plus then genrl(3(*adr*),gattr.typtr) else genrl(22(*sbr*),gattr.typtr)
                      end else if (lattr.typtr^.form=power) and
                                  comptypes(lattr.typtr,gattr.typtr) then begin
-                       gettmp(tmpoff,setsize,true);
-                       gen2(50(*lda*),level,tmpoff);
-                       if lop = plus then gen0(28(*uni*)) else gen0(5(*dif*));
-                       gattr.kind := varbl; gattr.access := indrct;
-                       gattr.idplmt := 0
+                       if lop = plus then setopr(28(*uni*), lattr)
+                       else setopr(5(*dif*), lattr)
                      end else begin error(134); gattr.typtr:=nil end
                    end
                  end
@@ -8740,7 +8879,7 @@ end;
           if lop = inop then
             if gattr.typtr^.form = power then
               if comptypes(lattr.typtr,gattr.typtr^.elset) then
-                gen0(11(*inn*))
+                gen1(11(*inn*),gattr.typtr^.size)
               else begin error(129); gattr.typtr := nil end
             else begin error(130); gattr.typtr := nil end
           else if lngt(lattr.typtr) or lngt(gattr.typtr) then
@@ -8793,7 +8932,8 @@ end;
                       end;
                     power:
                       begin if lop in [ltop,gtop] then error(132);
-                        typind := 's'
+                        typind := 's';
+                        setcl := lattr.typtr^.size; setcr := gattr.typtr^.size
                       end;
                     arrays, arrayc:
                       begin
@@ -9433,12 +9573,14 @@ end;
                               begin error(169); lsp1 := nil end
                             else
                               begin getbounds(lsp1,lmin,lmax);
-                                if (lmin < setlow) or (lmax > sethigh)
-                                  then error(169);
+                                { a set is of any size, from member 0 }
+                                if lmin < setlow then
+                                  begin error(169); lmax := sethigh end
                               end;
                         new(lsp,power); pshstc(lsp);
                         with lsp^ do
                           begin form:=power; elset:=lsp1; size:=setsize;
+                                if lsp1 <> nil then size := setlen(lmax);
                                 packing := ispacked; matchpack := true end;
                       end
                     else
@@ -9744,6 +9886,8 @@ end;
                     end;
           power: begin { get value to satisfy entry }
                    constexpr(fsys,lsp1,fvalu);
+                   { a fixed set is a base set }
+                   if lsp^.size <> setsize then error(291);
                    if comptypes(lsp, lsp1) then begin
                      if prcode then begin
                        write(prr, 'c p (');
@@ -11130,6 +11274,7 @@ end;
             vec, adv, spl, vfix, mm: boolean; fcp3: ctp;
             adrtmp: stkoff; ltop, lend: array [1..2] of integer;
             lmin, lmax, vd, d: integer; sp: stp;
+            stg: stp; { saves the set destined for }
       begin 
         tagasc := false; selector(fsys + [becomes],fcp,skp);
         if (sy = becomes) or skp then
@@ -11240,7 +11385,12 @@ end;
             if prpret then selector(fsys, prpres, true)
             else begin
               if not adv then insymbol;
-              vecmode := vec; expression(fsys, false); vecmode := false
+              { a set expression is destined for the set assigned }
+              stg := settgt; settgt := nil;
+              if lattr.typtr <> nil then
+                if lattr.typtr^.form = power then settgt := lattr.typtr;
+              vecmode := vec; expression(fsys, false); vecmode := false;
+              settgt := stg
             end;
             schrcst := ischrcst(gattr);
             if (lattr.typtr <> nil) and (gattr.typtr <> nil) then
@@ -11289,9 +11439,14 @@ end;
                      gen0t(26(*sto*),lattr.typtr)
                   else case lattr.typtr^.form of
                     longs: gen1(40(*mov*),lattr.typtr^.size);
-                    scalar,
-                    subrange,
                     power: begin
+                             if debug then checkbnds(lattr.typtr);
+                             { a shorter set is extended to the variable }
+                             setext(lattr.typtr);
+                             gen1(40(*mov*),lattr.typtr^.size)
+                           end;
+                    scalar,
+                    subrange: begin
                                 if debug then checkbnds(lattr.typtr);
                                 { onstack from expr }
                                 if gattr.kind = expr then store(lattr)
@@ -13518,6 +13673,7 @@ end;
     vecmode := false; vectyp := nil; veccnt := 0; vecdms := 1;
     prpasg := false; prpres := nil; prpfin := false;
     moddes := false; modtry := false; modnxt := 0;
+    settgt := nil; setcl := setsize; setcr := setsize;
     vecfix := true;
     vecidx[1] := 0; vecidx[2] := 0; veclen[1] := 0; veclen[2] := 0;
     veclnt[1] := 0; veclnt[2] := 0;

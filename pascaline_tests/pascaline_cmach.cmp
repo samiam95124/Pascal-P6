@@ -1338,6 +1338,32 @@ prop20: 14 s/b 14
 prop21: 15 s/b 15
 prop22: 2 s/b 2
 prop23: 9 8 s/b 9 8
+nset1: 1000 s/b 1000
+nset2: 5 300 301 302 303 s/b 5 300 301 302 303
+nset3: 3 40000 s/b 3 40000
+nset4: 50000 50001 s/b 50000 50001
+nset5: 700 701 702 703 999 s/b 700 701 702 703 999
+nset6: 7 100 s/b 7 100
+nset7: s/b
+nset8: 1 2 200 s/b 1 2 200
+nset9: 7 100 700 701 702 703 999 50000 50001 s/b 7 100 700 701 702 703 999 50000 50001
+nset10: 700 701 702 703 999 s/b 700 701 702 703 999
+nset11: 7 100 50000 50001 s/b 7 100 50000 50001
+nset12: 7 100 s/b 7 100
+nset13: 7 100 s/b 7 100
+nset14: false false  true  true s/b false false  true  true
+nset15:  true  true false s/b  true  true false
+nset16:  true false  true false s/b  true false  true false
+nset17:  true  true false s/b  true  true false
+nset18:  true false  true false false  true s/b  true false  true false false  true
+nset19: 700 701 702 703 999 60000 s/b 700 701 702 703 999 60000
+nset20: 1 2 60000 s/b 1 2 60000
+nset21: 50 500 s/b 50 500
+nset22: 7 50 500 s/b 7 50 500
+nset23: 0 500 1000 1 2 s/b 0 500 1000 1 2
+nset24: 1 1000 s/b 1 1000
+nset25: 0 32768 65535 s/b 0 32768 65535
+nset26: 0 10000 20000 30000 40000 50000 60000 s/b 0 10000 20000 30000 40000 50000 60000
 um1:
 This is the used module: 87
 s/b

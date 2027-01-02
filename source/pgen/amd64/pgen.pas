@@ -2309,9 +2309,10 @@ override procedure assemble; (*translate symbolic code into machine code and sto
           wrtins(' movq $0,%1 # load high bound', ep^.vi2, argr(2));
           if ep^.l^.r1 <> argr(3) then
             wrtins(' movq %1,%2 # set addr to argument 3', ep^.l^.r1, argr(3));
-          wrtcps(' call psystem_chksetbnd # check set in bounds');
-          if ep^.r1 <> ep^.l^.r1 then
-            wrtins(' movq %1,%2 # move addr to result', ep^.l^.r1, ep^.r1)
+          wrtins(' movq $0,%1 # load size of set', ep^.q, argr(4));
+          wrtcps(' call psystem_nchksetbnd # check set in bounds');
+          if ep^.r1 <> rgrax then
+            wrtins(' movq %rax,%1 # move addr to result', ep^.r1)
         end;
 
         {ckla}
@@ -2334,13 +2335,15 @@ override procedure assemble; (*translate symbolic code into machine code and sto
 
         {equs,neqs,geqs,leqs}
         140,146,152,164: begin
+          wrtins(' movq $0,%1 # load size of left', ep^.q, argr(3));
+          wrtins(' movq $0,%1 # load size of right', ep^.q1, argr(4));
           case ep^.op of
-            140: wrtcps(' call psystem_setequ # check set equal');
+            140: wrtcps(' call psystem_nsetequ # check set equal');
             146: begin
-              wrtcps(' call psystem_setequ # check set equal');
+              wrtcps(' call psystem_nsetequ # check set equal');
               wrtins(' xor $0,%rax # invert equal status', 1);
             end;
-            152,164: wrtcps(' call psystem_setinc # check set inclusion');
+            152,164: wrtcps(' call psystem_nsetinc # check set inclusion');
           end;
           if ep^.r1 <> rgrax then
             wrtins(' movq %rax,%1 # move result to final register', ep^.r1)
@@ -2395,9 +2398,10 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         32: begin
           if ep^.r^.r1 <> argr(2) then
             wrtins(' movq %1,%2 # set destination', ep^.r^.r1, argr(2));
-          wrtcps(' call psystem_setsgl # make singleton set');
-          if ep^.r1 <> ep^.r^.r1 then
-            wrtins(' movq %1,%2 # move dest addr to result', ep^.r^.r1, ep^.r1);
+          wrtins(' movq $0,%1 # load size of set', ep^.q, argr(3));
+          wrtcps(' call psystem_nsetsgl # make singleton set');
+          if ep^.r1 <> rgrax then
+            wrtins(' movq %rax,%1 # move dest addr to result', ep^.r1);
         end;
 
         {flt,flo}
@@ -2593,28 +2597,36 @@ override procedure assemble; (*translate symbolic code into machine code and sto
 
         {dif,int,uni}
         45,46,47: begin
-          { copy src1 to dest }
-          wrtins(' movq %1,%rdi # set dest', ep^.x1^.r1);
-          wrtins(' movq %1,%rsi # set src1', ep^.l^.r1);
-          wrtins(' movsq # copy src1 to dest');
-          wrtins(' movsq');
-          wrtins(' movsq');
-          wrtins(' movsq');
-          { call psystem op with dest, src2 }
-          wrtins(' movq %1,%2 # set dest', ep^.x1^.r1, argr(1));
-          wrtins(' movq %1,%2 # set src2', ep^.r^.r1, argr(2));
+          { the sizes of the left, the right and the result go in a list on
+            the stack, which the runtime is given the address of }
+          wrtins(' pushq $0 # place size of result', ep^.q2);
+          wrtins(' pushq $0 # place size of right', ep^.q1);
+          wrtins(' pushq $0 # place size of left', ep^.q);
+          { place the sets through the stack, so that no register is lost
+            whichever ones they are in }
+          wrtins(' pushq %1 # save dest', ep^.x1^.r1);
+          wrtins(' pushq %1 # save left', ep^.l^.r1);
+          wrtins(' pushq %1 # save right', ep^.r^.r1);
+          wrtins(' popq %1 # set right', argr(3));
+          wrtins(' popq %1 # set left', argr(2));
+          wrtins(' popq %1 # set dest', argr(1));
+          wrtins(' movq %rsp,%1 # index sizes', argr(4));
+          stkadr := stkadr-3*intsize;
           case ep^.op of
-            45: wrtcps(' call psystem_setdif # find set difference');
-            46: wrtcps(' call psystem_setint # find set intersection');
-            47: wrtcps(' call psystem_setuni # find set union');
+            45: wrtcps(' call psystem_nsetdifl # find set difference');
+            46: wrtcps(' call psystem_nsetintl # find set intersection');
+            47: wrtcps(' call psystem_nsetunil # find set union');
           end;
-          if ep^.r1 <> ep^.x1^.r1 then
-            wrtins(' movq %1,%2 # move dest addr to result', ep^.x1^.r1, ep^.r1)
+          wrtins(' addq $0,%rsp # remove sizes', 3*intsize);
+          stkadr := stkadr+3*intsize;
+          if ep^.r1 <> rgrax then
+            wrtins(' movq %rax,%1 # move dest addr to result', ep^.r1)
         end;
 
         {inn}
         48: begin
-          wrtcps(' call psystem_setsin # find set membership');
+          wrtins(' movq $0,%1 # load size of set', ep^.q, argr(3));
+          wrtcps(' call psystem_nsetsin # find set membership');
           if ep^.r1 <> rgrax then
             wrtins(' movq %rax,%1 # move result to target reg', ep^.r1)
         end;
@@ -2748,9 +2760,10 @@ override procedure assemble; (*translate symbolic code into machine code and sto
         110: begin
           if ep^.x1^.r1 <> argr(3) then
             wrtins(' movq %1,%2 # set destination', ep^.x1^.r1, argr(3));
-          wrtcps(' call psystem_setrgs # set range of values');
-          if ep^.r1 <> ep^.x1^.r1 then
-            wrtins(' movq %1,%2 # move dest addr to result', ep^.x1^.r1, ep^.r1);
+          wrtins(' movq $0,%1 # load size of set', ep^.q, argr(4));
+          wrtcps(' call psystem_nsetrgs # set range of values');
+          if ep^.r1 <> rgrax then
+            wrtins(' movq %rax,%1 # move dest addr to result', ep^.r1);
         end;
 
         { 181-186: reserved (dup retired) }
@@ -3508,6 +3521,7 @@ begin { assemble }
 
     {chki,chks,chkb,chkc,ckla,chkx,chku}
     26, 97, 98, 99, 190, 199, 261: begin getint(lb); getint(ub);
+      if op = 97 then getsiz(q); { size of set }
       getexp(ep); popstk(ep^.l); 
       pshstk(ep); ep^.vi := lb; ep^.vi2 := ub
     end;
@@ -3555,24 +3569,32 @@ begin { assemble }
     {grts,less}
     158,170: error('Invalid operand');
 
-    {equa,equi,equr,equb,equs,equc}
-    17, 137, 138, 139, 140, 141,
-    {neqa,neqi,neqr,neqb,neqs,neqc}
-    18, 143, 144, 145, 146, 147,
-    {geqi,geqr,geqb,geqs,geqc}
-    149, 150, 151, 152, 153,
+    {equs,neqs,geqs,leqs}
+    140, 146, 152, 164: begin
+      getsiz(q); getsiz(q1); { sizes of the left and the right }
+      { reverse order for leqs, and the sizes with it }
+      if op = 164 then begin q2 := q; q := q1; q1 := q2 end;
+      getexp(ep);
+      if op = 164 then begin popstk(ep^.l); popstk(ep^.r) end
+      else begin popstk(ep^.r); popstk(ep^.l) end;
+      pshstk(ep)
+    end;
+
+    {equa,equi,equr,equb,equc}
+    17, 137, 138, 139, 141,
+    {neqa,neqi,neqr,neqb,neqc}
+    18, 143, 144, 145, 147,
+    {geqi,geqr,geqb,geqc}
+    149, 150, 151, 153,
     {grti,grtr,grtb,grtc}
     20, 155, 156, 157, 159,
-    {leqi,leqr,leqb,leqs,leqc}
-    161, 162, 163, 164, 165,
+    {leqi,leqr,leqb,leqc}
+    161, 162, 163, 165,
     {lesi,lesr,lesb,lesc}
     167, 168, 169, 171,
     {grtu,gequ,lesu,lequ}
     264, 265, 266, 267: begin
-      getexp(ep); 
-      { reverse order for leqs }
-      if op = 164 then begin popstk(ep^.l); popstk(ep^.r) end
-      else begin popstk(ep^.r); popstk(ep^.l) end;
+      getexp(ep); popstk(ep^.r); popstk(ep^.l);
       pshstk(ep)
     end;
 
@@ -3591,6 +3613,7 @@ begin { assemble }
 
     {sgs}
     32: begin
+      getsiz(q); { size of set }
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 
@@ -3630,14 +3653,23 @@ begin { assemble }
       getexp(ep); popstk(ep^.l); pshstk(ep)
     end;
 
-    {and,ior,xor,inn,mod,mpi,mpr,dvi,dvr,mpu,dvu,mdu,andu,ioru,xoru}
-    43,44,48,49,51,52,53,54,206,258,259,260,268,269,270,
+    {inn}
+    48: begin
+      getsiz(q); { size of set }
+      getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
+    end;
+
+    {and,ior,xor,mod,mpi,mpr,dvi,dvr,mpu,dvu,mdu,andu,ioru,xoru}
+    43,44,49,51,52,53,54,206,258,259,260,268,269,270,
     311{mpsi},314{mpsu}: begin
       getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 
     {dif,int,uni,rgs}
     45,46,47,110: begin
+      { rgs has the size of the set, the others the sizes of the left, the
+        right and the result }
+      getsiz(q); if op <> 110 then begin getsiz(q1); getsiz(q2) end;
       getexp(ep); popstk(ep^.x1); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
     end;
 

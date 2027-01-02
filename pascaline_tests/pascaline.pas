@@ -527,6 +527,54 @@ begin
 
 end;
 
+{ sets of any size }
+
+const nst_cs = [1, 2, 200];
+
+type nst_big = set of 0..65535;
+     nst_mid = set of 0..1000;
+     nst_sml = set of 0..100;
+     nst_rec = record a: integer; s: nst_mid; b: integer end;
+
+var nst_b1, nst_b2: nst_big;
+    nst_m1, nst_m2: nst_mid;
+    nst_s1, nst_s2: nst_sml;
+    nst_i:  0..65535;
+    nst_j:  0..50;
+    nst_k:  integer;
+    nst_r:  nst_rec;
+    nst_p:  ^nst_big;
+    nst_a:  array [1..3] of nst_mid;
+
+{ write the members of a set }
+procedure nst_wrt(s: nst_big);
+
+var i: integer;
+
+begin
+
+   for i := 0 to 65535 do if i in s then write(i:1, ' ')
+
+end;
+
+{ set function, with a parameter shorter than the result }
+function nst_f(s: nst_mid): nst_big;
+
+begin
+
+   nst_f := s+[60000]
+
+end;
+
+{ variable and value set parameters }
+procedure nst_vp(var x: nst_mid; y: nst_sml);
+
+begin
+
+   x := x+y
+
+end;
+
 { properties }
 
 type prp_rec = record a, b: integer end;
@@ -3412,6 +3460,82 @@ begin
    pascaline2.prp_q := 4;
    writeln('prop23: ', pascaline2.prp_q:1, ' ', pascaline2.prp_j:1,
            ' s/b 9 8');
+
+{*******************************************************************************
+
+                              Sets of any size
+
+A set is of the size its base type needs, from member 0, and sets of different
+sizes are used together.
+
+*******************************************************************************}
+
+   { constructors }
+   write('nset1: '); nst_b1 := [1000]; nst_wrt(nst_b1); writeln('s/b 1000');
+   write('nset2: '); nst_b1 := [300..303, 5]; nst_wrt(nst_b1);
+   writeln('s/b 5 300 301 302 303');
+   write('nset3: '); nst_i := 40000; nst_b1 := [nst_i, 3]; nst_wrt(nst_b1);
+   writeln('s/b 3 40000');
+   write('nset4: '); nst_k := 50000; nst_b1 := [nst_k, nst_k+1];
+   nst_wrt(nst_b1); writeln('s/b 50000 50001');
+   write('nset5: '); nst_k := 700; nst_m1 := [nst_k..nst_k+3, 999];
+   nst_wrt(nst_m1); writeln('s/b 700 701 702 703 999');
+   write('nset6: '); nst_j := 7; nst_s1 := [nst_j, 100]; nst_wrt(nst_s1);
+   writeln('s/b 7 100');
+   write('nset7: '); nst_b2 := [1]; nst_b2 := []; nst_wrt(nst_b2);
+   writeln('s/b');
+   write('nset8: '); nst_b2 := nst_cs; nst_wrt(nst_b2); writeln('s/b 1 2 200');
+   { operators on sets of different sizes }
+   write('nset9: '); nst_b2 := nst_b1+nst_m1+nst_s1; nst_wrt(nst_b2);
+   writeln('s/b 7 100 700 701 702 703 999 50000 50001');
+   write('nset10: '); nst_m2 := nst_b2*nst_m1; nst_wrt(nst_m2);
+   writeln('s/b 700 701 702 703 999');
+   write('nset11: '); nst_b2 := nst_b2-nst_m1; nst_wrt(nst_b2);
+   writeln('s/b 7 100 50000 50001');
+   write('nset12: '); nst_s2 := nst_s1*nst_b2; nst_wrt(nst_s2);
+   writeln('s/b 7 100');
+   write('nset13: '); nst_s2 := nst_b2-[200..65535]; nst_wrt(nst_s2);
+   writeln('s/b 7 100');
+   { comparisons of sets of different sizes }
+   writeln('nset14: ', nst_s1 = nst_b2, ' ', nst_b2 = nst_s1, ' ',
+           nst_s1 <> nst_b2, ' ', [7, 100] = nst_s1,
+           ' s/b false false  true  true');
+   nst_b2 := nst_s1;
+   writeln('nset15: ', nst_s1 = nst_b2, ' ', nst_b2 = nst_s1, ' ',
+           nst_s1 <> nst_b2, ' s/b  true  true false');
+   nst_b2 := nst_b2+[60000];
+   writeln('nset16: ', nst_s1 <= nst_b2, ' ', nst_b2 <= nst_s1, ' ',
+           nst_b2 >= nst_s1, ' ', nst_s1 >= nst_b2,
+           ' s/b  true false  true false');
+   writeln('nset17: ', [nst_j] <= nst_b2, ' ', [60000] <= nst_b2, ' ',
+           [60001] <= nst_b2, ' s/b  true  true false');
+   { membership }
+   writeln('nset18: ', 60000 in nst_b2, ' ', 60001 in nst_b2, ' ',
+           7 in nst_b2, ' ', nst_k in nst_s1, ' ', 65535 in nst_b2, ' ',
+           nst_i in [40000..40010], ' s/b  true false  true false false  true');
+   { function result and parameters }
+   write('nset19: '); nst_b1 := nst_f(nst_m1); nst_wrt(nst_b1);
+   writeln('s/b 700 701 702 703 999 60000');
+   write('nset20: '); nst_b1 := nst_f([1, 2]); nst_wrt(nst_b1);
+   writeln('s/b 1 2 60000');
+   write('nset21: '); nst_m1 := [500]; nst_s1 := [50]; nst_vp(nst_m1, nst_s1);
+   nst_wrt(nst_m1); writeln('s/b 50 500');
+   write('nset22: '); nst_vp(nst_m1, [nst_j]); nst_wrt(nst_m1);
+   writeln('s/b 7 50 500');
+   { sets in structures }
+   write('nset23: '); nst_r.a := 1; nst_r.b := 2; nst_r.s := [1000, 0];
+   nst_r.s := nst_r.s+[500]; nst_wrt(nst_r.s);
+   writeln(nst_r.a:1, ' ', nst_r.b:1, ' s/b 0 500 1000 1 2');
+   write('nset24: '); nst_a[1] := [1]; nst_a[2] := [1000];
+   nst_a[3] := nst_a[1]+nst_a[2]; nst_wrt(nst_a[3]); writeln('s/b 1 1000');
+   write('nset25: '); new(nst_p); nst_p^ := [65535, 0];
+   nst_p^ := nst_p^+[32768]; nst_wrt(nst_p^); dispose(nst_p);
+   writeln('s/b 0 32768 65535');
+   { a set built in a loop }
+   write('nset26: '); nst_b1 := [];
+   for nst_k := 0 to 65535 do
+      if nst_k mod 10000 = 0 then nst_b1 := nst_b1+[nst_k];
+   nst_wrt(nst_b1); writeln('s/b 0 10000 20000 30000 40000 50000 60000');
 
 {*******************************************************************************
 

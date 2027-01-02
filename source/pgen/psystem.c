@@ -7276,6 +7276,308 @@ void psystem_setrgs(
 
 /** ****************************************************************************
 
+Sets of any size
+
+The routines that follow work on sets of any size. A set is a string of bits
+from member 0 up, member n being bit n%8 of byte n/8. Each routine is given the
+size in bytes of each of its sets, and the part of a set past its size reads as
+empty. The routines above, for sets of the base size, are kept for code that was
+generated before sets of any size.
+
+*******************************************************************************/
+
+/* get byte i of set s, of size l */
+#define SETBYT(s, l, i) ((i) < (l)? (s)[i]: 0)
+
+/** ****************************************************************************
+
+Set singleton set, any size
+
+Clears the given set and sets the single bit given. Expects the bit, the set and
+the size of the set. Returns the set.
+
+*******************************************************************************/
+
+unsigned char* psystem_nsetsgl(
+    /* bit to set */  long           b,
+    /* set */         unsigned char* s,
+    /* size of set */ long           n
+)
+
+{
+
+    long i;
+
+    if (b < 0 || b >= n*8) errore(modnam, __LINE__, SETELEMENTOUTOFRANGE);
+    for (i = 0; i < n; i++) s[i] = 0;
+    s[b/8] |= 1<<b%8;
+
+    return (s);
+
+}
+
+/** ****************************************************************************
+
+Set range of elements, any size
+
+Sets a range of elements in a set, from low to high. Expects the low index and
+high index, the set to operate on, and the size of the set. Returns the set.
+
+*******************************************************************************/
+
+unsigned char* psystem_nsetrgs(
+    /* set element low */  long           l,
+    /* set element high */ long           h,
+    /* set  */             unsigned char* s,
+    /* size of set */      long           n
+)
+
+{
+
+    long i;
+
+    if (l > h) { i = l; l = h; h = i; }
+    if (l < 0 || h >= n*8) errore(modnam, __LINE__, SETELEMENTOUTOFRANGE);
+    for (i = 0; i < n; i++) s[i] = 0;
+    for (i = l; i <= h; i++) s[i/8] |= 1<<i%8;
+
+    return (s);
+
+}
+
+/** ****************************************************************************
+
+Find set difference, any size
+
+Places in set d the elements of set a that are not in set b. Expects the three
+sets and the sizes of a, b and d.
+
+*******************************************************************************/
+
+void psystem_nsetdif(
+    /* result set d */ unsigned char* d,
+    /* set a */        unsigned char* a,
+    /* set b */        unsigned char* b,
+    /* size of a */    long           al,
+    /* size of b */    long           bl,
+    /* size of d */    long           dl
+)
+
+{
+
+    long i;
+
+    for (i = 0; i < dl; i++) d[i] = SETBYT(a, al, i) & ~SETBYT(b, bl, i);
+
+}
+
+/** ****************************************************************************
+
+Find set intersection, any size
+
+Places in set d the elements that are in both set a and set b. Expects the three
+sets and the sizes of a, b and d.
+
+*******************************************************************************/
+
+void psystem_nsetint(
+    /* result set d */ unsigned char* d,
+    /* set a */        unsigned char* a,
+    /* set b */        unsigned char* b,
+    /* size of a */    long           al,
+    /* size of b */    long           bl,
+    /* size of d */    long           dl
+)
+
+{
+
+    long i;
+
+    for (i = 0; i < dl; i++) d[i] = SETBYT(a, al, i) & SETBYT(b, bl, i);
+
+}
+
+/** ****************************************************************************
+
+Find set union, any size
+
+Places in set d the elements that are in either set a or set b. Expects the
+three sets and the sizes of a, b and d. The elements past the size of d are not
+held.
+
+*******************************************************************************/
+
+void psystem_nsetuni(
+    /* result set d */ unsigned char* d,
+    /* set a */        unsigned char* a,
+    /* set b */        unsigned char* b,
+    /* size of a */    long           al,
+    /* size of b */    long           bl,
+    /* size of d */    long           dl
+)
+
+{
+
+    long i;
+
+    for (i = 0; i < dl; i++) d[i] = SETBYT(a, al, i) | SETBYT(b, bl, i);
+
+}
+
+/** ****************************************************************************
+
+Set operators with the sizes in a list
+
+These are the set difference, intersection and union for a caller that has four
+register parameters. The sizes of a, b and d are given as a list of three. They
+return the result set.
+
+*******************************************************************************/
+
+unsigned char* psystem_nsetdifl(unsigned char* d, unsigned char* a,
+                                unsigned char* b, long* l)
+
+{
+
+    psystem_nsetdif(d, a, b, l[0], l[1], l[2]);
+
+    return (d);
+
+}
+
+unsigned char* psystem_nsetintl(unsigned char* d, unsigned char* a,
+                                unsigned char* b, long* l)
+
+{
+
+    psystem_nsetint(d, a, b, l[0], l[1], l[2]);
+
+    return (d);
+
+}
+
+unsigned char* psystem_nsetunil(unsigned char* d, unsigned char* a,
+                                unsigned char* b, long* l)
+
+{
+
+    psystem_nsetuni(d, a, b, l[0], l[1], l[2]);
+
+    return (d);
+
+}
+
+/** ****************************************************************************
+
+Find set membership, any size
+
+Finds if the element of the set exists. Expects the element number, the set and
+the size of the set. Returns true if the element is included, otherwise false.
+An element outside the set is not a member.
+
+*******************************************************************************/
+
+boolean psystem_nsetsin(
+    /* set element */ long           i,
+    /* set  */        unsigned char* s,
+    /* size of set */ long           n
+)
+
+{
+
+    if (i < 0 || i >= n*8) return (FALSE);
+
+    return (!!(s[i/8] & 1<<i%8));
+
+}
+
+/** ****************************************************************************
+
+Find set equality, any size
+
+Finds if set a and set b hold the same elements.
+
+*******************************************************************************/
+
+boolean psystem_nsetequ(
+    /* set a */     unsigned char* a,
+    /* set b */     unsigned char* b,
+    /* size of a */ long           al,
+    /* size of b */ long           bl
+)
+
+{
+
+    long i;
+    long m;
+
+    m = al; if (bl > m) m = bl;
+    for (i = 0; i < m; i++)
+        if (SETBYT(a, al, i) != SETBYT(b, bl, i)) return (FALSE);
+
+    return (TRUE);
+
+}
+
+/** ****************************************************************************
+
+Find set inclusion, any size
+
+Finds if all of the elements of b are in a.
+
+*******************************************************************************/
+
+boolean psystem_nsetinc(
+    /* set a */     unsigned char* a,
+    /* set b */     unsigned char* b,
+    /* size of a */ long           al,
+    /* size of b */ long           bl
+)
+
+{
+
+    long i;
+
+    for (i = 0; i < bl; i++)
+        if ((SETBYT(a, al, i) & b[i]) != b[i]) return (FALSE);
+
+    return (TRUE);
+
+}
+
+/** ****************************************************************************
+
+Check set bounds, any size
+
+Given a low and high bounds for the set base type, checks if the given set lies
+only within the bounds. That is, there are no members of the set that lie
+outside the bounds. Expects the bounds, the set and the size of the set. Returns
+the set.
+
+*******************************************************************************/
+
+unsigned char* psystem_nchksetbnd(
+    /* low bound */   long           low,
+    /* high bound */  long           high,
+    /* set */         unsigned char* s,
+    /* size of set */ long           n
+)
+
+{
+
+    long i, j;
+
+    for (i = 0; i < n; i++) if (s[i])
+        for (j = 0; j < 8; j++) if (s[i] & 1<<j)
+            if (i*8+j < low || i*8+j > high)
+                errore(modnam, __LINE__, SETELEMENTOUTOFRANGE);
+
+    return (s);
+
+}
+
+/** ****************************************************************************
+
 Pack array
 
 Copies an array from source unpacked array to destination packed array. The 

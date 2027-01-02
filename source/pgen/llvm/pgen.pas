@@ -3388,9 +3388,9 @@ override procedure assemble;
             end;
             {chks}
             97: begin
-               declfn('psystem_chksetbnd', 'void', '(i64, i64, i64)');
-               oins; os('call void @psystem_chksetbnd(i64 '); oi(ep^.vi); os(', i64 '); oi(ep^.vi2);
-               os(', i64 '); ov(ep^.l^.r1a); oc(')'); ol;
+               declfn('psystem_nchksetbnd', 'void', '(i64, i64, i64, i64)');
+               oins; os('call void @psystem_nchksetbnd(i64 '); oi(ep^.vi); os(', i64 '); oi(ep^.vi2);
+               os(', i64 '); ov(ep^.l^.r1a); os(', i64 '); oi(ep^.q); oc(')'); ol;
                ep^.r1a := ep^.l^.r1a; ep^.r2a := ep^.l^.r2a
             end;
             {ckla}
@@ -3409,16 +3409,18 @@ override procedure assemble;
             {equs,neqs,geqs,leqs}
             140,146,152,164: begin
                if ep^.op in [140, 146] then begin
-                  declfn('psystem_setequ', 'i64', '(i64, i64)');
+                  declfn('psystem_nsetequ', 'i64', '(i64, i64, i64, i64)');
                   v := newv;
-                  oins; ov(v); os(' = call i64 @psystem_setequ(i64 '); ov(ep^.l^.r1a);
-                  os(', i64 '); ov(ep^.r^.r1a); oc(')'); ol;
+                  oins; ov(v); os(' = call i64 @psystem_nsetequ(i64 '); ov(ep^.l^.r1a);
+                  os(', i64 '); ov(ep^.r^.r1a); os(', i64 '); oi(ep^.q);
+                  os(', i64 '); oi(ep^.q1); oc(')'); ol;
                   if ep^.op = 146 then ep^.r1a := binii('xor', v, 1) else ep^.r1a := v
                end else begin
-                  declfn('psystem_setinc', 'i64', '(i64, i64)');
+                  declfn('psystem_nsetinc', 'i64', '(i64, i64, i64, i64)');
                   v := newv;
-                  oins; ov(v); os(' = call i64 @psystem_setinc(i64 '); ov(ep^.l^.r1a);
-                  os(', i64 '); ov(ep^.r^.r1a); oc(')'); ol;
+                  oins; ov(v); os(' = call i64 @psystem_nsetinc(i64 '); ov(ep^.l^.r1a);
+                  os(', i64 '); ov(ep^.r^.r1a); os(', i64 '); oi(ep^.q);
+                  os(', i64 '); oi(ep^.q1); oc(')'); ol;
                   ep^.r1a := v
                end
             end;
@@ -3447,9 +3449,9 @@ override procedure assemble;
 
             {sgs}
             32: begin
-               declfn('psystem_setsgl', 'void', '(i64, i64)');
-               oins; os('call void @psystem_setsgl(i64 '); ov(ep^.l^.r1a); os(', i64 ');
-               ov(ep^.r^.r1a); oc(')'); ol;
+               declfn('psystem_nsetsgl', 'void', '(i64, i64, i64)');
+               oins; os('call void @psystem_nsetsgl(i64 '); ov(ep^.l^.r1a); os(', i64 ');
+               ov(ep^.r^.r1a); os(', i64 '); oi(ep^.q); oc(')'); ol;
                ep^.r1a := ep^.r^.r1a
             end;
 
@@ -3557,27 +3559,34 @@ override procedure assemble;
 
             {dif,int,uni}
             45,46,47: begin
-               { copy the first operand to the destination temp, then the
-                 psystem operation applies the second to it }
-               memcpy(ep^.x1^.r1a, ep^.l^.r1a, setsize);
+               { the psystem operation is given the destination temp, the two
+                 operands, and the sizes of the operands and the destination }
                case ep^.op of
-                  45: begin declfn('psystem_setdif', 'void', '(i64, i64)');
-                      oins; os('call void @psystem_setdif(i64 ') end;
-                  46: begin declfn('psystem_setint', 'void', '(i64, i64)');
-                      oins; os('call void @psystem_setint(i64 ') end;
-                  47: begin declfn('psystem_setuni', 'void', '(i64, i64)');
-                      oins; os('call void @psystem_setuni(i64 ') end
+                  45: begin
+                      declfn('psystem_nsetdif', 'void',
+                             '(i64, i64, i64, i64, i64, i64)');
+                      oins; os('call void @psystem_nsetdif(i64 ') end;
+                  46: begin
+                      declfn('psystem_nsetint', 'void',
+                             '(i64, i64, i64, i64, i64, i64)');
+                      oins; os('call void @psystem_nsetint(i64 ') end;
+                  47: begin
+                      declfn('psystem_nsetuni', 'void',
+                             '(i64, i64, i64, i64, i64, i64)');
+                      oins; os('call void @psystem_nsetuni(i64 ') end
                end;
-               ov(ep^.x1^.r1a); os(', i64 '); ov(ep^.r^.r1a); oc(')'); ol;
+               ov(ep^.x1^.r1a); os(', i64 '); ov(ep^.l^.r1a); os(', i64 ');
+               ov(ep^.r^.r1a); os(', i64 '); oi(ep^.q); os(', i64 '); oi(ep^.q1);
+               os(', i64 '); oi(ep^.q2); oc(')'); ol;
                ep^.r1a := ep^.x1^.r1a
             end;
 
             {inn}
             48: begin
-               declfn('psystem_setsin', 'i64', '(i64, i64)');
+               declfn('psystem_nsetsin', 'i64', '(i64, i64, i64)');
                ep^.r1a := newv;
-               oins; ov(ep^.r1a); os(' = call i64 @psystem_setsin(i64 '); ov(ep^.l^.r1a);
-               os(', i64 '); ov(ep^.r^.r1a); oc(')'); ol
+               oins; ov(ep^.r1a); os(' = call i64 @psystem_nsetsin(i64 '); ov(ep^.l^.r1a);
+               os(', i64 '); ov(ep^.r^.r1a); os(', i64 '); oi(ep^.q); oc(')'); ol
             end;
 
             {mod}
@@ -3612,9 +3621,10 @@ override procedure assemble;
 
             {rgs}
             110: begin
-               declfn('psystem_setrgs', 'void', '(i64, i64, i64)');
-               oins; os('call void @psystem_setrgs(i64 '); ov(ep^.l^.r1a); os(', i64 ');
-               ov(ep^.r^.r1a); os(', i64 '); ov(ep^.x1^.r1a); oc(')'); ol;
+               declfn('psystem_nsetrgs', 'void', '(i64, i64, i64, i64)');
+               oins; os('call void @psystem_nsetrgs(i64 '); ov(ep^.l^.r1a); os(', i64 ');
+               ov(ep^.r^.r1a); os(', i64 '); ov(ep^.x1^.r1a); os(', i64 '); oi(ep^.q);
+               oc(')'); ol;
                ep^.r1a := ep^.x1^.r1a
             end;
 
@@ -3998,6 +4008,7 @@ begin { assemble }
 
       {chki,chks,chkb,chkc,ckla,chkx,chku}
       26, 97, 98, 99, 190, 199, 261: begin getint(lb); getint(ub);
+         if op = 97 then getsiz(q); { size of set }
          getexp(ep); popstk(ep^.l);
          pshstk(ep); ep^.vi := lb; ep^.vi2 := ub
       end;
@@ -4045,23 +4056,32 @@ begin { assemble }
       {grts,less}
       158,170: error('Invalid operand');
 
-      {equa,equi,equr,equb,equs,equc}
-      17, 137, 138, 139, 140, 141,
-      {neqa,neqi,neqr,neqb,neqs,neqc}
-      18, 143, 144, 145, 146, 147,
-      {geqi,geqr,geqb,geqs,geqc}
-      149, 150, 151, 152, 153,
+      {equs,neqs,geqs,leqs}
+      140, 146, 152, 164: begin
+         getsiz(q); getsiz(q1); { sizes of the left and the right }
+         { reverse order for leqs, and the sizes with it }
+         if op = 164 then begin q2 := q; q := q1; q1 := q2 end;
+         getexp(ep);
+         if op = 164 then begin popstk(ep^.l); popstk(ep^.r) end
+         else begin popstk(ep^.r); popstk(ep^.l) end;
+         pshstk(ep)
+      end;
+
+      {equa,equi,equr,equb,equc}
+      17, 137, 138, 139, 141,
+      {neqa,neqi,neqr,neqb,neqc}
+      18, 143, 144, 145, 147,
+      {geqi,geqr,geqb,geqc}
+      149, 150, 151, 153,
       {grti,grtr,grtb,grtc}
       20, 155, 156, 157, 159,
-      {leqi,leqr,leqb,leqs,leqc}
-      161, 162, 163, 164, 165,
+      {leqi,leqr,leqb,leqc}
+      161, 162, 163, 165,
       {lesi,lesr,lesb,lesc}
       167, 168, 169, 171,
       {grtu,gequ,lesu,lequ}
       264, 265, 266, 267: begin
-         getexp(ep);
-         if op = 164 then begin popstk(ep^.l); popstk(ep^.r) end
-         else begin popstk(ep^.r); popstk(ep^.l) end;
+         getexp(ep); popstk(ep^.r); popstk(ep^.l);
          pshstk(ep)
       end;
 
@@ -4080,6 +4100,7 @@ begin { assemble }
 
       {sgs}
       32: begin
+         getsiz(q); { size of set }
          getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 
@@ -4119,14 +4140,23 @@ begin { assemble }
          getexp(ep); popstk(ep^.l); pshstk(ep)
       end;
 
-      {and,ior,xor,inn,mod,mpi,mpr,dvi,dvr,mpu,dvu,mdu,andu,ioru,xoru}
-      43,44,48,49,51,52,53,54,206,258,259,260,268,269,270,
+      {inn}
+      48: begin
+         getsiz(q); { size of set }
+         getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
+      end;
+
+      {and,ior,xor,mod,mpi,mpr,dvi,dvr,mpu,dvu,mdu,andu,ioru,xoru}
+      43,44,49,51,52,53,54,206,258,259,260,268,269,270,
       311{mpsi},314{mpsu}: begin
          getexp(ep); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 
       {dif,int,uni,rgs}
       45,46,47,110: begin
+         { rgs has the size of the set, the others the sizes of the left, the
+           right and the result }
+         getsiz(q); if op <> 110 then begin getsiz(q1); getsiz(q2) end;
          getexp(ep); popstk(ep^.x1); popstk(ep^.r); popstk(ep^.l); pshstk(ep)
       end;
 
